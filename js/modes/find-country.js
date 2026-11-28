@@ -33,7 +33,8 @@ export function restoreFindCountry(countries, data, { maxTries = DEFAULT_MAX_TRI
   return buildGame(ids.map((id) => byId.get(id)), { index, misses, phase, log: log.map((e) => [...e]) }, { ...opts, maxTries });
 }
 
-function buildGame(order, init, { distanceFn = distanceToBorderKm, maxTries = DEFAULT_MAX_TRIES } = {}) {
+// `hints: false` turns the subregion hint off (a region where every country shares one subregion has nothing to tell apart).
+function buildGame(order, init, { distanceFn = distanceToBorderKm, maxTries = DEFAULT_MAX_TRIES, hints = true } = {}) {
   // The subregion hint shows on the last try (after maxTries − 1 misses), never when there is only one try.
   const hintAfter = maxTries > 1 ? maxTries - 1 : Infinity;
   let { index, misses } = init;
@@ -65,7 +66,7 @@ function buildGame(order, init, { distanceFn = distanceToBorderKm, maxTries = DE
     get current() { return current(); },
     get maxTries() { return maxTries; },
     get triesLeft() { return phase === 'complete' ? 0 : maxTries - misses; },
-    get hint() { return phase !== 'complete' && misses >= hintAfter ? order[index].subregion : null; },
+    get hint() { return hints && phase !== 'complete' && misses >= hintAfter ? order[index].subregion : null; },
     get phase() { return phase; },
     get endedEarly() { return endedEarly; },
     get stats() {

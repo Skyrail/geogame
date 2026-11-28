@@ -361,3 +361,30 @@ test('a limit-20 game round-trips through toJSON / restoreFindCountry', () => {
   assert.equal(r.current.id, g.current.id);
   assert.deepEqual(playOut(r).length, 15);
 });
+
+test('hints: false keeps the hint null, including on the last try and in the click result', () => {
+  const g = make(42, { hints: false });
+  g.click(wrongId(g), [0, 0]);
+  const r = g.click(wrongId(g), [0, 0]); // second miss = last try of 3
+  assert.equal(g.triesLeft, 1);
+  assert.equal(g.hint, null);
+  assert.equal(r.hint, null);
+});
+
+test('hints: default (and hints: true) still shows the subregion on the last try', () => {
+  for (const extra of [{}, { hints: true }]) {
+    const g = make(42, extra);
+    g.click(wrongId(g), [0, 0]);
+    g.click(wrongId(g), [0, 0]);
+    assert.equal(g.hint, g.current.subregion);
+  }
+});
+
+test('hints: false works through restoreFindCountry, and the default is unchanged there', () => {
+  const g = make(42);
+  g.click(wrongId(g), [0, 0]);
+  g.click(wrongId(g), [0, 0]);
+  const data = JSON.parse(JSON.stringify(g.toJSON()));
+  assert.equal(restoreFindCountry(countries, data, { maxTries: 3, hints: false }).hint, null);
+  assert.equal(restoreFindCountry(countries, data, { maxTries: 3 }).hint, g.current.subregion);
+});
