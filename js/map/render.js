@@ -180,6 +180,19 @@ export function setCountryHighlight(svg, id) {
   }
 }
 
+// Marks the country being asked in Name the country (data-target on its paths and microstate circles, in every world copy), or none with null.
+// CSS fills it with --target and draws the thick --highlight outline; a microstate's ring stays bold at every zoom.
+// data-state (green/red) wins over the target fill once the country is answered. Target elements move to the end of their group so the outline draws on top.
+export function setCountryTarget(svg, id) {
+  for (const el of svg.querySelectorAll('[data-target]')) el.removeAttribute('data-target');
+  if (!id) return;
+  for (const el of svg.querySelectorAll('.countries [data-id], .microstates [data-id]')) {
+    if (el.dataset.id !== id) continue;
+    el.setAttribute('data-target', '');
+    el.parentNode.append(el);
+  }
+}
+
 // Greys out every country that is not in `ids` (a Set of country ids): paths and microstate circles, in every world copy.
 // data-outside is a separate attribute from data-state, so it never fights with green/red. `null` clears it.
 export function setOutsideRegion(svg, ids) {

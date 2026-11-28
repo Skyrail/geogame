@@ -2,7 +2,7 @@ import equalEarth from './map/projections/equal-earth.js';
 import { renderMap, updateMicrostates, setCountryState, setCountryHighlight, setOutsideRegion, countryBox } from './map/render.js';
 import * as vp from './map/viewport.js';
 import { hitTest } from './map/hit-test.js';
-import { initMouseInput } from './map/input-mouse.js';
+import { initMouseInput, isTypingTarget } from './map/input-mouse.js';
 import { flyTo } from './map/fly-to.js';
 import { createFindCountry, restoreFindCountry } from './modes/find-country.js';
 import { mulberry32 } from './rng.js';
@@ -97,7 +97,7 @@ const CANCEL_KEYS = new Set(['+', '=', '-', '0', 'ArrowLeft', 'ArrowRight', 'Arr
 svg.addEventListener('pointerdown', () => cancelFly());
 svg.addEventListener('wheel', () => cancelFly(), { passive: true });
 for (const id of ['zoom-in', 'zoom-out', 'zoom-reset']) document.getElementById(id).addEventListener('click', () => cancelFly());
-window.addEventListener('keydown', (e) => { if (CANCEL_KEYS.has(e.key)) cancelFly(); });
+window.addEventListener('keydown', (e) => { if (CANCEL_KEYS.has(e.key) && !isTypingTarget(e.target)) cancelFly(); });
 
 const gameLive = () => !!game && (game.phase === 'asking' || game.phase === 'revealed');
 

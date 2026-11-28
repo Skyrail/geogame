@@ -6,6 +6,13 @@ import { setCountryState } from './render.js';
 
 const ZOOM_STEP = 1.5;
 
+// True when a key press comes from somewhere the player is typing (the Name-the-country answer boxes): map keys must stay out of it.
+export function isTypingTarget(el) {
+  if (!el) return false;
+  if (el.isContentEditable || el.getAttribute?.('contenteditable') === 'true' || el.getAttribute?.('contenteditable') === '') return true;
+  return !!el.closest?.('input, select, textarea, [contenteditable=""], [contenteditable="true"]');
+}
+
 export function initMouseInput(svg, view, buttons = {}) {
   const pointerToMap = (e) => {
     const r = svg.getBoundingClientRect();
@@ -22,7 +29,7 @@ export function initMouseInput(svg, view, buttons = {}) {
   // --- keys ---
   window.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.target.closest?.('input, select, textarea')) return;
+    if (isTypingTarget(e.target)) return;
     const pan = { ArrowLeft: [-0.1, 0], ArrowRight: [0.1, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[e.key];
     if (pan) apply(vp.panByFraction(view.state, ...pan, ...size()));
     else if (e.key === '+' || e.key === '=') apply(vp.zoomAtCentre(view.state, ZOOM_STEP, ...size()));

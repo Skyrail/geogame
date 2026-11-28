@@ -59,3 +59,35 @@ test('setOutsideRegion marks everything outside the set, and null clears it', as
   setOutsideRegion(svg, null);
   assert.ok(els.every((e) => !e.attrs.has('data-outside')));
 });
+
+// setCountryTarget with a stand-in for the SVG: elements are { dataset, attrs, parentNode }.
+test('setCountryTarget marks one country in every world copy, and null clears it', async () => {
+  const { setCountryTarget } = await import('../js/map/render.js');
+  const moved = [];
+  const parent = { append: (el) => moved.push(el.dataset.id) };
+  const mk = (id) => ({
+    dataset: { id }, attrs: new Set(), parentNode: parent,
+    setAttribute(name) { this.attrs.add(name); }, removeAttribute(name) { this.attrs.delete(name); },
+  });
+  const els = ['AAA', 'BBB', 'AAA', 'CCC'].map(mk); // AAA appears twice: two world copies
+  const svg = { querySelectorAll: (sel) => (sel === '[data-target]' ? els.filter((e) => e.attrs.has('data-target')) : els) };
+  setCountryTarget(svg, 'AAA');
+  assert.deepEqual(els.map((e) => e.attrs.has('data-target')), [true, false, true, false]);
+  assert.deepEqual(moved, ['AAA', 'AAA']);
+  setCountryTarget(svg, 'BBB'); // moves on: the old one is cleared
+  assert.deepEqual(els.map((e) => e.attrs.has('data-target')), [false, true, false, false]);
+  setCountryTarget(svg, null);
+  assert.ok(els.every((e) => !e.attrs.has('data-target')));
+});
+
+test('isTypingTarget: text boxes yes, the map and buttons no', async () => {
+  const { isTypingTarget } = await import('../js/map/input-mouse.js');
+  const el = (tag, extra = {}) => ({ closest: (sel) => (sel.split(',').map((x) => x.trim()).includes(tag) ? {} : null), getAttribute: () => null, ...extra });
+  assert.equal(isTypingTarget(el('input')), true);
+  assert.equal(isTypingTarget(el('textarea')), true);
+  assert.equal(isTypingTarget(el('select')), true);
+  assert.equal(isTypingTarget({ isContentEditable: true }), true);
+  assert.equal(isTypingTarget(el('button')), false);
+  assert.equal(isTypingTarget(null), false);
+  assert.equal(isTypingTarget({}), false);
+});
