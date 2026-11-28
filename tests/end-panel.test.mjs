@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { initEndPanel } from '../js/ui/end-panel.js';
 import { fakeDoc } from './helpers/fake-dom.mjs';
 
-const IDS = ['end-panel', 'ep-title', 'ep-settings', 'ep-summary', 'ep-lists', 'ep-again', 'ep-review'];
+const IDS = ['end-panel', 'ep-title', 'ep-settings', 'ep-summary', 'ep-lists', 'ep-again', 'ep-review', 'ep-badge'];
 const stats = { found: 1, missed: 2, total: 3, remaining: 0, firstTry: 1 };
 const missed = [{ id: 'MLI', name: 'Mali' }, { id: 'ALB', name: 'Albania' }];
 const flagUrl = (id) => `flags/${id.toLowerCase()}.svg`;
@@ -115,4 +115,15 @@ test('empty Missed text: game "Perfect game!", ended early "None." (review too)'
   assert.match(show({ missed: [], endedEarly: false }).lists.children[0].textContent, /None\. Perfect game!/);
   assert.match(show({ missed: [], endedEarly: true, kind: 'review' }).lists.children[0].textContent, /None\.$/);
   assert.doesNotMatch(show({ missed: [], endedEarly: true }).lists.children[0].textContent, /Perfect|cleared/);
+});
+
+test('New best! badge only when newBest; a Best row only with bestText', () => {
+  let { doc } = show();
+  assert.equal(doc.els['ep-badge'].hidden, true);
+  assert.ok(!doc.els['ep-summary'].children.some((c) => c.textContent === 'Best'));
+  ({ doc } = show({ newBest: true }));
+  assert.equal(doc.els['ep-badge'].hidden, false);
+  ({ doc } = show({ bestText: '47 / 49 · 41 first try · 12:03' }));
+  const cells = doc.els['ep-summary'].children.map((c) => c.textContent);
+  assert.deepEqual(cells.slice(-2), ['Best', '47 / 49 · 41 first try · 12:03']);
 });

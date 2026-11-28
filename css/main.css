@@ -255,8 +255,11 @@ html, body {
   box-shadow: -2px 0 12px var(--shadow);
   z-index: 5;
 }
-.end-panel h2 { margin: 0 0 14px; font-size: 24px; }
-.end-panel h2:has(+ .ep-settings:not([hidden])) { margin-bottom: 4px; }
+.ep-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 14px; }
+.ep-head:has(+ .ep-settings:not([hidden])) { margin-bottom: 4px; }
+.end-panel h2 { margin: 0; font-size: 24px; }
+.ep-badge { padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-text); font-size: 13px; font-weight: 600; }
+.ep-badge[hidden] { display: none; }
 .ep-settings { margin: 0 0 14px; font-size: 13px; color: var(--text-muted); }
 .end-panel h2:focus { outline: none; }
 .end-panel h2:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }

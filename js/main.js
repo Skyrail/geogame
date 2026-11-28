@@ -11,7 +11,8 @@ import { createFlagPick, restoreFlagPick } from './modes/flag-pick.js';
 import { flagUrl } from './flags.js';
 import { mulberry32 } from './rng.js';
 import { createTimer } from './timer.js';
-import { loadGame, saveGame, clearGame, loadPrefs, savePrefs } from './store.js';
+import { loadGame, saveGame, clearGame, loadPrefs, savePrefs, loadStats, saveStats } from './store.js';
+import { bestKey, recordGame, formatBest } from './stats.js';
 import { normaliseSettings, describeSettings, FLAG_MODES } from './settings.js';
 import { regionOptions, countriesInRegion, restorePool, hasMixedSubregions } from './regions.js';
 import { regionFrame } from './map/region-view.js';
@@ -124,6 +125,7 @@ let game = null;
 let gameKind = 'game'; // 'game', or 'review' (a round of the countries missed or shaky in the game before)
 let reviewRound = null; // a review's number: 1 for the first, 2 for a review of that review, …
 let gameSeed = null;   // the seed this game was shuffled with (null = random)
+let stats = loadStats();                // bests, history and the per-country record (written when a game ends)
 let prefs = loadPrefs();                // the options last chosen on the start card (apply to the next new game)
 let settings = normaliseSettings(null); // the current game's own settings: copied from prefs at start, or from its save
 let pool = countries;      // the countries this game is played over (the region's, or all)
@@ -282,12 +284,22 @@ function showEnd() {
   const results = game.results;
   const named = (pred) => results.filter(pred).map(({ id }) => ({ id, name: byId.get(id).name }));
   const toReview = reviewIds(results);
+  const { stats: updated, newBest } = recordGame(stats, {
+    mode: settings.mode, level: settings.level, region: settings.region, count: settings.count, maxTries: settings.maxTries,
+    poolSize: pool.length, kind: gameKind, endedEarly: game.endedEarly, found: game.stats.found, total: game.stats.total,
+    firstTry: game.stats.firstTry, missed: game.stats.missed, timeMs: settings.timer ? timer.elapsed() : null,
+    line: settingsLine(), results, date: new Date().toISOString(),
+  });
+  stats = updated;
+  saveStats(stats);
+  // A finished normal game that didn't set a best shows the standing one; reviews and ended games show neither.
+  const best = gameKind === 'game' && !game.endedEarly && !newBest ? stats.bests[bestKey(settings, pool.length)] : null;
   endPanel.showEnd(
     {
       stats: game.stats, timeMs: timer.elapsed(), endedEarly: game.endedEarly, kind: gameKind,
       missed: named((r) => r.outcome === 'missed'), shaky: named(isShaky), showShaky: game.maxTries > 1,
       unreached: named((r) => r.outcome === 'unreached'), reviewCount: toReview.length,
-      settingsLine: settingsLine(), showTime: settings.timer,
+      settingsLine: settingsLine(), showTime: settings.timer, newBest, bestText: best ? formatBest(best) : null,
       showFlags: showFlagNow(), flagUrl: (id) => flagUrl(byId.get(id)),
     },
     {

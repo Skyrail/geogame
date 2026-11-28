@@ -1,51 +1,12 @@
-import { test, expect, startGame, target, choices, countryEl, clickCountry, answerCorrectly } from './helpers.mjs';
+import { test, expect, startGame, target, choices, countryEl, playRound, answerCorrectly } from './helpers.mjs';
 
 // Review round (M10). Europe, 10 countries, 3 tries, timer off (the helpers' defaults).
 const MODE_TITLES = { find: 'Find the country', name: 'Name the country', 'flag-name': 'Name the flag', 'flag-pick': 'Pick the flag' };
 const SETTINGS = { find: {}, name: { level: 'easy' }, 'flag-name': {}, 'flag-pick': { level: 'easy' } };
 
-const EUROPEAN = ['DEU', 'FRA', 'ITA', 'ESP', 'POL', 'ROU', 'GRC', 'PRT', 'AUT', 'SWE', 'NOR', 'UKR'];
 const review = (page) => page.locator('#ep-review');
 const listFor = (page, heading) => page.locator('#ep-lists section', { has: page.locator('h3', { hasText: heading }) });
 const ids = (section) => section.locator('button').evaluateAll((bs) => bs.map((b) => b.dataset.id));
-
-// One wrong answer, whatever the mode. `seen` = ids to avoid clicking on the map (answered countries ignore clicks).
-async function answerWrongly(page, { mode }, t, seen) {
-  if (mode === 'find' || mode === 'flag-name') {
-    // The camera may be zoomed on a revealed country, so take the first European country that can actually be clicked.
-    for (const id of EUROPEAN.filter((c) => c !== t.id && !seen.includes(c))) {
-      try { return await clickCountry(page, id); } catch { /* off screen: try the next */ }
-    }
-    throw new Error('no clickable wrong country');
-  }
-  const wrong = (await choices(page)).find((c) => c.id !== t.id);
-  await page.locator(`#gp-easy button[data-id="${wrong.id}"], #gp-flags button[data-id="${wrong.id}"]`).click();
-}
-
-// Plays the questions of the current game. `plan(i, target)` → 'ok' | 'miss' (skipped) | 'shaky' (a wrong try, then right).
-// Returns the ids asked, missed and shaky. Ends when the end panel is up.
-async function playRound(page, opts, count, plan = () => 'ok') {
-  const out = { asked: [], missed: [], shaky: [] };
-  for (let i = 0; i < count; i++) {
-    const t = await target(page);
-    const action = plan(i, t);
-    out.asked.push(t.id);
-    if (action === 'miss') {
-      out.missed.push(t.id);
-      await page.getByRole('button', { name: 'Skip' }).click();
-      await page.getByRole('button', { name: 'Next →' }).click();
-    } else {
-      if (action === 'shaky') {
-        out.shaky.push(t.id);
-        await answerWrongly(page, opts, t, out.asked);
-      }
-      // After a skip the camera is still flying back, so a country may not be clickable for a moment.
-      await expect(() => answerCorrectly(page, opts)).toPass();
-    }
-  }
-  await expect(page.locator('#end-panel')).toBeVisible();
-  return out;
-}
 
 // A 10-country game with the first question missed and the second answered after a wrong try.
 async function gameWithMissAndShaky(page, opts) {
