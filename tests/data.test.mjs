@@ -36,3 +36,15 @@ test('microstates are present', () => {
 test('records the data source', () => {
   assert.match(data.source, /Natural Earth/);
 });
+
+test('territories are decorative: unique, valid, and not countries', () => {
+  const ids = new Set(countries.map((c) => c.id));
+  const tIds = data.territories.map((t) => t.id);
+  assert.equal(new Set(tIds).size, tIds.length);
+  assert.ok(tIds.includes('GRL'), 'Greenland is drawn');
+  assert.ok(!tIds.includes('ATA'), 'Antarctica is not drawn');
+  for (const t of data.territories) {
+    assert.ok(!ids.has(t.id), `${t.id} is also a country`);
+    assert.ok(t.polygons.every((poly) => poly.every((r) => r.length >= 4)), t.id);
+  }
+});

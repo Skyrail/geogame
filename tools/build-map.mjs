@@ -95,6 +95,8 @@ function processPolygons(polys) {
 const allow = new Set(ALLOWLIST);
 const byId = new Map();
 const dropped = [];
+const territoryFeatures = []; // dropped features kept as non-interactive scenery
+const SKIP_TERRITORIES = new Set(['ATA']); // Antarctica would dominate the bottom of the map
 const merged = [];
 
 for (const f of geo.features) {
@@ -105,6 +107,7 @@ for (const f of geo.features) {
     f.__mergeInto = MERGES[id];
   } else if (!allow.has(id)) {
     dropped.push(`${id} ${p.NAME} [${p.TYPE}]`);
+    if (!SKIP_TERRITORIES.has(id)) territoryFeatures.push(f);
     continue;
   }
   const target = f.__mergeInto ?? id;
@@ -132,10 +135,18 @@ for (const d of dropped) console.log(`dropped: ${d}`);
 for (const m of merged) console.log(`merged: ${m}`);
 
 // 5. Write
-const out = { version: 1, source: SOURCE_LABEL, countries };
+const territories = territoryFeatures
+  .map((f) => ({
+    id: f.properties.ADM0_A3,
+    name: f.properties.NAME,
+    polygons: processPolygons(toMulti(f.geometry)),
+  }))
+  .sort((a, b) => a.name.localeCompare(b.name));
+
+const out = { version: 1, source: SOURCE_LABEL, countries, territories };
 writeFileSync(OUT, JSON.stringify(out));
 
 const points = countries.reduce(
   (n, c) => n + c.polygons.reduce((m, poly) => m + poly.reduce((k, r) => k + r.length, 0), 0), 0);
-console.log(`countries: ${countries.length}, dropped: ${dropped.length}, merged: ${merged.length}`);
+console.log(`countries: ${countries.length}, territories: ${territories.length}, dropped: ${dropped.length}, merged: ${merged.length}`);
 console.log(`points: ${points}, size: ${(statSync(OUT).size / 1024).toFixed(0)} KB`);

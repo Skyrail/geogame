@@ -18,7 +18,8 @@ function pathData(polygons, project) {
   return parts.join('');
 }
 
-export function renderMap(svg, countries, projection) {
+// `territories` (optional) are decorative: drawn underneath, never interactive.
+export function renderMap(svg, countries, projection, territories = []) {
   // viewBox from the projected extent of the whole world
   const [maxX] = projection.project([180, 0]);
   const [, maxY] = projection.project([0, 90]);
@@ -27,19 +28,27 @@ export function renderMap(svg, countries, projection) {
   svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   svg.replaceChildren();
 
-  const group = document.createElementNS(SVG_NS, 'g');
-  group.setAttribute('id', 'countries');
-  for (const c of countries) {
-    const path = document.createElementNS(SVG_NS, 'path');
-    path.setAttribute('data-id', c.id);
-    path.setAttribute('fill-rule', 'evenodd');
-    path.setAttribute('d', pathData(c.polygons, projection.project));
-    const title = document.createElementNS(SVG_NS, 'title');
-    title.textContent = c.name;
-    path.append(title);
-    group.append(path);
-  }
+  const makeGroup = (id, items, withTitle) => {
+    const group = document.createElementNS(SVG_NS, 'g');
+    group.setAttribute('id', id);
+    for (const item of items) {
+      const path = document.createElementNS(SVG_NS, 'path');
+      path.setAttribute('data-id', item.id);
+      path.setAttribute('fill-rule', 'evenodd');
+      path.setAttribute('d', pathData(item.polygons, projection.project));
+      if (withTitle) {
+        const title = document.createElementNS(SVG_NS, 'title');
+        title.textContent = item.name;
+        path.append(title);
+      }
+      group.append(path);
+    }
+    return group;
+  };
+
+  svg.append(makeGroup('territories', territories, false));
+  const group = makeGroup('countries', countries, true);
   svg.append(group);
-  console.log(`Rendered ${countries.length} countries`);
+  console.log(`Rendered ${countries.length} countries (+ ${territories.length} decorative territories)`);
   return group;
 }

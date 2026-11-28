@@ -3,6 +3,7 @@
   --land: #e9e4d4;
   --land-hover: #f2c46d;
   --border: #7a7568;
+  --territory: #dcd8ca;
 }
 
 html, body {
@@ -26,6 +27,15 @@ html, body {
   vector-effect: non-scaling-stroke;
 }
 
-#map path:hover {
+#countries path:hover {
   fill: var(--land-hover);
+}
+
+/* Dependencies and territories: scenery only, so the map looks complete. */
+#territories {
+  pointer-events: none;
+}
+
+#territories path {
+  fill: var(--territory);
 }
