@@ -72,7 +72,7 @@ export function initGamePanel(doc = document) {
 
   function renderSettings(settings) {
     for (const g of OPTION_GROUPS) for (const r of radios[g.key]) r.checked = r.value === g.value(settings[g.key]);
-    optSummary.textContent = `Options: ${describeSettings(settings, totalCountries)}`;
+    optSummary.textContent = `Options: ${describeSettings(settings, totalCountries, totalCountries)}`;
     intro.textContent = introText(settings.maxTries);
   }
 

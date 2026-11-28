@@ -186,7 +186,7 @@ function showEnd() {
   endPanel.showEnd(
     {
       stats: game.stats, timeMs: timer.elapsed(), endedEarly: game.endedEarly, missed: names('missed'), unreached: names('unreached'),
-      settingsLine: describeSettings(settings, countries.length), showTime: settings.timer,
+      settingsLine: describeSettings(settings, countries.length, countries.length), showTime: settings.timer,
     },
     {
       onSelect(id) {
@@ -342,5 +342,5 @@ showStartCard();
 // ?debug: readout panel with a target-distance picker. Loaded lazily; normal play never fetches it.
 if (new URLSearchParams(location.search).has('debug')) {
   const { initDebug } = await import('./debug.js');
-  debug = initDebug({ svg, countries, view, microstateCount: microstates.length, seed, getTarget: () => game?.current ?? null, getTimer: () => timer, getSettings: () => (game ? describeSettings(settings, countries.length) : null), onClearSave: clearGame });
+  debug = initDebug({ svg, countries, view, microstateCount: microstates.length, seed, getTarget: () => game?.current ?? null, getTimer: () => timer, getSettings: () => (game ? describeSettings(settings, countries.length, countries.length) : null), onClearSave: clearGame });
 }
