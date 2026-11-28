@@ -30,7 +30,7 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 | 10 | Review round: from the end screen, replay the missed and "took more than one try" countries in the same mode and settings; Review again; new end-screen list; fixes Continue's choice pool in regional Easy games | ✅ Done | `design/milestone-10.md` |
 | 11 | Personal bests per option set (New best! on the end screen, best on the start card), Stats panel (bests, last 20 games, most missed, reset), per-country record per mode, "Practise your weakest" games | ✅ Done | `design/milestone-11.md` |
 | 12 | Capitals: two new modes, "Name the capital" (Easy / Medium / Hard) and "Find the capital" (click the country); vendored capital data with an overrides table; the capital's dot shown after the answer; six mode tiles | 🚧 In progress | `design/milestone-12.md` |
-| 13 | Export / import: download saves, settings and stats as one JSON file and load it back, validated like a `localStorage` save | 📝 Planned | `design/milestone-13.md` |
+| 13 | Export / import: download everything (game, settings, stats) or just the saved game as a JSON file, and load it back from the Stats panel with a summary, Replace / Merge for stats, and the same validation as `localStorage` | 📝 Planned (brief written, questions settled) | `design/milestone-13.md` |
 | 14 | Timed rounds (a per-country countdown) and touch support (pinch, drag, tap in `js/map/input-touch.js`) | 📝 Planned | `design/milestone-14.md` |
 
 **M1 extras** (beyond its brief): dependencies and territories are drawn as non-interactive scenery, so the map looks complete. `tools/serve.mjs` replaces `python3 -m http.server`.
