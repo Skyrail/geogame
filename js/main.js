@@ -56,6 +56,7 @@ svg.addEventListener('click', (e) => {
 
 // --- Find the country ---
 const params = new URLSearchParams(location.search);
+if (params.get('theme')) document.documentElement.dataset.theme = params.get('theme'); // see css/theme.css
 const seedParam = params.get('seed');
 const seed = seedParam !== null && seedParam !== '' && Number.isFinite(Number(seedParam)) ? Number(seedParam) : null;
 const byId = new Map(countries.map((c) => [c.id, c]));
@@ -78,7 +79,7 @@ function flash(id) {
   clearTimeout(flashTimers.get(id));
   flashTimers.set(id, setTimeout(() => {
     flashTimers.delete(id);
-    // Only clear our own red: the country may have turned green or amber since.
+    // Only clear our own red: the country may have turned green or red since.
     if (svg.querySelector(`.countries [data-id="${CSS.escape(id)}"]`)?.dataset.state === 'wrong') setCountryState(svg, id, null);
   }, FLASH_MS));
 }
@@ -100,7 +101,7 @@ function showComplete() {
 function reveal(id) {
   const country = byId.get(id);
   setCountryState(svg, id, 'missed');
-  panel.setMessage(`It was ${country.name}`, 'reveal');
+  panel.setMessage(`Here is ${country.name}`, 'reveal');
   panel.setStats(game.stats);
   cancelFly();
   cancelFly = flyTo(view, vp.fitBox(countryBox(country, equalEarth), ...view.size()));

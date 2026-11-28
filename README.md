@@ -15,10 +15,15 @@ Then open http://localhost:8000/. Any other static server works too.
 ## Play
 
 Press **Play**, then click each country as its name appears. You get 3 tries per country: after the 2nd miss a subregion
-hint appears, and after the 3rd (or **Skip**) the country turns amber and the camera flies to it; press **Next** or Enter to
+hint appears, and after the 3rd (or **Skip**) the country turns red (and stays red) and the camera flies to it; press **Next** or Enter to
 continue. The counter shows `found / total · missed`. Reloading starts a new game (no saving yet).
 
 `/?seed=42` plays the countries in a fixed order (handy for testing). Combine with debug: `/?debug&seed=42`.
+
+### Colour themes
+
+All colours live as CSS variables in `css/theme.css`: edit the defaults there, or add a
+`[data-theme="name"] { --ocean: …; }` block overriding any of them and open `/?theme=name`.
 
 ### Debug mode
 

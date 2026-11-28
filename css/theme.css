@@ -1,0 +1,41 @@
+/* Colour theme. Every colour in the game comes from these variables.
+   To change the look: edit the values below, or add a block that overrides some of them and select it with ?theme=name:
+
+     [data-theme="night"] { --ocean: #1b2a3a; --land: #3a4252; }
+
+   Anything a theme doesn't set falls back to the defaults here. */
+:root {
+  /* Map */
+  --ocean: #cfe6f5;
+  --land: #e9e4d4;
+  --territory: #dcd8ca;
+  --border: #7a7568;
+
+  /* Country states */
+  --land-hover: #f2c46d;
+  --correct: #8fd19e;
+  --wrong: #e88c8c;   /* brief flash after a wrong click */
+  --missed: #dc6464;  /* stays on countries you failed to find */
+
+  /* Panels, overlay and buttons */
+  --panel-bg: rgba(255, 255, 255, 0.95);
+  --panel-text: #222;
+  --text-muted: #555;
+  --text-soft: #444;
+  --card-bg: #fff;
+  --scrim: rgba(20, 30, 40, 0.45);
+  --shadow: rgba(0, 0, 0, 0.15);
+  --shadow-strong: rgba(0, 0, 0, 0.3);
+  --btn-bg: #fff;
+  --btn-hover: #f4f4f4;
+  --btn-text: #333;
+  --accent: #1a7f37;        /* Play / Next / Play again */
+  --accent-hover: #166c2f;
+  --accent-text: #fff;
+  --focus: #3b82f6;
+
+  /* Message line */
+  --msg-wrong: #b42318;
+  --msg-correct: #1a7f37;
+  --msg-missed: #b42318;
+}
