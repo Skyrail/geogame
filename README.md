@@ -21,7 +21,7 @@ while a revealed country waits for Next, when the tab is hidden or the window lo
 
 **End game** (two clicks: the first asks "Sure?") stops early; the remaining countries count as missed and stay uncoloured.
 When the game ends, a panel on the right shows your time, found / total with a percentage, first-try finds and the
-missed (and not reached) countries. Click a name to fly the map there and outline it. **Play again** starts fresh.
+missed (and not reached) countries. Click a name to fly the map there and outline it. **Play again** goes back to the start screen.
 
 ### Saving
 

@@ -155,7 +155,7 @@ function showEnd() {
         cancelFly();
         cancelFly = flyTo(view, fitVisible(countryBox(byId.get(id), equalEarth)));
       },
-      onPlayAgain: newGame,
+      onPlayAgain: exitToStart,
     },
   );
   debug?.refresh();
@@ -193,6 +193,16 @@ function resetBoard() {
   view.set(vp.reset(...size()));
   panel.hideNext();
   panel.setMessage('');
+}
+
+// Back to the start card (Continue / New game if there's a save, else Play). No game is live until one is picked.
+function exitToStart() {
+  resetBoard();
+  game = null;
+  timer = createTimer();
+  panel.hide();
+  showStartCard();
+  syncTimer();
 }
 
 function newGame() {
