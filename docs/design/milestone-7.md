@@ -2,7 +2,7 @@
 
 Build brief for an LLM coding agent. Read `design/first-steps.md` for the overall design, and `design/milestone-6.md` (plus "M6 changes" in `first-steps.md`) for what exists.
 
-**Status: 📝 Planned**
+**Status: ✅ Done** (as-built notes: `design/milestone-7-notes.md`; deviations are also under "M7 changes" in `first-steps.md`).
 
 ## Goal
 A second game mode. The map **highlights a country** and the player **names it**, at one of three **difficulty** levels:

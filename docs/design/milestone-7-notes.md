@@ -1,6 +1,6 @@
 # Milestone 7: as-built notes
 
-Companion to `design/milestone-7.md` (the brief, whose status line still reads "Planned": treat this milestone as ✅ Done). Deviations are also summarised under "M7 changes" in `design/first-steps.md`.
+Companion to `design/milestone-7.md` (the brief; treat this milestone as ✅ Done). Deviations are also summarised under "M7 changes" in `design/first-steps.md`.
 
 ## Commits (one brief step each)
 | Step | Commit |

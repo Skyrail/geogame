@@ -2,7 +2,7 @@
 
 Build brief for an LLM coding agent. Read `design/first-steps.md` for the overall design, and `design/milestone-9.md` + `design/milestone-9-notes.md` for what existed before (M9 is ✅ Done, including the clean-clone `npm run e2e` on Aled's machine).
 
-**Status: 📝 Planned.**
+**Status: ✅ Done** (as-built notes: `design/milestone-10-notes.md`).
 
 ## Goal
 When a game ends, offer a short **review round** of the countries you struggled with: the ones you **missed** and the ones you only found **after a wrong try** ("shaky"). Same mode and settings, just those countries. Play it once; if anything is still missed or shaky, the end screen offers **Review again**.

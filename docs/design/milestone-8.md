@@ -1,8 +1,8 @@
 # Milestone 8: Flags
 
-Build brief for an LLM coding agent. Read `design/first-steps.md` for the overall design, and `design/milestone-7.md` + `design/milestone-7-notes.md` for what exists (M7 is ✅ Done; its brief still says "Planned").
+Build brief for an LLM coding agent. Read `design/first-steps.md` for the overall design, and `design/milestone-7.md` + `design/milestone-7-notes.md` for what exists (M7 is ✅ Done).
 
-**Status: 📝 Planned**
+**Status: ✅ Done** (as-built notes: `design/milestone-8-notes.md`; deviations are also under "M8 changes" in `first-steps.md`).
 
 ## Goal
 Add **flags**, as two new game modes plus a small extra for the old ones:

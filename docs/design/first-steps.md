@@ -29,6 +29,9 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 | 9 | Automated browser tests: Playwright (dev-only, the one npm exception) driving Chromium against the static site; 48 deterministic specs for the start card, all four modes, save/Continue and the end screen; `npm run e2e` | ✅ Done | `design/milestone-9.md`, `design/milestone-9-notes.md` |
 | 10 | Review round: from the end screen, replay the missed and "took more than one try" countries in the same mode and settings; Review again; new end-screen list; fixes Continue's choice pool in regional Easy games | ✅ Done | `design/milestone-10.md` |
 | 11 | Personal bests per option set (New best! on the end screen, best on the start card), Stats panel (bests, last 20 games, most missed, reset), per-country record per mode, "Practise your weakest" games | ✅ Done | `design/milestone-11.md` |
+| 12 | Capitals: two new modes, "Name the capital" (Easy / Medium / Hard) and "Find the capital" (click the country); vendored capital data with an overrides table; the capital's dot shown after the answer; six mode tiles | 🚧 In progress | `design/milestone-12.md` |
+| 13 | Export / import: download saves, settings and stats as one JSON file and load it back, validated like a `localStorage` save | 📝 Planned | `design/milestone-13.md` |
+| 14 | Timed rounds (a per-country countdown) and touch support (pinch, drag, tap in `js/map/input-touch.js`) | 📝 Planned | `design/milestone-14.md` |
 
 **M1 extras** (beyond its brief): dependencies and territories are drawn as non-interactive scenery, so the map looks complete. `tools/serve.mjs` replaces `python3 -m http.server`.
 
@@ -115,7 +118,7 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 - The suite was first run against system Chrome in the cloud container (the device shell can't download Chromium), then on Aled's machine with Playwright's own Chromium after the refactor: all pass.
 - **Bug found later (fixed in M10 step 1):** on Continue, Name the country and Pick the flag rebuild Easy choices from all 198 countries instead of the region's pool.
 
-**After M10:** a **Country names on map** option (`showNames`, default On, flag modes only) turns the map's country-name labels on or off in Name the flag and Pick the flag. It is a settings key like `showFlags` (not part of the settings line, missing in a save = On), with its own row on the start card; Pick the flag now shows the labels when it is On.
+**After M10:** a **Country names on map** option (`showNames`, default On, flag modes only) turns the map's country-name labels on or off in Name the flag and Pick the flag. It is a settings key like `showFlags` (not part of the settings line, missing in a save = On), with its own row on the start card; Pick the flag now shows the labels when it is On. A small fix landed alongside (`91962e7`): a wrong guess on a country the pointer was over no longer leaves it stuck in the hover colour (`flash()` treats hover as no colour).
 
 **M11 changes** (from its brief): bests, history and practice, built in the brief's six steps (commits `de3dfa1`, `5056f2b`, `f811073`, `69041d4`, `fb8ac9c`, then the debug button and docs). The ticked checklist is in `design/milestone-11-notes.md`.
 - `js/stats.js` (pure) and `loadStats`/`saveStats`/`clearStats` in `store.js`, key `geogame.v1.stats`: `{ v, bests, history (20, newest first), countries: { mode: { id: [seen, missed, shaky] } } }`. Recorded once per game in `showEnd()`.
@@ -131,9 +134,9 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 - `game-panel.js` gets `show()`: a review starts from the end screen, so nothing else un-hides the game panel.
 - Tests: 259 unit, 59 Playwright specs (`e2e/review.spec.mjs` is new; `end-screen.spec.mjs` finds lists by heading).
 
-## Game summary: v1 "Find the country" (named → click), plus M7 "Name the country" and M8 flag modes
-- A start screen opens the game. Four **mode tiles** at the top choose Find the country, Name the country (M7), Name the flag or Pick the flag (M8); see the M7 and M8 summaries above. A collapsed **Options** section on the card sets **difficulty** (Name the country and Pick the flag: Easy / Medium / Hard), **flags beside answers** (Find and Name only), **region** (World / a continent / a region), **countries** (All / 50 / 20 / 10), **tries** (1–5) and **timer** (on/off); choices are remembered, and each game keeps its own. Everything below describes Find unless it says otherwise (Name the flag plays the same way, with a flag as the question and a labelled map).
-- The map is blank: outlines only, no labels (except in Name the flag, where the names are the point), **no hover tooltips** (they would give the answer away).
+## Game summary: v1 "Find the country" (named → click), plus M7 "Name the country", M8 flag modes, M10 review and M11 stats
+- A start screen opens the game. Four **mode tiles** at the top choose Find the country, Name the country (M7), Name the flag or Pick the flag (M8); see the M7 and M8 summaries above. A collapsed **Options** section on the card sets **difficulty** (Name the country and Pick the flag: Easy / Medium / Hard), **flags beside answers** (Find and Name only), **country names on map** (Name the flag and Pick the flag only), **region** (World / a continent / a region), **countries** (All / 50 / 20 / 10), **tries** (1–5) and **timer** (on/off); choices are remembered, and each game keeps its own. Everything below describes Find unless it says otherwise (Name the flag plays the same way, with a flag as the question and a labelled map).
+- The map is blank: outlines only, no labels (except in Name the flag and Pick the flag, where Country names on map is On by default), **no hover tooltips** (they would give the answer away).
 - The game shows a country's name, and the player clicks it.
 - Only clicks on a country cost a try. Ocean clicks, clicks on already-coloured countries and clicks on greyed-out countries outside the chosen region are ignored.
 - **Correct:** the country is filled green, and the next name appears.
@@ -146,6 +149,8 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 - Progress is saved in `localStorage` automatically, with the game's settings; after a reload the start card offers Continue or New game (naming the saved mode).
 - **Pause** (button by the map controls, or Esc) opens Resume / Save / Save and exit / Exit / End game.
 - An end-screen side panel shows the game's settings (mode, level for Name the country and Pick the flag, region), time (unless the timer is off), found, accuracy, first-try count and the missed countries (each with its flag in the flag modes, or in Find and Name when Flags beside answers is On). Clicking one flies to it and outlines it.
+- **Review round (M10):** the end screen also lists countries found only after a wrong try and offers **Review N countries**, a short game of just the missed and shaky ones with the same settings. **Review again** repeats it until it's clean. Reviews are saved and continued like a game and never set a best.
+- **Bests, stats and practice (M11):** a personal best per set of options (mode, level, region, count, tries; not the timer) shows as **New best!** on the end screen and as a line on the start card. A **Stats** panel on the start card lists bests, the last 20 games and the most-missed countries per mode, with a two-click **Reset stats**. **Practise your weakest N** starts a fixed-set game of the countries missed most in the selected mode and region. Stats live in their own `localStorage` key, `geogame.v1.stats`.
 
 ## Country list
 - **198** = 193 UN members + Vatican City + Palestine + Taiwan + Kosovo + Western Sahara.
@@ -244,15 +249,15 @@ e2e/*.spec.mjs, e2e/helpers.mjs    // Playwright specs, npm run e2e (M9)
 
 ## Later (v2+)
 - **Game settings:** tries, timer on/off and short mode are M5 (`design/milestone-5.md`); regional games are M6 (`design/milestone-6.md`). Still to come:
-  - **Timed rounds:** a per-country countdown (e.g. 30 s); running out reveals the country as missed.
+  - **Timed rounds** (planned as M14): a per-country countdown (e.g. 30 s); running out reveals the country as missed.
 - **Region extras** (after M6): preview the region on the map behind the start card, pick a region by clicking the map, limit pan/zoom to the region, per-region personal bests.
 - **Name the country extras** (after M7): show the guessed country's name on the map, more alternative names.
 - **Flag extras** (after M8): a flags-only "match all" round, tuning `SIMILAR_GROUPS` from play data, showing a flag in the prompt in Find as an opt-in hint, smarter label placement (anchors that stay inside concave countries, shorter names for long ones) and a labels toggle for other modes.
 - **Test extras** (after M9): visual snapshot baselines, Firefox/WebKit projects (the end-of-project cross-browser pass), CI, accessibility scanning, touch emulation.
-- **Export / import saves:** download the saved game (and settings and bests, once they exist) as a JSON file, and load one back. Validated the same way as a `localStorage` save. More useful once M11's stats exist.
-- Touch support (pinch, drag, tap) as `js/map/input-touch.js`.
+- **Export / import saves** (planned as M13): download the saved game (and settings and bests, once they exist) as a JSON file, and load one back. Validated the same way as a `localStorage` save. More useful once M11's stats exist.
+- Touch support (pinch, drag, tap) as `js/map/input-touch.js` (planned as M14).
 - **More projections**, picked in Options (remembered; switching re-renders the map). Each is a new module in `js/map/projections/` with the shared `{ name, project, invert }` interface and round-trip tests. Equal Earth stays the default, because its true sizes suit a learning game.
   - **Natural Earth first:** a compromise projection with a softer, atlas-like look and more room in the far north. Its forward maths is a polynomial with a Newton inverse, much like `equal-earth.js`, so it's the cheapest to add. Sizes are close to true but not exact.
   - **Winkel Tripel next, despite the extra work:** the best all-round compromise (National Geographic's world map). It has no closed-form inverse, so `invert()` needs a 2D Newton solve (a good starting guess, plus round-trip tests near the edges and poles), which hit-testing depends on.
   - Both have curved sides, like Equal Earth, so check per projection: the wrap gaps, microstate selection (by projected size) and the manual `REGION_FRAMES` boxes.
-- Capitals mode and languages.
+- Capitals (planned as M12) and then languages.
