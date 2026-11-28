@@ -13,6 +13,7 @@ export function initEndPanel(doc = document) {
   const summary = doc.getElementById('ep-summary');
   const lists = doc.getElementById('ep-lists');
   const again = doc.getElementById('ep-again');
+  const review = doc.getElementById('ep-review');
 
   function row(label, value) {
     const dt = doc.createElement('dt'), dd = doc.createElement('dd');
@@ -53,19 +54,33 @@ export function initEndPanel(doc = document) {
     return wrap;
   }
 
+  const countries = (n) => `${n} ${n === 1 ? 'country' : 'countries'}`;
+
   return {
-    // showFlags + flagUrl(id): a small flag before each missed country's name. Without them the list is plain text.
-    showEnd({ stats, timeMs, endedEarly = false, missed = [], unreached = [], settingsLine = '', showTime = true, showFlags = false, flagUrl = null }, { onSelect, onPlayAgain } = {}) {
-      title.textContent = endedEarly ? 'Game ended' : 'All done!';
+    // showFlags + flagUrl(id): a small flag before each missed or shaky country's name. Without them the lists are plain text.
+    // kind: 'game' | 'review' (titles, and "All cleared!"). shaky: the countries found after a wrong try, listed only when
+    // showShaky (more than one try per country). reviewCount: how many countries a review would ask; 0 hides the button.
+    showEnd({
+      stats, timeMs, endedEarly = false, kind = 'game', missed = [], shaky = [], showShaky = false, unreached = [], reviewCount = 0,
+      settingsLine = '', showTime = true, showFlags = false, flagUrl = null,
+    }, { onSelect, onPlayAgain, onReview } = {}) {
+      const isReview = kind === 'review';
+      title.textContent = isReview ? (endedEarly ? 'Review ended' : 'Review done!') : (endedEarly ? 'Game ended' : 'All done!');
       settingsEl.textContent = settingsLine;
       settingsEl.hidden = !settingsLine;
+      review.hidden = reviewCount < 1;
+      review.textContent = isReview ? `Review again (${countries(reviewCount)})` : `Review ${countries(reviewCount)}`;
+      review.onclick = () => onReview?.();
       summary.replaceChildren(
         ...(showTime ? row('Time', formatTime(timeMs)) : []),
         ...row('Found', `${stats.found} / ${stats.total} (${percent(stats.found, stats.total)}%)`),
         ...row('First try', String(stats.firstTry)),
         ...row('Missed', String(stats.missed)),
       );
-      const parts = [section('Missed', missed, endedEarly ? 'None.' : 'None. Perfect game!', onSelect, showFlags && flagUrl ? flagUrl : null)];
+      const flagFor = showFlags && flagUrl ? flagUrl : null;
+      const noMissed = endedEarly ? 'None.' : isReview ? 'None. All cleared!' : 'None. Perfect game!';
+      const parts = [section('Missed', missed, noMissed, onSelect, flagFor)];
+      if (showShaky) parts.push(section('Took more than one try', shaky, 'None.', onSelect, flagFor));
       if (endedEarly) parts.push(section('Not reached', unreached, 'None.', onSelect));
       lists.replaceChildren(...parts);
       again.onclick = () => onPlayAgain?.();

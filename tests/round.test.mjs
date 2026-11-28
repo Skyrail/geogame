@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createRound, extendRound, newRoundData, reviewIds, validateRoundData } from '../js/modes/round.js';
+import { createRound, extendRound, isShaky, newRoundData, reviewIds, validateRoundData } from '../js/modes/round.js';
 import { mulberry32 } from '../js/rng.js';
 
 const C = (id) => ({ id, name: id });
@@ -180,4 +180,11 @@ test('newRoundData only: just those countries, shuffled with the rng, limit igno
   assert.deepEqual(newRoundData(pool, { only: ['B', 'NOPE'] }).order.map((c) => c.id), ['B']);
   assert.equal(newRoundData(pool, { only: [] }).order.length, 0);
   assert.equal(newRoundData(pool, { only: null, limit: 2 }).order.length, 2); // null = a normal game
+});
+
+test('isShaky: found after a wrong try only', () => {
+  assert.equal(isShaky({ id: 'A', outcome: 'found', tries: 1 }), false);
+  assert.equal(isShaky({ id: 'A', outcome: 'found', tries: 2 }), true);
+  assert.equal(isShaky({ id: 'A', outcome: 'missed', tries: 3 }), false);
+  assert.equal(isShaky({ id: 'A', outcome: 'unreached', tries: 0 }), false);
 });

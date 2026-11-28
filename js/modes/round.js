@@ -19,10 +19,13 @@ export function newRoundData(countries, { rng = Math.random, limit = null, only 
   return { order, init: { index: 0, misses: 0, phase: null, log: [] } };
 }
 
-// The countries worth another go, from a round's `results` (in play order): the missed ones, and the ones found only
-// after a wrong try ("shaky", tries >= 2). Countries that were never reached are left out. → ids.
+// Found, but only after a wrong try (tries >= 2): "shaky".
+export const isShaky = (r) => r.outcome === 'found' && r.tries >= 2;
+
+// The countries worth another go, from a round's `results` (in play order): the missed ones, and the shaky ones.
+// Countries that were never reached are left out. → ids.
 export function reviewIds(results) {
-  return results.filter((r) => r.outcome === 'missed' || (r.outcome === 'found' && r.tries >= 2)).map((r) => r.id);
+  return results.filter((r) => r.outcome === 'missed' || isShaky(r)).map((r) => r.id);
 }
 
 // Checks saved round data against `countries`. Returns { order, init } (order as country objects) or null.

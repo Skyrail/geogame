@@ -260,6 +260,21 @@ html, body {
 .ep-settings { margin: 0 0 14px; font-size: 13px; color: var(--text-muted); }
 .end-panel h2:focus { outline: none; }
 .end-panel h2:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+.ep-review {
+  display: block;
+  width: 100%;
+  margin: 0 0 16px;
+  padding: 8px 16px;
+  font: inherit;
+  font-size: 16px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-text);
+  cursor: pointer;
+}
+.ep-review:hover { background: var(--accent-hover); }
+.ep-review[hidden] { display: none; }
 .ep-summary {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -285,7 +300,7 @@ html, body {
 }
 .ep-lists li button:hover { background: var(--btn-hover); }
 .ep-lists li button[aria-current="true"] { background: var(--btn-hover); box-shadow: inset 3px 0 0 var(--highlight); font-weight: 600; }
-.ep-lists button:focus-visible, .ep-again:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.ep-lists button:focus-visible, .ep-again:focus-visible, .ep-review:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .ep-empty { margin: 0; color: var(--text-soft); }
 .ep-again {
   margin-top: 20px;
