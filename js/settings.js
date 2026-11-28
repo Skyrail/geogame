@@ -2,12 +2,21 @@
 
 import { REGION_IDS, regionLabel } from './regions.js';
 
-export const DEFAULT_SETTINGS = { mode: 'find', level: 'medium', maxTries: 3, timer: true, count: null, region: null }; // region: null = World, else a continent or region id; level only matters in Name games
-export const MODE_OPTIONS = ['find', 'name'];
+// region: null = World, else a continent or region id. level only matters in LEVEL_MODES.
+// showFlags: a flag beside the answer in Find and Name games (the flag modes always show flags).
+export const DEFAULT_SETTINGS = { mode: 'find', level: 'medium', maxTries: 3, timer: true, count: null, region: null, showFlags: true };
+export const MODE_OPTIONS = ['find', 'name', 'flag-name', 'flag-pick'];
+export const LEVEL_MODES = ['name', 'flag-name', 'flag-pick']; // the modes that have a difficulty level
+export const FLAG_MODES = ['flag-name', 'flag-pick'];
 export const LEVEL_OPTIONS = ['easy', 'medium', 'hard'];
-export const MODE_LABELS = { find: 'Find the country', name: 'Name the country' };
+export const MODE_LABELS = { find: 'Find the country', name: 'Name the country', 'flag-name': 'Name the flag', 'flag-pick': 'Pick the flag' };
 export const LEVEL_LABELS = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
-export const LEVEL_DESCRIPTIONS = { easy: 'Pick from 4 nearby countries', medium: 'Pick from a list of all countries', hard: 'Type the name, no suggestions' };
+const NAME_LEVELS = { easy: 'Pick from 4 nearby countries', medium: 'Pick from a list of all countries', hard: 'Type the name, no suggestions' };
+export const LEVEL_DESCRIPTIONS = {
+  name: NAME_LEVELS,
+  'flag-name': NAME_LEVELS,
+  'flag-pick': { easy: 'Pick from 4 nearby flags', medium: 'Pick from 4 look-alike flags', hard: 'Pick from 8 flags, including look-alikes' },
+};
 export const TRIES_OPTIONS = [1, 2, 3, 4, 5];
 export const COUNT_OPTIONS = [null, 50, 20, 10]; // null = all countries
 
@@ -22,11 +31,13 @@ export function normaliseSettings(raw) {
     timer: typeof r.timer === 'boolean' ? r.timer : d.timer,
     count: COUNT_OPTIONS.includes(r.count) ? r.count : d.count,
     region: REGION_IDS.includes(r.region) ? r.region : d.region, // an id that no longer exists falls back to World
+    showFlags: typeof r.showFlags === 'boolean' ? r.showFlags : d.showFlags, // a save from before flags has them on
   };
 }
 
-// 'Find the country · All 198 countries · 3 tries · timer on'; Name games show the level:
+// 'Find the country · All 198 countries · 3 tries · timer on'; modes with a level show it:
 // 'Name the country (medium) · Western Africa: 10 of 16 countries · 3 tries · timer on'.
+// showFlags isn't part of the line.
 // `poolSize` is how many countries the chosen region has (totalCountries for World).
 export function describeSettings(settings, poolSize, totalCountries = poolSize) {
   const { mode, level, maxTries, timer, count, region } = normaliseSettings(settings);
@@ -35,7 +46,7 @@ export function describeSettings(settings, poolSize, totalCountries = poolSize) 
   if (region === null) countries = all ? `All ${totalCountries} countries` : `${count} countries`;
   else countries = `${regionLabel(region)}: ${all ? `all ${poolSize}` : `${count} of ${poolSize}`} countries`;
   return [
-    mode === 'name' ? `${MODE_LABELS.name} (${level})` : MODE_LABELS.find,
+    LEVEL_MODES.includes(mode) ? `${MODE_LABELS[mode]} (${level})` : MODE_LABELS[mode],
     countries,
     maxTries === 1 ? '1 try' : `${maxTries} tries`,
     timer ? 'timer on' : 'timer off',

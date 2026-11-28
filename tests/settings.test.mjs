@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_SETTINGS, MODE_OPTIONS, LEVEL_OPTIONS, MODE_LABELS, LEVEL_LABELS, LEVEL_DESCRIPTIONS, normaliseSettings, describeSettings } from '../js/settings.js';
+import { DEFAULT_SETTINGS, MODE_OPTIONS, LEVEL_MODES, LEVEL_OPTIONS, MODE_LABELS, LEVEL_LABELS, LEVEL_DESCRIPTIONS, normaliseSettings, describeSettings } from '../js/settings.js';
 
 test('empty, null and non-object input give the defaults', () => {
   for (const raw of [{}, null, undefined, 'x', 5, [], [1, 2]]) assert.deepEqual(normaliseSettings(raw), DEFAULT_SETTINGS);
@@ -23,7 +23,7 @@ test('invalid values fall back to the default for that key only', () => {
 
 test('unknown keys are dropped; input is not mutated', () => {
   const raw = { maxTries: 4, extra: 1 };
-  assert.deepEqual(normaliseSettings(raw), { mode: 'find', level: 'medium', maxTries: 4, timer: true, count: null, region: null });
+  assert.deepEqual(normaliseSettings(raw), { mode: 'find', level: 'medium', maxTries: 4, timer: true, count: null, region: null, showFlags: true });
   assert.deepEqual(raw, { maxTries: 4, extra: 1 });
 });
 
@@ -68,12 +68,12 @@ test('mode and level: defaults, valid values kept, anything else falls back', ()
 
 test('an M6 settings object is a Find game with everything else kept', () => {
   const m6 = { maxTries: 5, timer: false, count: 20, region: 'europe' };
-  assert.deepEqual(normaliseSettings(m6), { mode: 'find', level: 'medium', ...m6 });
+  assert.deepEqual(normaliseSettings(m6), { mode: 'find', level: 'medium', showFlags: true, ...m6 });
 });
 
 test('labels and descriptions cover every option', () => {
   for (const m of MODE_OPTIONS) assert.ok(MODE_LABELS[m]);
-  for (const l of LEVEL_OPTIONS) assert.ok(LEVEL_LABELS[l] && LEVEL_DESCRIPTIONS[l]);
+  for (const l of LEVEL_OPTIONS) assert.ok(LEVEL_LABELS[l]);
 });
 
 test('describeSettings for Name games shows the level; Find ignores it', () => {
@@ -82,4 +82,48 @@ test('describeSettings for Name games shows the level; Find ignores it', () => {
   assert.equal(describeSettings(s({ mode: 'name', level: 'easy', count: 20 }), 198, 198), 'Name the country (easy) · 20 countries · 3 tries · timer on');
   assert.equal(describeSettings(s({ mode: 'name', level: 'hard', maxTries: 1, timer: false }), 198, 198), 'Name the country (hard) · All 198 countries · 1 try · timer off');
   assert.equal(describeSettings(s({ mode: 'find', level: 'hard' }), 198, 198), 'Find the country · All 198 countries · 3 tries · timer on');
+});
+
+test('the four modes, in tile order', () => {
+  assert.deepEqual(MODE_OPTIONS, ['find', 'name', 'flag-name', 'flag-pick']);
+  assert.deepEqual(MODE_LABELS, { find: 'Find the country', name: 'Name the country', 'flag-name': 'Name the flag', 'flag-pick': 'Pick the flag' });
+  assert.deepEqual(LEVEL_MODES, ['name', 'flag-name', 'flag-pick']);
+});
+
+test('new modes are kept; an unknown mode is Find', () => {
+  for (const mode of ['flag-name', 'flag-pick']) assert.equal(normaliseSettings({ mode }).mode, mode);
+  for (const mode of ['flag', 'flags', 'Flag-Pick', 'flag_pick']) assert.equal(normaliseSettings({ mode }).mode, 'find');
+});
+
+test('showFlags: default on; booleans kept; anything else is on', () => {
+  assert.equal(DEFAULT_SETTINGS.showFlags, true);
+  assert.equal(normaliseSettings({ showFlags: false }).showFlags, false);
+  assert.equal(normaliseSettings({ showFlags: true }).showFlags, true);
+  for (const showFlags of ['no', 0, 1, null, undefined, [], {}]) assert.equal(normaliseSettings({ showFlags }).showFlags, true);
+  assert.equal(normaliseSettings({ showFlags: false, mode: 'bad' }).showFlags, false); // each key falls back alone
+});
+
+test('an M7 settings object loads with showFlags on', () => {
+  const m7 = { mode: 'name', level: 'hard', maxTries: 2, timer: false, count: 10, region: 'europe' };
+  assert.deepEqual(normaliseSettings(m7), { ...m7, showFlags: true });
+});
+
+test('settings survive a JSON round trip (prefs) with showFlags', () => {
+  const s = { ...DEFAULT_SETTINGS, mode: 'flag-pick', level: 'hard', showFlags: false, region: 'europe' };
+  assert.deepEqual(normaliseSettings(JSON.parse(JSON.stringify(s))), s);
+});
+
+test('LEVEL_DESCRIPTIONS covers every level mode and level', () => {
+  for (const m of LEVEL_MODES) for (const l of LEVEL_OPTIONS) assert.ok(LEVEL_DESCRIPTIONS[m][l], `${m} ${l}`);
+  assert.equal(LEVEL_DESCRIPTIONS.find, undefined);
+  assert.equal(LEVEL_DESCRIPTIONS['flag-pick'].hard, 'Pick from 8 flags, including look-alikes');
+  assert.equal(LEVEL_DESCRIPTIONS['flag-name'].easy, LEVEL_DESCRIPTIONS.name.easy);
+});
+
+test('describeSettings for the flag modes; showFlags is not mentioned', () => {
+  const s = (o) => ({ ...DEFAULT_SETTINGS, ...o });
+  assert.equal(describeSettings(s({ mode: 'flag-pick', level: 'hard', region: 'europe' }), 49, 198), 'Pick the flag (hard) · Europe: all 49 countries · 3 tries · timer on');
+  assert.equal(describeSettings(s({ mode: 'flag-name', level: 'easy', count: 20 }), 198, 198), 'Name the flag (easy) · 20 countries · 3 tries · timer on');
+  assert.equal(describeSettings(s({ mode: 'name', showFlags: false }), 198, 198), 'Name the country (medium) · All 198 countries · 3 tries · timer on');
+  assert.equal(describeSettings(s({ mode: 'find', showFlags: false }), 198, 198), 'Find the country · All 198 countries · 3 tries · timer on');
 });

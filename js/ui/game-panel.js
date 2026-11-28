@@ -186,7 +186,7 @@ export function initGamePanel(doc = document) {
     for (const r of modeRadios) r.checked = r.value === settings.mode;
     title.textContent = MODE_LABELS[settings.mode];
     levelRow.hidden = settings.mode !== 'name';
-    levelDesc.textContent = LEVEL_DESCRIPTIONS[settings.level];
+    levelDesc.textContent = LEVEL_DESCRIPTIONS[settings.mode]?.[settings.level] ?? LEVEL_DESCRIPTIONS.name[settings.level];
     for (const g of OPTION_GROUPS) for (const r of radios[g.key]) r.checked = r.value === g.value(settings[g.key]);
     regionSelect.value = settings.region ?? '';
     optSummary.textContent = `Options: ${describeSettings(settings, regionCounts.get(settings.region) ?? totalCountries, totalCountries)}`;
