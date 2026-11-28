@@ -1,5 +1,5 @@
 import equalEarth from './map/projections/equal-earth.js';
-import { renderMap, updateMicrostates, setCountryState, setCountryHighlight, countryBox } from './map/render.js';
+import { renderMap, updateMicrostates, setCountryState, setCountryHighlight, setOutsideRegion, countryBox } from './map/render.js';
 import * as vp from './map/viewport.js';
 import { hitTest } from './map/hit-test.js';
 import { initMouseInput } from './map/input-mouse.js';
@@ -9,7 +9,8 @@ import { mulberry32 } from './rng.js';
 import { createTimer } from './timer.js';
 import { loadGame, saveGame, clearGame, loadPrefs, savePrefs } from './store.js';
 import { normaliseSettings, describeSettings } from './settings.js';
-import { regionOptions } from './regions.js';
+import { regionOptions, countriesInRegion, hasMixedSubregions } from './regions.js';
+import { regionFrame } from './map/region-view.js';
 import { initGamePanel, formatKm, formatStats } from './ui/game-panel.js';
 import { initEndPanel } from './ui/end-panel.js';
 import { initPauseMenu } from './ui/pause-menu.js';
@@ -82,6 +83,9 @@ let game = null;
 let gameSeed = null;   // the seed this game was shuffled with (null = random)
 let prefs = loadPrefs();                // the options last chosen on the start card (apply to the next new game)
 let settings = normaliseSettings(null); // the current game's own settings: copied from prefs at start, or from its save
+let pool = countries;      // the countries this game is played over (the region's, or all)
+let outsideIds = null;     // Set of ids that can be clicked in a regional game; null = everything (World)
+let homeBox = null;        // the region's camera frame (map units), or null for the whole world
 let timer = createTimer();
 let savedAtElapsed = 0;
 let cancelFly = () => {};
@@ -187,7 +191,7 @@ function showEnd() {
   endPanel.showEnd(
     {
       stats: game.stats, timeMs: timer.elapsed(), endedEarly: game.endedEarly, missed: names('missed'), unreached: names('unreached'),
-      settingsLine: describeSettings(settings, countries.length, countries.length), showTime: settings.timer,
+      settingsLine: describeSettings(settings, pool.length, countries.length), showTime: settings.timer,
     },
     {
       onSelect(id) {
@@ -211,10 +215,28 @@ function reveal(id) {
   panel.showNext(onNext);
 }
 
-// Animates the camera back to the default (whole-world) view.
+// The game's home view: the region's frame, or the whole world. (The manual reset control always goes to the whole world.)
+const homeView = () => (homeBox ? vp.fitBox(homeBox, ...size()) : vp.reset(...size()));
+
+// Sets up the region for a game that is starting or continuing: its countries, the grey-out, the home frame and the camera.
+// `extraIds` are countries that must stay playable even if the region table has changed since (the saved game's own order).
+function applyRegion(region, extraIds = []) {
+  pool = countriesInRegion(countries, region);
+  homeBox = regionFrame(pool, region, equalEarth);
+  if (region === null || pool === countries) {
+    outsideIds = null;
+    setOutsideRegion(svg, null);
+  } else {
+    outsideIds = new Set([...pool.map((c) => c.id), ...extraIds]);
+    setOutsideRegion(svg, outsideIds);
+  }
+  view.set(homeView());
+}
+
+// Animates the camera back to the home view.
 function flyToDefaultView() {
   cancelFly();
-  cancelFly = flyTo(view, vp.reset(...size()));
+  cancelFly = flyTo(view, homeView());
 }
 
 function onNext() {
@@ -235,6 +257,10 @@ function resetBoard() {
   flashTimers.clear();
   for (const el of svg.querySelectorAll('[data-state]')) el.removeAttribute('data-state');
   setCountryHighlight(svg, null);
+  setOutsideRegion(svg, null);
+  outsideIds = null;
+  pool = countries;
+  homeBox = null;
   endPanel.hideEnd();
   view.set(vp.reset(...size()));
   panel.hideNext();
@@ -256,7 +282,11 @@ function newGame() {
   resetBoard();
   gameSeed = seed;
   settings = { ...prefs };
-  game = createFindCountry(countries, { rng: seed === null ? Math.random : mulberry32(seed), maxTries: settings.maxTries, limit: settings.count });
+  applyRegion(settings.region);
+  game = createFindCountry(pool, {
+    rng: seed === null ? Math.random : mulberry32(seed), maxTries: settings.maxTries, limit: settings.count,
+    hints: hasMixedSubregions(countries, settings.region),
+  });
   panel.setTimerVisible(settings.timer);
   timer = createTimer();
   showPrompt();
@@ -268,14 +298,15 @@ function continueGame(restored, saved) {
   resetBoard();
   game = restored;
   gameSeed = saved.seed ?? null;
-  settings = normaliseSettings(saved.settings); // {} (an M4 save) continues with the defaults
+  settings = normaliseSettings(saved.settings); // {} (an M4 save) continues with the defaults; no region = World
+  applyRegion(settings.region, saved.game.order);
   panel.setTimerVisible(settings.timer);
   timer = createTimer({ elapsed: saved.elapsedMs });
   savedAtElapsed = saved.elapsedMs;
   for (const { id, outcome } of game.results) setCountryState(svg, id, outcome === 'found' ? 'correct' : 'missed');
   showPrompt();
   if (game.phase === 'revealed') {
-    panel.setMessage(`Here is ${game.current.name}`, 'reveal'); // no fly: the camera starts at the default view
+    panel.setMessage(`Here is ${game.current.name}`, 'reveal'); // no fly: the camera starts at the home view
     panel.showNext(onNext);
   }
   syncTimer();
@@ -294,6 +325,7 @@ panel.onSkip(() => {
 svg.addEventListener('countryclick', (e) => {
   if (!game) return;
   const { id, lonLat } = e.detail;
+  if (id && outsideIds && !outsideIds.has(id)) return; // outside the region: no try cost, no message
   const r = game.click(id, lonLat);
   if (r.type === 'correct') {
     setCountryState(svg, id, 'correct');
@@ -319,7 +351,7 @@ svg.addEventListener('countryclick', (e) => {
 function showStartCard() {
   const saved = loadGame();
   const savedSettings = normaliseSettings(saved?.settings);
-  const restored = saved && restoreFindCountry(countries, saved.game, { maxTries: savedSettings.maxTries });
+  const restored = saved && restoreFindCountry(countries, saved.game, { maxTries: savedSettings.maxTries, hints: hasMixedSubregions(countries, savedSettings.region) });
   // The Options on the card are the prefs: they apply to Play / New game, never to a saved game.
   const common = {
     settings: prefs,
@@ -344,5 +376,5 @@ showStartCard();
 // ?debug: readout panel with a target-distance picker. Loaded lazily; normal play never fetches it.
 if (new URLSearchParams(location.search).has('debug')) {
   const { initDebug } = await import('./debug.js');
-  debug = initDebug({ svg, countries, view, microstateCount: microstates.length, seed, getTarget: () => game?.current ?? null, getTimer: () => timer, getSettings: () => (game ? describeSettings(settings, countries.length, countries.length) : null), onClearSave: clearGame });
+  debug = initDebug({ svg, countries, view, microstateCount: microstates.length, seed, getTarget: () => game?.current ?? null, getTimer: () => timer, getSettings: () => (game ? describeSettings(settings, pool.length, countries.length) : null), onClearSave: clearGame });
 }

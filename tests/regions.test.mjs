@@ -93,12 +93,15 @@ test('unknown id, null and undefined → all countries; labels', () => {
   assert.equal(regionLabel('western-africa'), 'Western Africa');
 });
 
-test('hasMixedSubregions', () => {
-  assert.equal(hasMixedSubregions(countries, 'caribbean'), false);
-  assert.equal(hasMixedSubregions(countries, 'western-asia'), false);
-  assert.equal(hasMixedSubregions(countries, 'middle-southern-africa'), true);
-  assert.equal(hasMixedSubregions(countries, 'europe'), true);
+test('hasMixedSubregions follows the data: true exactly when the choice spans several UN subregions', () => {
+  for (const id of REGION_IDS) {
+    const subs = new Set(countriesInRegion(countries, id).map((c) => c.subregion));
+    assert.equal(hasMixedSubregions(countries, id), subs.size > 1, id);
+  }
   assert.equal(hasMixedSubregions(countries, null), true);
+  // Rule: a region listing a single subregion is never mixed; every continent holds several subregions.
+  for (const r of REGIONS.filter((x) => x.subregions.length === 1)) assert.equal(hasMixedSubregions(countries, r.id), false, r.id);
+  for (const k of CONTINENTS) assert.equal(hasMixedSubregions(countries, k.id), true, k.id);
 });
 
 // --- The helpers don't depend on the real data: a tiny fake table ---
