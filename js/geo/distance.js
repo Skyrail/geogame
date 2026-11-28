@@ -1,7 +1,9 @@
 // Pure geo maths in lon/lat degrees. No DOM.
 
-const R = 6371; // Earth radius, km
-const rad = (d) => (d * Math.PI) / 180;
+export const R = 6371; // Earth radius, km
+export const rad = (d) => (d * Math.PI) / 180;
+// An artificial cut at the antimeridian, not a real border.
+export const isSplitEdge = (a, b) => Math.abs(a[0]) === 180 && Math.abs(b[0]) === 180;
 
 export function haversineKm([lon1, lat1], [lon2, lat2]) {
   const dLat = rad(lat2 - lat1), dLon = rad(lon2 - lon1);
@@ -9,17 +11,20 @@ export function haversineKm([lon1, lat1], [lon2, lat2]) {
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
-// Even-odd ray casting over every ring (holes work automatically).
-export function pointInCountry([x, y], polygons) {
+// Even-odd ray casting over one ring of [x, y] points: does the ring cross a ray from the point an odd number of times?
+export function inRing([x, y], ring) {
   let inside = false;
-  for (const polygon of polygons) {
-    for (const ring of polygon) {
-      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-        const [xi, yi] = ring[i], [xj, yj] = ring[j];
-        if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-      }
-    }
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i], [xj, yj] = ring[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
   }
+  return inside;
+}
+
+// Even-odd over every ring (holes work automatically).
+export function pointInCountry(p, polygons) {
+  let inside = false;
+  for (const polygon of polygons) for (const ring of polygon) if (inRing(p, ring)) inside = !inside;
   return inside;
 }
 
@@ -48,7 +53,6 @@ export function distanceToSegmentKm(p, a, b) {
   return Math.min(cross_track, endpoint);
 }
 
-const isSplitEdge = (a, b) => Math.abs(a[0]) === 180 && Math.abs(b[0]) === 180;
 
 export function distanceToBorderKm(p, polygons) {
   if (pointInCountry(p, polygons)) return 0;
@@ -57,7 +61,7 @@ export function distanceToBorderKm(p, polygons) {
     for (const ring of polygon) {
       for (let i = 1; i < ring.length; i++) {
         const a = ring[i - 1], b = ring[i];
-        if (isSplitEdge(a, b)) continue; // artificial cut at the antimeridian
+        if (isSplitEdge(a, b)) continue;
         const d = distanceToSegmentKm(p, a, b);
         if (d < best) best = d;
       }

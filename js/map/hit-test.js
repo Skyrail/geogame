@@ -1,6 +1,7 @@
 // Pointer event → { id, lonLat }. Both are null when nothing is there.
 
 import * as vp from './viewport.js';
+import { countryIdAt } from './render.js';
 
 const SCALE = 100;
 
@@ -16,7 +17,7 @@ export function clientToLonLat(viewState, clientW, clientH, px, py, projection) 
 
 export function hitTest(event, svg, viewState, projection) {
   const r = svg.getBoundingClientRect();
-  const id = event.target.closest?.('.countries [data-id], .microstates [data-id]')?.dataset.id ?? null;
+  const id = countryIdAt(event.target);
   const lonLat = clientToLonLat(viewState, r.width, r.height, event.clientX - r.left, event.clientY - r.top, projection);
   return { id, lonLat };
 }

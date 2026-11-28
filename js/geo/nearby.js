@@ -1,11 +1,8 @@
 // How far apart are two countries, and which are nearest? Pure, no DOM. Lon/lat degrees, km.
 
-import { distanceToSegmentKm, haversineKm, pointInCountry } from './distance.js';
+import { distanceToSegmentKm, haversineKm, pointInCountry, isSplitEdge, rad, R } from './distance.js';
 
-const R = 6371;
 const KM_PER_DEG = (Math.PI * R) / 180;
-const rad = (d) => (d * Math.PI) / 180;
-const isSplitEdge = (u, v) => Math.abs(u[0]) === 180 && Math.abs(v[0]) === 180; // artificial cut at the antimeridian
 
 // Simplified borders don't quite meet: anything under this counts as touching.
 export const TOUCH_KM = 5;

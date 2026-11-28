@@ -1,6 +1,7 @@
 // ?debug readout panel. Imported lazily from main.js, so normal play loads nothing extra.
 
 import { distanceToBorderKm } from './geo/distance.js';
+import { countryIdAt } from './map/render.js';
 
 export function initDebug({ svg, countries, view, microstateCount, seed = null, getTarget = () => null, getTimer = () => null, getSettings = () => null, getChoices = () => null, getCapital = () => null, getCountdown = () => null, onClearSave = () => {}, onClearStats = () => {} }) {
   const byId = new Map(countries.map((c) => [c.id, c]));
@@ -37,7 +38,7 @@ export function initDebug({ svg, countries, view, microstateCount, seed = null, 
   select.addEventListener('change', showDistance);
 
   svg.addEventListener('pointerover', (e) => {
-    f('hover').textContent = e.target.closest?.('.countries [data-id], .microstates [data-id]')?.dataset.id ?? '–';
+    f('hover').textContent = countryIdAt(e.target) ?? '–';
   });
   svg.addEventListener('pointerleave', () => { f('hover').textContent = '–'; });
 

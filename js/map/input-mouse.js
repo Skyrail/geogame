@@ -2,7 +2,8 @@
 // Mouse and pen only: touch (drag, pinch) is input-touch.js. Pointer Events throughout.
 
 import * as vp from './viewport.js';
-import { setCountryState } from './render.js';
+import { setCountryState, countryState, countryIdAt } from './render.js';
+import { clickSuppressor } from './click-suppressor.js';
 
 const ZOOM_STEP = 1.5;
 
@@ -50,7 +51,7 @@ export function initMouseInput(svg, view, buttons = {}) {
 
   // --- drag: moving more than 4 px turns the gesture into a drag and suppresses the following click ---
   const DRAG_THRESHOLD = 4;
-  let suppressClick = false;
+  const suppress = clickSuppressor(svg);
   let drag = null; // { id, startX, startY, lastX, lastY, moved }
   svg.addEventListener('pointerdown', (e) => {
     if (e.button !== 0 || e.pointerType === 'touch') return;
@@ -72,35 +73,24 @@ export function initMouseInput(svg, view, buttons = {}) {
   });
   const endDrag = (e) => {
     if (!drag || e.pointerId !== drag.id) return;
-    if (drag.moved) suppressClick = true; // the click that follows pointerup belongs to the drag
+    if (drag.moved) suppress.arm(0); // the click that follows pointerup belongs to the drag (none follows outside the svg)
     drag = null;
     svg.classList.remove('dragging');
     if (svg.hasPointerCapture(e.pointerId)) svg.releasePointerCapture(e.pointerId);
-    // If no click follows (pointerup outside the svg), don't leave suppression armed.
-    setTimeout(() => { suppressClick = false; }, 0);
   };
   svg.addEventListener('pointerup', endDrag);
   svg.addEventListener('pointercancel', endDrag);
 
-  // Capture phase, so nothing else sees the click that ends a drag.
-  svg.addEventListener('click', (e) => {
-    if (suppressClick) {
-      suppressClick = false;
-      e.stopImmediatePropagation();
-      e.preventDefault();
-    }
-  }, true);
-
   // --- hover (never overwrite a non-hover state) ---
   let hovered = null;
-  const stateOf = (id) => svg.querySelector(`.countries [data-id="${CSS.escape(id)}"]`)?.dataset.state ?? null;
+  const stateOf = (id) => countryState(svg, id);
   const clearHover = () => {
     if (hovered && stateOf(hovered) === 'hover') setCountryState(svg, hovered, null);
     hovered = null;
   };
   svg.addEventListener('pointerover', (e) => {
     if (e.pointerType === 'touch') return; // a finger has no hover: the colour would stick after a tap
-    const id = e.target.closest?.('.countries [data-id], .microstates [data-id]')?.dataset.id ?? null;
+    const id = countryIdAt(e.target);
     if (id === hovered) return;
     clearHover();
     if (id && !stateOf(id)) {

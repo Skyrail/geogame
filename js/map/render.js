@@ -1,5 +1,7 @@
 // countries.json → SVG. The projection is a parameter: { project([lon, lat]) → [x, y] }.
 
+import { inRing } from '../geo/distance.js';
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const SCALE = 100;
 const r2 = (n) => Math.round(n * 100) / 100;
@@ -38,15 +40,6 @@ function centroid(pts, b) {
   }
   if (Math.abs(a) < 1e-9) return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
   return [cx / (3 * a), cy / (3 * a)];
-}
-
-function inRing([x, y], pts) {
-  let inside = false;
-  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
-    const [xi, yi] = pts[i], [xj, yj] = pts[j];
-    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
 }
 
 // Signed distance from a point to the ring's edge: positive inside, negative outside.
@@ -120,7 +113,9 @@ export function countryBox(country, projection) {
   return b ? [b.x0, b.y0, b.x1, b.y1] : null;
 }
 
-const COUNTRY_ELS = '.countries [data-id], .microstates [data-id]'; // every clickable country element
+export const COUNTRY_ELS = '.countries [data-id], .microstates [data-id]'; // every clickable country element
+// The country element (path or microstate circle) under an event target → its id, or null.
+export const countryIdAt = (target) => target?.closest?.(COUNTRY_ELS)?.dataset.id ?? null;
 const microCache = new WeakMap(); // svg → [{ el, size }]
 const projections = new WeakMap(); // svg → the projection it was rendered with (for the capital dot)
 const dotRadius = new WeakMap(); // svg → the dot's current radius in map units
@@ -241,6 +236,9 @@ export function updateMicrostates(svg, unitsPerPx) {
     el.classList.toggle('off', screenSize >= RING_FADE_END_PX);
   }
 }
+
+// A country's data-state (as on its path in the middle world copy), or null.
+export const countryState = (svg, id) => svg.querySelector(`.countries [data-id="${CSS.escape(id)}"]`)?.dataset.state ?? null;
 
 // state: 'hover' | 'correct' | 'missed' | 'wrong' | null.
 // Sets data-state on every country path and microstate circle with this id, in every world copy.
