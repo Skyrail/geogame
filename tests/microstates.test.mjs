@@ -91,3 +91,37 @@ test('isTypingTarget: text boxes yes, the map and buttons no', async () => {
   assert.equal(isTypingTarget(null), false);
   assert.equal(isTypingTarget({}), false);
 });
+
+// setCapitalMarker with stand-ins: three world copies, each with a .capital-markers group.
+test('setCapitalMarker puts a dot in every world copy, recolours it, and null clears it', async () => {
+  const { setCapitalMarker, updateCapitalMarkers, CAPITAL_DOT_PX } = await import('../js/map/render.js');
+  globalThis.document = { createElementNS: () => ({ attrs: {}, setAttribute(k, v) { this.attrs[k] = String(v); } }) };
+  const group = () => ({ children: [], replaceChildren(...n) { this.children = [...n]; }, append(n) { this.children.push(n); } });
+  const groups = [group(), group(), group()];
+  const svg = { querySelectorAll: (sel) => (sel === '.capital-markers' ? groups : groups.flatMap((g) => g.children)) };
+  const project = ([lon, lat]) => [lon / 10, lat / 10]; // x ×100, y flipped, as the map does
+  setCapitalMarker(svg, [10, 20], 'correct', project);
+  assert.deepEqual(groups.map((g) => g.children.length), [1, 1, 1]);
+  const dot = groups[0].children[0];
+  assert.equal(dot.attrs.class, 'capital-dot');
+  assert.equal(dot.attrs.cx, '100');
+  assert.equal(dot.attrs.cy, '-200');
+  assert.equal(dot.attrs['data-state'], 'correct');
+  setCapitalMarker(svg, [10, 20], 'missed', project); // replaces, never piles up
+  assert.deepEqual(groups.map((g) => g.children.length), [1, 1, 1]);
+  assert.equal(groups[2].children[0].attrs['data-state'], 'missed');
+  updateCapitalMarkers(svg, 0.5); // constant on-screen size
+  assert.ok(groups.every((g) => g.children[0].attrs.r === String(CAPITAL_DOT_PX * 0.5)));
+  setCapitalMarker(svg, null);
+  assert.deepEqual(groups.map((g) => g.children.length), [0, 0, 0]);
+  delete globalThis.document;
+});
+
+test('the capital dot is never a click target, and sits under the labels', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../css/main.css', import.meta.url), 'utf8');
+  assert.match(css, /\.capital-dot \{[^}]*pointer-events: none/);
+  const theme = readFileSync(new URL('../css/theme.css', import.meta.url), 'utf8');
+  assert.match(theme, /--capital-correct:/);
+  assert.match(theme, /--capital-missed:/);
+});

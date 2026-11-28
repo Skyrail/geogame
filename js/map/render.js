@@ -10,6 +10,7 @@ export const MICRO_MAX = 2;
 export const MICRO_RADIUS_PX = 10;     // constant on-screen radius of the circle
 export const RING_FADE_START_PX = 8;   // ring fully visible at or below this on-screen country size
 export const RING_FADE_END_PX = 16;    // ring gone (and no longer clickable) at or above it
+export const CAPITAL_DOT_PX = 5;       // constant on-screen radius of a capital's dot
 
 function projectRing(ring, project) {
   return ring.map((pt) => {
@@ -76,6 +77,8 @@ export function countryBox(country, projection) {
 
 const COUNTRY_ELS = '.countries [data-id], .microstates [data-id]'; // every clickable country element
 const microCache = new WeakMap(); // svg → [{ el, size }]
+const projections = new WeakMap(); // svg → the projection it was rendered with (for the capital dot)
+const dotRadius = new WeakMap(); // svg → the dot's current radius in map units
 
 function pathData(polygons, project) {
   const parts = [];
@@ -130,11 +133,15 @@ export function renderMap(svg, countries, projection, territories = []) {
     c.setAttribute('r', 1);
     microGroup.append(c);
   }
+  const capitalGroup = document.createElementNS(SVG_NS, 'g'); // the capital's dot, above the countries (labels are added above this)
+  capitalGroup.setAttribute('class', 'capital-markers');
   world.append(
     makeGroup('territories', territories, projection.project),
     makeGroup('countries', countries, projection.project),
     microGroup,
+    capitalGroup,
   );
+  projections.set(svg, projection);
   svg.append(world);
 
   // Endless east–west wrap: copies at −W, 0 and +W. The viewport keeps the centre in the middle copy.
@@ -149,6 +156,31 @@ export function renderMap(svg, countries, projection, territories = []) {
   console.log(`Rendered ${countries.length} countries (+ ${territories.length} decorative territories)`);
   console.log(`Microstates (${micro.length}): ${micro.map((m) => m.id).join(' ')}`);
   return { world, worldWidth: 2 * w, worldHeight: 2 * h, microstates: micro };
+}
+
+// A capital's dot: a circle at lonLat in every world copy, green ('correct') or red ('missed'), constant on-screen size, never a
+// click target (CSS). `null` clears it. `project` defaults to the projection the map was rendered with.
+export function setCapitalMarker(svg, lonLat, state = 'correct', project = projections.get(svg)?.project) {
+  for (const group of svg.querySelectorAll('.capital-markers')) {
+    group.replaceChildren();
+    if (!lonLat || !project) continue;
+    const [x, y] = project(lonLat);
+    const dot = document.createElementNS(SVG_NS, 'circle');
+    dot.setAttribute('class', 'capital-dot');
+    dot.setAttribute('data-state', state);
+    dot.setAttribute('cx', r2(x * SCALE));
+    dot.setAttribute('cy', r2(-y * SCALE));
+    dot.setAttribute('r', dotRadius.get(svg) ?? 1);
+    group.append(dot);
+  }
+}
+
+// Called on every view change (with updateMicrostates): keeps the capital's dot at a constant on-screen size.
+export function updateCapitalMarkers(svg, unitsPerPx) {
+  if (!Number.isFinite(unitsPerPx) || unitsPerPx <= 0) return;
+  const r = CAPITAL_DOT_PX * unitsPerPx;
+  dotRadius.set(svg, r);
+  for (const dot of svg.querySelectorAll('.capital-dot')) dot.setAttribute('r', r);
 }
 
 // Called on every view change: constant on-screen radius, ring fades out as the real outline grows,

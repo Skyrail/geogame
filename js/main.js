@@ -1,5 +1,5 @@
 import equalEarth from './map/projections/equal-earth.js';
-import { renderMap, updateMicrostates, setCountryState, setCountryHighlight, setCountryTarget, setOutsideRegion, countryBox } from './map/render.js';
+import { renderMap, updateMicrostates, updateCapitalMarkers, setCapitalMarker, setCountryState, setCountryHighlight, setCountryTarget, setOutsideRegion, countryBox } from './map/render.js';
 import { renderLabels, updateLabels, setLabelsActive, setLabelsOutside } from './map/labels.js';
 import * as vp from './map/viewport.js';
 import { hitTest } from './map/hit-test.js';
@@ -56,6 +56,7 @@ const view = {
 view.onChange((st, cw, ch) => {
   const upp = vp.unitsPerPx(st, cw, ch);
   updateMicrostates(svg, upp);
+  updateCapitalMarkers(svg, upp);
   updateLabels(svg, upp);
 });
 window.addEventListener('resize', () => view.set(vp.normalise(state, ...size())));
