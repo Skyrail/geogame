@@ -2,7 +2,7 @@
 
 import { distanceToBorderKm } from './geo/distance.js';
 
-export function initDebug({ svg, countries, view, microstateCount, seed = null, getTarget = () => null, getTimer = () => null, onClearSave = () => {} }) {
+export function initDebug({ svg, countries, view, microstateCount, seed = null, getTarget = () => null, getTimer = () => null, getSettings = () => null, onClearSave = () => {} }) {
   const byId = new Map(countries.map((c) => [c.id, c]));
 
   const panel = document.createElement('div');
@@ -16,6 +16,7 @@ export function initDebug({ svg, countries, view, microstateCount, seed = null, 
       <select data-f="target"></select>
     </label>
     <div data-f="distance">Target – · click to measure</div>
+    <div>Settings: <b data-f="settings">no game</b></div>
     <div>Timer: <b data-f="timer">–</b> <button type="button" data-f="clear">Clear save</button></div>`;
   document.body.append(panel);
 
@@ -57,6 +58,7 @@ export function initDebug({ svg, countries, view, microstateCount, seed = null, 
   const refresh = () => {
     const t = getTarget();
     f('playing').textContent = t ? `${t.name} (${t.id})` : '–';
+    f('settings').textContent = getSettings() ?? 'no game';
     const timer = getTimer();
     f('timer').textContent = timer ? `${timer.running ? 'running' : 'paused'} · ${Math.round(timer.elapsed())} ms` : '–';
   };
