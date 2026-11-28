@@ -3,9 +3,16 @@
 import { distanceToBorderKm } from './geo/distance.js';
 import { countryIdAt } from './map/render.js';
 
-// The release version from version.txt (written next to index.html by tools/build-site.mjs), or 'dev' when it's
-// missing (running from source) or unreadable. Resolved against the page, since the build puts it beside index.html.
-export async function loadVersion(fetchFn = globalThis.fetch) {
+// True when the code runs from a build's versioned folder (<page>/<version>/js/debug.js) rather than from source
+// (<page>/js/debug.js), where there is no version.txt to ask for (and a 404 would log a console error).
+export function inVersionedFolder(moduleUrl = import.meta.url, pageUrl = globalThis.document?.baseURI) {
+  try { return new URL('..', moduleUrl).href !== new URL('.', pageUrl).href; } catch { return false; }
+}
+
+// The release version from version.txt (written next to index.html by tools/build-site.mjs), or 'dev' when running
+// from source or it's unreadable. Resolved against the page, since the build puts it beside index.html.
+export async function loadVersion(fetchFn = globalThis.fetch, inBuild = true) {
+  if (!inBuild) return 'dev';
   try {
     const res = await fetchFn('version.txt', { cache: 'no-cache' });
     const text = res.ok ? (await res.text()).trim() : '';
@@ -86,7 +93,7 @@ export function initDebug({ svg, countries, view, microstateCount, seed = null, 
     f('timer').textContent = timer ? `${timer.running ? 'running' : 'paused'} · ${Math.round(timer.elapsed())} ms` : '–';
   };
   setInterval(refresh, 500);
-  loadVersion().then((v) => { f('version').textContent = v; });
+  loadVersion(globalThis.fetch, inVersionedFolder()).then((v) => { f('version').textContent = v; });
 
   view.onChange((state) => { f('zoom').textContent = `${state.zoom.toFixed(1)}×`; });
   select.value = 'FRA';

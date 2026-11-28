@@ -1,4 +1,4 @@
-import { test, expect, startGame, openGame, chooseSettings, target, choices, injectSave, clickCountry, wrongNeighbour, answerCorrectly } from './helpers.mjs';
+import { test, expect, startGame, openGame, chooseSettings, target, choices, injectSave, clickCountry, wrongNeighbour, answerCorrectly, loadCountries } from './helpers.mjs';
 
 const LABELS = { find: 'Find:', name: 'Name:', 'flag-name': 'Whose flag?', 'flag-pick': 'Pick the flag:' };
 const MODE_TITLES = { find: 'Find the country', name: 'Name the country', 'flag-name': 'Name the flag', 'flag-pick': 'Pick the flag' };
@@ -81,8 +81,7 @@ test('a save with a bad mode falls back to a Find game', async ({ page }) => {
 test('Continue keeps the region\'s choice pool: Easy choices stay in Western Africa', async ({ page }) => {
   const region = new Set(await (async () => {
     await openGame(page);
-    return page.evaluate(async () => (await (await fetch('data/countries.json')).json()).countries
-      .filter((c) => c.subregion === 'Western Africa').map((c) => c.id));
+    return (await loadCountries(page)).filter((c) => c.subregion === 'Western Africa').map((c) => c.id);
   })());
   await chooseSettings(page, { mode: 'name', level: 'easy', region: 'western-africa', count: null, tries: 3, timer: false });
   await page.locator('#start-play:visible, #start-new:visible').click();

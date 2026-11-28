@@ -70,4 +70,13 @@ test('loadVersion reads version.txt, else falls back to dev', async () => {
   assert.equal(await loadVersion(async () => ({ ok: false, text: async () => 'Not found' })), 'dev');
   assert.equal(await loadVersion(ok('<!doctype html><p>404</p>')), 'dev'); // a host's HTML error page served as 200
   assert.equal(await loadVersion(async () => { throw new Error('offline'); }), 'dev');
+  assert.equal(await loadVersion(() => assert.fail('no fetch from source'), false), 'dev');
+});
+
+test('inVersionedFolder: true under <page>/<version>/js/, false for source and bad URLs', async () => {
+  const { inVersionedFolder } = await import('../js/debug.js');
+  assert.equal(inVersionedFolder('http://h/geogame/abc1234/js/debug.js', 'http://h/geogame/?seed=1&debug'), true);
+  assert.equal(inVersionedFolder('http://h/geogame/js/debug.js', 'http://h/geogame/?debug'), false);
+  assert.equal(inVersionedFolder('http://h/js/debug.js', 'http://h/index.html'), false);
+  assert.equal(inVersionedFolder('http://h/js/debug.js', undefined), false);
 });

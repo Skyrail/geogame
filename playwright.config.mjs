@@ -1,7 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 8080;
-const BASE = `http://localhost:${PORT}`;
+// E2E_DIST=1 (npm run e2e:dist): run the suite against the built dist/, served under /geogame/ like GitHub Pages,
+// on its own port so it never reuses the dev server on 8080. Build first (npm run build).
+const DIST = Boolean(process.env.E2E_DIST);
+const PORT = DIST ? 8081 : 8080;
+const BASE = DIST ? `http://localhost:${PORT}/geogame/` : `http://localhost:${PORT}`;
 
 export default defineConfig({
   testDir: 'e2e',
@@ -22,8 +25,8 @@ export default defineConfig({
     { name: 'touch', testMatch: /touch-.*\.spec\.mjs/, use: { ...devices['Pixel 7'] } },
   ],
   webServer: {
-    command: `node tools/serve.mjs ${PORT}`,
+    command: DIST ? `node tools/serve.mjs ${PORT} --root dist --base /geogame/` : `node tools/serve.mjs ${PORT}`,
     url: BASE,
-    reuseExistingServer: true,
+    reuseExistingServer: !DIST,
   },
 });

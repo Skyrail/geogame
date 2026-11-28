@@ -69,12 +69,17 @@ export const target = (page) => page.evaluate(() => window.__geogame.target());
 export const choices = (page) => page.evaluate(() => window.__geogame.choices());
 export const settingsLine = (page) => page.evaluate(() => window.__geogame.settings());
 
+// The game's own country list. Resolved like the game does, next to js/ (a build keeps it in dist/<version>/data/).
+export function loadCountries(page) {
+  return page.evaluate(async () => {
+    const main = document.querySelector('script[type="module"][src$="js/main.js"]').src;
+    return (await (await fetch(new URL('../data/countries.json', main))).json()).countries;
+  });
+}
+
 // id → name, from the game's own data file.
 export async function countryNames(page) {
-  return page.evaluate(async () => {
-    const { countries } = await (await fetch('data/countries.json')).json();
-    return Object.fromEntries(countries.map((c) => [c.id, c.name]));
-  });
+  return Object.fromEntries((await loadCountries(page)).map((c) => [c.id, c.name]));
 }
 
 // The country's elements on the map (every wrap copy share a data-id); `.first()` is the middle copy.
