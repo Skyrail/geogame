@@ -180,3 +180,11 @@ test('formatWrongCapital: whose capital it is, then the distance', () => {
   assert.equal(formatWrongCapital('Lima', 'Peru', null), "That's Lima, the capital of Peru");
   assert.equal(formatWrongCapital('Washington, D.C.', 'United States', 5), "That's Washington, D.C., the capital of United States, 5 km away"); // a comma in the capital's own name
 });
+
+test('formatAnswer: Find the capital reveals with "It\'s …" and says ✓ for a correct click', () => {
+  const o = { name: 'Kenya', find: true, capital: true };
+  assert.equal(formatAnswer({ type: 'reveal' }, o).text, "It's Kenya");
+  assert.equal(formatAnswer({ type: 'correct' }, o).text, '✓ Kenya');
+  assert.equal(formatAnswer({ type: 'wrong', km: 120.2 }, { ...o, name: 'Chad' }).text, '120 km out');
+  assert.equal(formatAnswer({ type: 'reveal' }, { name: 'Kenya', find: true }).text, 'Here is Kenya'); // Find unchanged
+});

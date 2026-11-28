@@ -43,3 +43,12 @@ test('main.js only loads debug.js under ?debug', async () => {
   assert.match(src, /has\('debug'\)\)\s*\{\s*\n\s*const \{ initDebug \} = await import\('\.\/debug\.js'\)/);
   assert.equal([...src.matchAll(/debug\.js/g)].length, 1);
 });
+
+test('target() adds the capital only when getCapital gives one', () => {
+  delete globalThis.__geogame;
+  make({ getTarget: () => ({ id: 'FRA', name: 'France', polygons: [] }), getCapital: () => 'Paris' });
+  assert.deepEqual(globalThis.__geogame.target(), { id: 'FRA', name: 'France', capital: 'Paris' });
+  delete globalThis.__geogame;
+  make({ getTarget: () => ({ id: 'FRA', name: 'France', polygons: [] }) });
+  assert.deepEqual(globalThis.__geogame.target(), { id: 'FRA', name: 'France' });
+});

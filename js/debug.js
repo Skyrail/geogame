@@ -2,7 +2,7 @@
 
 import { distanceToBorderKm } from './geo/distance.js';
 
-export function initDebug({ svg, countries, view, microstateCount, seed = null, getTarget = () => null, getTimer = () => null, getSettings = () => null, getChoices = () => null, onClearSave = () => {}, onClearStats = () => {} }) {
+export function initDebug({ svg, countries, view, microstateCount, seed = null, getTarget = () => null, getTimer = () => null, getSettings = () => null, getChoices = () => null, getCapital = () => null, onClearSave = () => {}, onClearStats = () => {} }) {
   const byId = new Map(countries.map((c) => [c.id, c]));
 
   const panel = document.createElement('div');
@@ -79,7 +79,7 @@ export function initDebug({ svg, countries, view, microstateCount, seed = null, 
   // Read-only hook for the Playwright specs (e2e/): plain ids and data, never DOM nodes or live game objects. Exists only under ?debug.
   const plainId = (c) => ({ id: c.id, name: c.name ?? byId.get(c.id)?.name ?? null });
   window.__geogame = Object.freeze({
-    target: () => { const t = getTarget(); return t ? plainId(t) : null; },
+    target: () => { const t = getTarget(); const capital = getCapital(); return t ? { ...plainId(t), ...(capital ? { capital } : {}) } : null; }, // capital: the capital modes only
     choices: () => getChoices()?.map(plainId) ?? null,
     settings: () => getSettings(),
   });

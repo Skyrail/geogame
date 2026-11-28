@@ -80,12 +80,13 @@ export function modeUi(mode, level = 'medium') {
 
 // The message for an answer and the flag to show beside it (null for none).
 // result.type is 'correct' | 'wrong' | 'reveal'. `name` is the country the message is about: the target for correct and
-// reveal, the guessed country for wrong (null when a Find click missed every country). `find` uses Find's wording.
-export function formatAnswer(result, { name = null, flagUrl = null, showFlag = false, find = false } = {}) {
+// reveal, the guessed country for wrong (null when a Find click missed every country). `find` uses Find's wording, except that
+// `capital` (Find the capital) reveals with "It's Kenya".
+export function formatAnswer(result, { name = null, flagUrl = null, showFlag = false, find = false, capital = false } = {}) {
   let text, kind;
   if (result.type === 'correct') { text = `✓ ${name}`; kind = 'correct'; }
   else if (result.type === 'wrong') { text = find ? formatKm(result.km) : formatWrongGuess(name, result.km); kind = 'wrong'; }
-  else { text = find ? `Here is ${name}` : formatReveal(name); kind = 'reveal'; }
+  else { text = find && !capital ? `Here is ${name}` : formatReveal(name); kind = 'reveal'; } // Find the capital says "It's Kenya"
   const flag = showFlag && flagUrl && name ? answerFlagProps(flagUrl, name) : null;
   return { text, kind, flag };
 }

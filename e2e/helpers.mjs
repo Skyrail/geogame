@@ -137,7 +137,7 @@ export const wrongNeighbour = (id, not = []) => EUROPEAN.find((c) => c !== id &&
 // Answers the current question correctly, whatever the mode and level.
 export async function answerCorrectly(page, { mode, level }) {
   const t = await target(page);
-  if (mode === 'find' || mode === 'flag-name') return clickCountry(page, t.id);
+  if (mode === 'find' || mode === 'flag-name' || mode === 'capital-find') return clickCountry(page, t.id);
   if (mode === 'flag-pick') return page.locator(`#gp-flags button[data-id="${t.id}"]`).click();
   if (level === 'easy') return page.locator(`#gp-easy button[data-id="${t.id}"]`).click();
   if (level === 'medium') return page.locator(`#gp-list li[data-id="${t.id}"]`).click();
@@ -160,7 +160,7 @@ const EUROPEAN_IDS = ['DEU', 'FRA', 'ITA', 'ESP', 'POL', 'ROU', 'GRC', 'PRT', 'A
 
 // One wrong answer, whatever the mode. `seen` = ids to avoid clicking on the map (answered countries ignore clicks).
 export async function answerWrongly(page, { mode }, t, seen) {
-  if (mode === 'find' || mode === 'flag-name') {
+  if (mode === 'find' || mode === 'flag-name' || mode === 'capital-find') {
     // The camera may be zoomed on a revealed country, so take the first European country that can actually be clicked.
     for (const id of EUROPEAN_IDS.filter((c) => c !== t.id && !seen.includes(c))) {
       try { return await clickCountry(page, id); } catch { /* off screen: try the next */ }

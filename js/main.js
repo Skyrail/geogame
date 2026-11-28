@@ -14,6 +14,7 @@ import { createTimer } from './timer.js';
 import { loadGame, saveGame, clearGame, loadPrefs, savePrefs, loadStats, saveStats, clearStats } from './store.js';
 import { bestKey, recordGame, formatBest, weakest } from './stats.js';
 import { normaliseSettings, describeSettings, FLAG_MODES, LABEL_MODES } from './settings.js';
+import { capitalName, capitalLonLat } from './capitals.js';
 import { regionOptions, countriesInRegion, restorePool, hasMixedSubregions } from './regions.js';
 import { regionFrame } from './map/region-view.js';
 import { initGamePanel, formatStats, formatAnswer, formatTried, formatAmbiguous, MSG_UNKNOWN } from './ui/game-panel.js';
@@ -27,6 +28,9 @@ const svg = document.getElementById('map');
 const res = await fetch('data/countries.json');
 if (!res.ok) throw new Error(`Failed to load countries.json: ${res.status}`);
 const { countries, territories } = await res.json();
+const capRes = await fetch('data/capitals.json');
+if (!capRes.ok) throw new Error(`Failed to load capitals.json: ${capRes.status}`);
+const { capitals } = await capRes.json(); // { [countryId]: { name, lonLat, also } }
 const { microstates } = renderMap(svg, countries, equalEarth, territories);
 renderLabels(svg, countries, equalEarth);
 
@@ -96,17 +100,24 @@ const MODES = {
   find: findMode,
   name: gameMode(createNameCountry, restoreNameCountry, namedOpts),
   'flag-name': findMode,
+  'capital-find': findMode,
   'flag-pick': gameMode(createFlagPick, restoreFlagPick, namedOpts),
 };
-// Games played by clicking the map: Find, and Name the flag (whose map carries country-name labels).
-const isClickGame = () => settings.mode === 'find' || settings.mode === 'flag-name';
+// Games played by clicking the map: Find, Name the flag (whose map carries country-name labels) and Find the capital.
+const isClickGame = () => ['find', 'flag-name', 'capital-find'].includes(settings.mode);
+const isCapitalMode = () => settings.mode === 'capital-find' || settings.mode === 'capital-name';
 // A flag beside the answer: the flag modes always show it; Find and Name follow the game's own setting.
 const showFlagNow = () => settings.showFlags || FLAG_MODES.includes(settings.mode);
 // Shows the message for an answer ('correct' | 'wrong' | 'reveal') about country `id` (null: a Find click that missed every country).
 function say(type, id, km) {
   const c = id ? byId.get(id) : null;
-  const a = formatAnswer({ type, km }, { name: c?.name ?? null, flagUrl: c ? flagUrl(c) : null, showFlag: showFlagNow(), find: isClickGame() });
+  const a = formatAnswer({ type, km }, { name: c?.name ?? null, flagUrl: c ? flagUrl(c) : null, showFlag: showFlagNow(), find: isClickGame(), capital: settings.mode === 'capital-find' });
   panel.setMessage(a.text, a.kind, a.flag);
+}
+// A capital game shows the capital's dot for the country just answered: green after a correct answer (until the next answer
+// replaces it), red after a reveal (until Next). The dot is never drawn for the country being asked.
+function showCapitalDot(id, state) {
+  if (isCapitalMode()) setCapitalMarker(svg, capitalLonLat(capitals, id), state);
 }
 // Starts loading the current and next flags, so there is no blank flash between questions.
 function preloadUpcoming() {
@@ -231,6 +242,7 @@ function flash(id) {
 function showPrompt() {
   if (settings.mode === 'flag-name') presentFlag();
   else if (settings.mode === 'find') panel.setPrompt(game.current.name);
+  else if (settings.mode === 'capital-find') panel.setPrompt(capitalName(capitals, game.current.id));
   else presentTarget(game.phase === 'asking');
   panel.setTries(game.triesLeft, game.maxTries);
   panel.setHint(game.hint);
@@ -329,6 +341,7 @@ function reveal(id) {
   const country = byId.get(id);
   setCountryTarget(svg, null);
   setCountryState(svg, id, 'missed');
+  showCapitalDot(id, 'missed');
   say('reveal', id);
   panel.setStats(game.stats);
   if (!isClickGame()) panel.lockAnswer();
@@ -365,6 +378,7 @@ function flyToDefaultView() {
 
 function onNext() {
   game.next();
+  setCapitalMarker(svg, null);
   panel.hideNext();
   panel.setMessage('');
   if (game.isComplete()) return showEnd();
@@ -382,6 +396,7 @@ function resetBoard() {
   for (const el of svg.querySelectorAll('[data-state]')) el.removeAttribute('data-state');
   setCountryHighlight(svg, null);
   setCountryTarget(svg, null);
+  setCapitalMarker(svg, null);
   setOutsideRegion(svg, null);
   setLabelsOutside(svg, null);
   setLabelsActive(svg, false);
@@ -471,6 +486,7 @@ function continueGame(restored, saved) {
   for (const { id, outcome } of game.results) setCountryState(svg, id, outcome === 'found' ? 'correct' : 'missed');
   showPrompt();
   if (game.phase === 'revealed') {
+    showCapitalDot(game.current.id, 'missed');
     say('reveal', game.current.id); // Find: no fly, the camera starts at the home view
     panel.showNext(onNext);
   }
@@ -498,6 +514,7 @@ function onResult(r) {
   if (r.type === 'correct') {
     setCountryTarget(svg, null);
     setCountryState(svg, r.id, 'correct');
+    showCapitalDot(r.id, 'correct');
     say('correct', r.id);
     if (game.isComplete()) return showEnd();
     if (click) flyToDefaultView(); // Name and Pick the flag fly straight to the next target
@@ -561,5 +578,5 @@ showStartCard();
 // ?debug: readout panel with a target-distance picker. Loaded lazily; normal play never fetches it.
 if (params.has('debug')) {
   const { initDebug } = await import('./debug.js');
-  debug = initDebug({ svg, countries, view, microstateCount: microstates.length, seed, getTarget: () => game?.current ?? null, getTimer: () => timer, getSettings: () => (game ? settingsLine() : null), getChoices: () => game?.choices ?? null, onClearSave: clearGame, onClearStats: resetStats });
+  debug = initDebug({ svg, countries, view, microstateCount: microstates.length, seed, getTarget: () => game?.current ?? null, getTimer: () => timer, getSettings: () => (game ? settingsLine() : null), getChoices: () => game?.choices ?? null, getCapital: () => (game && isCapitalMode() ? capitalName(capitals, game.current.id) : null), onClearSave: clearGame, onClearStats: resetStats });
 }
