@@ -127,6 +127,16 @@ export function createRound(order, init, { maxTries = DEFAULT_MAX_TRIES, onAdvan
       return { type: 'revealed', id, reason: 'skipped' };
     },
 
+    // The country's time ran out: revealed as missed, as after the last wrong try. The tries already used are kept (at least 1, so
+    // a time-out with no wrong answers reads as missed, not skipped). Only while asking. → { type: 'revealed', id, reason: 'timeout' }
+    timeout() {
+      if (phase !== 'asking') return { type: 'ignored' };
+      const id = order[index].id;
+      record(id, 'missed', Math.max(misses, 1));
+      phase = 'revealed';
+      return { type: 'revealed', id, reason: 'timeout' };
+    },
+
     next() {
       if (phase !== 'revealed') return { type: 'ignored' };
       advance();

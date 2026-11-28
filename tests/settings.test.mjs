@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_SETTINGS, MODE_OPTIONS, LEVEL_MODES, LEVEL_OPTIONS, MODE_LABELS, LEVEL_LABELS, LEVEL_DESCRIPTIONS, LABEL_MODES, normaliseSettings, describeSettings } from '../js/settings.js';
+import { DEFAULT_SETTINGS, MODE_OPTIONS, LEVEL_MODES, LEVEL_OPTIONS, MODE_LABELS, LEVEL_LABELS, LEVEL_DESCRIPTIONS, LABEL_MODES, COUNTDOWN_OPTIONS, normaliseSettings, describeSettings } from '../js/settings.js';
 
 test('empty, null and non-object input give the defaults', () => {
   for (const raw of [{}, null, undefined, 'x', 5, [], [1, 2]]) assert.deepEqual(normaliseSettings(raw), DEFAULT_SETTINGS);
@@ -23,7 +23,7 @@ test('invalid values fall back to the default for that key only', () => {
 
 test('unknown keys are dropped; input is not mutated', () => {
   const raw = { maxTries: 4, extra: 1 };
-  assert.deepEqual(normaliseSettings(raw), { mode: 'find', level: 'medium', maxTries: 4, timer: true, count: null, region: null, showFlags: true, showNames: true });
+  assert.deepEqual(normaliseSettings(raw), { mode: 'find', level: 'medium', maxTries: 4, timer: true, count: null, region: null, showFlags: true, showNames: true, countdown: 0 });
   assert.deepEqual(raw, { maxTries: 4, extra: 1 });
 });
 
@@ -155,4 +155,28 @@ test('describeSettings: a practice game says Practice and counts its own countri
   const eu = { ...DEFAULT_SETTINGS, region: 'europe', count: 10 };
   assert.equal(describeSettings(eu, 49, 198, { kind: 'practice', total: 3 }), 'Practice · Find the country · Europe: 3 countries · 3 tries · timer on');
   assert.equal(describeSettings(DEFAULT_SETTINGS, 198, 198, { kind: 'practice', total: 1 }), 'Practice · Find the country · 1 country · 3 tries · timer on');
+});
+
+test('countdown: Off by default; 0, 10, 20, 30, 60 are kept; anything else is Off', () => {
+  assert.equal(DEFAULT_SETTINGS.countdown, 0);
+  assert.deepEqual(COUNTDOWN_OPTIONS, [0, 10, 20, 30, 60]);
+  for (const countdown of COUNTDOWN_OPTIONS) assert.equal(normaliseSettings({ countdown }).countdown, countdown);
+  for (const countdown of [5, 15, 90, -10, '20', null, undefined, NaN, [], {}, true]) assert.equal(normaliseSettings({ countdown }).countdown, 0, String(countdown));
+  assert.equal(normaliseSettings({ countdown: 20, mode: 'bad' }).countdown, 20); // each key falls back alone
+  assert.equal(normaliseSettings(null).countdown, 0); // an old save or prefs has no limit
+});
+
+test('describeSettings: a countdown adds "· 20 s per country" last, and only when on', () => {
+  const eu = { ...DEFAULT_SETTINGS, region: 'europe' };
+  assert.equal(describeSettings(eu, 49, 198), 'Find the country · Europe: all 49 countries · 3 tries · timer on');
+  assert.equal(describeSettings({ ...eu, countdown: 0 }, 49, 198), 'Find the country · Europe: all 49 countries · 3 tries · timer on');
+  assert.equal(describeSettings({ ...eu, countdown: 20 }, 49, 198), 'Find the country · Europe: all 49 countries · 3 tries · timer on · 20 s per country');
+  assert.equal(describeSettings({ ...eu, timer: false, countdown: 60 }, 49, 198), 'Find the country · Europe: all 49 countries · 3 tries · timer off · 60 s per country');
+  assert.equal(describeSettings({ ...eu, mode: 'name', level: 'hard', countdown: 10 }, 49, 198, { kind: 'review', total: 3 }), 'Review · Name the country (hard) · Europe: 3 countries · 3 tries · timer on · 10 s per country');
+  assert.equal(describeSettings({ ...DEFAULT_SETTINGS, countdown: 30 }, 198, 198), 'Find the country · All 198 countries · 3 tries · timer on · 30 s per country');
+});
+
+test('a countdown survives a prefs round trip through JSON', () => {
+  const s = { ...DEFAULT_SETTINGS, mode: 'capital-find', countdown: 30 };
+  assert.deepEqual(normaliseSettings(JSON.parse(JSON.stringify(s))), s);
 });

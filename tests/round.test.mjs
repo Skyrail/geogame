@@ -188,3 +188,73 @@ test('isShaky: found after a wrong try only', () => {
   assert.equal(isShaky({ id: 'A', outcome: 'missed', tries: 3 }), false);
   assert.equal(isShaky({ id: 'A', outcome: 'unreached', tries: 0 }), false);
 });
+
+test('timeout() reveals the asking country as missed, keeping the tries used (at least 1)', () => {
+  const r = fresh({ maxTries: 3 });
+  assert.deepEqual(r.timeout(), { type: 'revealed', id: 'A', reason: 'timeout' });
+  assert.equal(r.phase, 'revealed');
+  assert.deepEqual(r.results, [{ id: 'A', outcome: 'missed', tries: 1 }]); // no wrong answers: still missed, not skipped (0 tries)
+  assert.equal(r.next().id, 'B');
+  r.miss('X', 1);
+  r.miss('Y', 1);
+  r.timeout();
+  assert.deepEqual(r.results[1], { id: 'B', outcome: 'missed', tries: 2 });
+});
+
+test('skip() still logs 0 tries, so a time-out and a skip can be told apart', () => {
+  const r = fresh();
+  r.skip();
+  assert.equal(r.results[0].tries, 0);
+});
+
+test('timeout() is ignored when revealed or complete, and does nothing twice', () => {
+  const r = fresh({ maxTries: 1 });
+  r.timeout();
+  assert.deepEqual(r.timeout(), { type: 'ignored' });
+  assert.equal(r.results.length, 1);
+  r.next();   // B
+  r.skip();
+  r.next();   // C
+  r.skip();
+  r.next();
+  assert.equal(r.phase, 'complete');
+  assert.deepEqual(r.timeout(), { type: 'ignored' });
+});
+
+test('a timed-out country is counted as missed and is saved in a shape validateRoundData accepts', () => {
+  const r = fresh({ maxTries: 3 });
+  r.timeout();
+  assert.deepEqual(r.stats, { found: 0, missed: 1, total: 3, remaining: 2, firstTry: 0 });
+  assert.ok(r.isDone('A'));
+  const json = JSON.parse(JSON.stringify(r.toJSON()));
+  assert.ok(validateRoundData(countries, json, 3));
+  const one = createRound(countries, { index: 0, misses: 0, phase: null, log: [] }, { maxTries: 1 });
+  one.timeout();
+  assert.ok(validateRoundData(countries, one.toJSON(), 1));
+});
+
+test('timeout() works for a round extended by a mode (find, name and pick-flag share it)', () => {
+  const r = extendRound(fresh(), { extra() { return 1; } });
+  assert.equal(r.timeout().reason, 'timeout');
+  assert.equal(r.phase, 'revealed');
+});
+
+test('timeout() is on every mode\'s game (Find, Name and Pick the flag)', async () => {
+  const { createFindCountry } = await import('../js/modes/find-country.js');
+  const { createNameCountry } = await import('../js/modes/name-country.js');
+  const { createFlagPick } = await import('../js/modes/flag-pick.js');
+  const list = ['AAA', 'BBB', 'CCC', 'DDD', 'EEE'].map((id) => ({ id, name: id, polygons: [], subregion: 'S', altNames: [] }));
+  for (const [label, make] of [
+    ['find', () => createFindCountry(list, { rng: mulberry32(1) })],
+    ['name easy', () => createNameCountry(list, { rng: mulberry32(1), level: 'easy', all: list, nearestFn: (t, p, n) => p.filter((c) => c.id !== t.id).slice(0, n) })],
+    ['name hard', () => createNameCountry(list, { rng: mulberry32(1), level: 'hard', all: list })],
+    ['pick the flag', () => createFlagPick(list, { rng: mulberry32(1), level: 'easy', all: list, nearestFn: (t, p, n) => p.filter((c) => c.id !== t.id).slice(0, n) })],
+  ]) {
+    const g = make();
+    const id = g.current.id;
+    assert.deepEqual(g.timeout(), { type: 'revealed', id, reason: 'timeout' }, label);
+    assert.equal(g.phase, 'revealed', label);
+    assert.deepEqual(g.results, [{ id, outcome: 'missed', tries: 1 }], label);
+    assert.equal(g.next().type, 'next', label);
+  }
+});

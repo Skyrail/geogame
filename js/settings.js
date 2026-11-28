@@ -3,9 +3,10 @@
 import { REGION_IDS, regionLabel } from './regions.js';
 
 // region: null = World, else a continent or region id. level only matters in LEVEL_MODES.
+// countdown: seconds allowed for each country (0 = no limit); when it runs out the country is revealed as missed.
 // showFlags: a flag beside the answer in Find, Name and the capital games (the flag modes always show flags).
 // showNames: country-name labels on the map in the LABEL_MODES (the flag and capital modes); Find and Name never have them.
-export const DEFAULT_SETTINGS = { mode: 'find', level: 'medium', maxTries: 3, timer: true, count: null, region: null, showFlags: true, showNames: true };
+export const DEFAULT_SETTINGS = { mode: 'find', level: 'medium', maxTries: 3, timer: true, count: null, region: null, showFlags: true, showNames: true, countdown: 0 };
 export const MODE_OPTIONS = ['find', 'name', 'flag-name', 'flag-pick', 'capital-name', 'capital-find'];
 export const LEVEL_MODES = ['name', 'flag-pick', 'capital-name']; // the modes that have a difficulty level (Name the flag and Find the capital are played by clicking the map)
 export const FLAG_MODES = ['flag-name', 'flag-pick'];
@@ -26,6 +27,7 @@ export const LEVEL_DESCRIPTIONS = {
 };
 export const TRIES_OPTIONS = [1, 2, 3, 4, 5];
 export const COUNT_OPTIONS = [null, 50, 20, 10]; // null = all countries
+export const COUNTDOWN_OPTIONS = [0, 10, 20, 30, 60]; // seconds per country; 0 = Off
 
 // Anything → a complete, valid settings object. Invalid or missing keys fall back to their default; unknown keys are dropped.
 export function normaliseSettings(raw) {
@@ -40,18 +42,19 @@ export function normaliseSettings(raw) {
     region: REGION_IDS.includes(r.region) ? r.region : d.region, // an id that no longer exists falls back to World
     showFlags: typeof r.showFlags === 'boolean' ? r.showFlags : d.showFlags, // a save from before flags has them on
     showNames: typeof r.showNames === 'boolean' ? r.showNames : d.showNames, // a save from before this option has the labels on
+    countdown: COUNTDOWN_OPTIONS.includes(r.countdown) ? r.countdown : d.countdown, // a save from before this option has no time limit
   };
 }
 
 // 'Find the country · All 198 countries · 3 tries · timer on'; modes with a level show it:
 // 'Name the country (medium) · Western Africa: 10 of 16 countries · 3 tries · timer on'.
-// showFlags and showNames aren't part of the line.
+// A countdown adds '· 20 s per country' at the end. showFlags and showNames aren't part of the line.
 // `poolSize` is how many countries the chosen region has (totalCountries for World).
 // A practice game (`kind: 'practice'`) is 'Practice · …' and, like a review round (`kind: 'review'`), counts its own `total`.
 // A review gets a prefix, 'Review · ' or 'Review 2 · ' for the second, and counts its own `total`
 // (the set, ignoring the count option): 'Review · Find the country · Europe: 7 countries · 3 tries · timer on'.
 export function describeSettings(settings, poolSize, totalCountries = poolSize, { kind = 'game', round = 1, total = 0 } = {}) {
-  const { mode, level, maxTries, timer, count, region } = normaliseSettings(settings);
+  const { mode, level, maxTries, timer, count, region, countdown } = normaliseSettings(settings);
   const review = kind === 'review', fixed = review || kind === 'practice';
   const all = count === null || count >= poolSize;
   const n = (k) => `${k} ${k === 1 ? 'country' : 'countries'}`;
@@ -65,5 +68,6 @@ export function describeSettings(settings, poolSize, totalCountries = poolSize, 
     countries,
     maxTries === 1 ? '1 try' : `${maxTries} tries`,
     timer ? 'timer on' : 'timer off',
+    ...(countdown > 0 ? [`${countdown} s per country`] : []), // only when on: the line is unchanged without it
   ].join(' · ');
 }

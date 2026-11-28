@@ -124,3 +124,21 @@ test('parseStats: a recorded object passes; wrong version or shape → null', ()
     assert.equal(parseStats(bad), null, JSON.stringify(bad)?.slice(0, 60));
   }
 });
+
+test('bestKey: a countdown adds a t-segment, only when on; existing keys are unchanged', () => {
+  const o = { mode: 'name', level: 'hard', region: 'europe', count: null, maxTries: 3 };
+  assert.equal(bestKey(o, 49), 'name|hard|europe|all|3');
+  assert.equal(bestKey({ ...o, countdown: 0 }, 49), 'name|hard|europe|all|3');
+  assert.equal(bestKey({ ...o, countdown: 20 }, 49), 'name|hard|europe|all|3|t20');
+  assert.equal(bestKey({ ...o, countdown: 60 }, 49), 'name|hard|europe|all|3|t60');
+  assert.notEqual(bestKey({ ...o, countdown: 10 }, 49), bestKey({ ...o, countdown: 20 }, 49));
+  assert.equal(bestKey({ mode: 'find', level: 'x', region: null, count: 20, maxTries: 1, countdown: 30 }, 198), 'find|-|world|20|1|t30');
+});
+
+test('recordGame: a timed game sets its own best and never touches the untimed one', () => {
+  let st = recordGame(emptyStats(), base).stats;
+  const r = recordGame(st, { ...base, countdown: 20, firstTry: 3 }); // worse than the untimed best, but a different key
+  assert.equal(r.newBest, true);
+  assert.deepEqual(Object.keys(r.stats.bests).sort(), ['find|-|world|all|3', 'find|-|world|all|3|t20']);
+  assert.equal(r.stats.bests['find|-|world|all|3'].firstTry, 8);
+});

@@ -16,12 +16,13 @@ export const hasAnyStats = (s) => Object.keys(s.bests).length > 0 || s.history.l
 
 export const emptyStats = () => ({ v: STATS_VERSION, bests: {}, history: [], countries: {} });
 
-// The set of options a best belongs to: 'name|hard|europe|all|3', 'find|-|world|20|1'. The timer isn't part of it.
+// The set of options a best belongs to: 'name|hard|europe|all|3', 'find|-|world|20|1'. The game timer isn't part of it, but a
+// countdown per country is, as a last segment only when on: 'name|hard|europe|all|3|t20' (so existing keys are unchanged).
 // `poolSize` is how many countries the region has: a count at or above it is a full game, 'all'.
-export function bestKey({ mode, level, region, count, maxTries }, poolSize) {
+export function bestKey({ mode, level, region, count, maxTries, countdown = 0 }, poolSize) {
   const lvl = LEVEL_MODES.includes(mode) ? level : '-';
   const n = count === null || count === undefined || count >= poolSize ? 'all' : String(count);
-  return [mode, lvl, region ?? 'world', n, maxTries].join('|');
+  return [mode, lvl, region ?? 'world', n, maxTries, ...(countdown > 0 ? [`t${countdown}`] : [])].join('|'); // timed games have their own bests
 }
 
 // Is result `a` better than the standing best `b` (null: none yet)? More found; then more first-try; then a time beats no
