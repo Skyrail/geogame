@@ -244,6 +244,8 @@ html, body {
   z-index: 5;
 }
 .end-panel h2 { margin: 0 0 14px; font-size: 24px; }
+.end-panel h2:has(+ .ep-settings:not([hidden])) { margin-bottom: 4px; }
+.ep-settings { margin: 0 0 14px; font-size: 13px; color: var(--text-muted); }
 .end-panel h2:focus { outline: none; }
 .end-panel h2:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
 .ep-summary {

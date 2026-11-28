@@ -8,6 +8,7 @@ export const sortByName = (items) => [...items].sort((a, b) => a.name.localeComp
 export function initEndPanel(doc = document) {
   const root = doc.getElementById('end-panel');
   const title = doc.getElementById('ep-title');
+  const settingsEl = doc.getElementById('ep-settings');
   const summary = doc.getElementById('ep-summary');
   const lists = doc.getElementById('ep-lists');
   const again = doc.getElementById('ep-again');
@@ -50,10 +51,12 @@ export function initEndPanel(doc = document) {
   }
 
   return {
-    showEnd({ stats, timeMs, endedEarly = false, missed = [], unreached = [] }, { onSelect, onPlayAgain } = {}) {
+    showEnd({ stats, timeMs, endedEarly = false, missed = [], unreached = [], settingsLine = '', showTime = true }, { onSelect, onPlayAgain } = {}) {
       title.textContent = endedEarly ? 'Game ended' : 'All done!';
+      settingsEl.textContent = settingsLine;
+      settingsEl.hidden = !settingsLine;
       summary.replaceChildren(
-        ...row('Time', formatTime(timeMs)),
+        ...(showTime ? row('Time', formatTime(timeMs)) : []),
         ...row('Found', `${stats.found} / ${stats.total} (${percent(stats.found, stats.total)}%)`),
         ...row('First try', String(stats.firstTry)),
         ...row('Missed', String(stats.missed)),
