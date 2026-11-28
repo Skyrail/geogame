@@ -1,30 +1,13 @@
 // Pause button (with the map controls) and pause menu. Plain DOM, no game or map logic.
 
-const CONFIRM_MS = 3000;
+import { confirmable } from './confirm.js';
 
 export function initPauseMenu({ onPause, onResume, onSave, onSaveExit, onExit, onEnd } = {}, doc = document) {
   const $ = (id) => doc.getElementById(id);
   const button = $('pause-btn'), overlay = $('pause-overlay'), status = $('pause-status');
   const resume = $('pause-resume'), exit = $('pause-exit'), end = $('pause-end');
-  const confirms = new Map(); // button → { label, timer }
 
-  // Two-step confirm for the buttons that lose progress: the first click asks, a second within 3 s acts.
-  function confirmable(btn, ask, act) {
-    const label = btn.textContent;
-    const reset = () => { clearTimeout(confirms.get(btn)); confirms.delete(btn); btn.textContent = label; btn.classList.remove('confirm'); };
-    btn.addEventListener('click', () => {
-      if (!confirms.has(btn)) {
-        btn.textContent = ask;
-        btn.classList.add('confirm');
-        confirms.set(btn, setTimeout(reset, CONFIRM_MS));
-        return;
-      }
-      reset();
-      act();
-    });
-    return reset;
-  }
-
+  // The buttons that lose progress ask first.
   const resets = [
     confirmable(exit, 'Sure? Exit without saving', () => onExit?.()),
     confirmable(end, 'Sure? End game', () => onEnd?.()),

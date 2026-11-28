@@ -4,8 +4,8 @@ import { formatBest, formatDate, weakest, hasAnyStats } from '../stats.js';
 import { MODE_OPTIONS, MODE_LABELS } from '../settings.js';
 import { buildFlagImg, listFlagProps } from './flag-img.js';
 import { MAX_IMPORT_BYTES, MSG_TOO_BIG } from '../transfer.js';
+import { confirmable, CONFIRM_MS } from './confirm.js';
 
-const CONFIRM_MS = 3000;
 const BADGES = [['best', 'Best'], ['kind:review', 'Review'], ['kind:practice', 'Practice'], ['endedEarly', 'Ended early']];
 
 // The labels shown beside a recent game: Best, Review, Practice, Ended early.
@@ -29,7 +29,6 @@ export function initStatsPanel({ onClose, onReset, onExport, onPrepareImport, on
   const summary = $('data-summary'), leftEl = $('data-left'), choicesEl = $('data-choices'), goBtn = $('data-import-go'), cancelBtn = $('data-cancel');
   const message = $('data-message');
   let data = null; // { stats, mode, nameOf, flagUrl, hasSavedGame }
-  let resetTimer = null;
 
   const el = (tag, className, text) => {
     const e = doc.createElement(tag);
@@ -37,8 +36,7 @@ export function initStatsPanel({ onClose, onReset, onExport, onPrepareImport, on
     if (text !== undefined) e.textContent = text;
     return e;
   };
-  const empty = (text) => { const li = el('li', 'stats-empty', text); return li; };
-  const fill = (list, items, emptyText) => list.replaceChildren(...(items.length ? items : [empty(emptyText)]));
+  const fill = (list, items, emptyText) => list.replaceChildren(...(items.length ? items : [el('li', 'stats-empty', emptyText)]));
 
   function renderBests({ stats }) {
     const items = Object.values(stats.bests).sort((a, b) => b.date.localeCompare(a.date)).map((b) => {
@@ -183,17 +181,16 @@ export function initStatsPanel({ onClose, onReset, onExport, onPrepareImport, on
     (required.length === 0 ? goBtn : buttons[0] ?? cancelBtn).focus();
   }
 
-  const clearConfirm = () => {
-    clearTimeout(resetTimer);
-    resetTimer = null;
-    resetBtn.textContent = 'Reset stats';
-    resetBtn.classList.remove('confirm');
-  };
+  // Two clicks, like the pause menu: Reset stats → Really reset? (back after about 3 s).
+  const clearConfirm = confirmable(resetBtn, 'Really reset?', () => {
+    data = { ...data, stats: onReset?.() ?? data.stats };
+    render();
+  }, 'Reset stats');
 
   const panel = {
     get isOpen() { return !overlay.hidden; },
     // data: { stats, mode (the Most missed mode to show first), nameOf(id, mode) (the capital in the capital modes), flagUrl(id) | null,
-//   hasSavedGame (enables Export saved game) }
+    //   hasSavedGame (enables Export saved game) }
     open(d) {
       data = d;
       fillModes(d.mode);
@@ -234,19 +231,6 @@ export function initStatsPanel({ onClose, onReset, onExport, onPrepareImport, on
   overlay.addEventListener('click', (e) => { if (e.target === overlay) panel.close(); });
   doc.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && panel.isOpen) { e.stopPropagation(); panel.close(); }
-  });
-  // Two clicks, like the pause menu: Reset stats → Really reset? (back after about 3 s).
-  resetBtn.addEventListener('click', () => {
-    if (resetBtn.disabled) return;
-    if (resetTimer === null) {
-      resetBtn.textContent = 'Really reset?';
-      resetBtn.classList.add('confirm');
-      resetTimer = setTimeout(clearConfirm, CONFIRM_MS);
-      return;
-    }
-    clearConfirm();
-    data = { ...data, stats: onReset?.() ?? data.stats };
-    render();
   });
   return panel;
 }
