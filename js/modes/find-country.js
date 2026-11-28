@@ -3,10 +3,11 @@
 import { distanceToBorderKm } from '../geo/distance.js';
 import { shuffle } from '../rng.js';
 
-export const MAX_TRIES = 3;
-const HINT_AFTER = 2; // misses before the subregion hint shows
+export const DEFAULT_MAX_TRIES = 3;
 
-export function createFindCountry(countries, { rng = Math.random, distanceFn = distanceToBorderKm } = {}) {
+export function createFindCountry(countries, { rng = Math.random, distanceFn = distanceToBorderKm, maxTries = DEFAULT_MAX_TRIES } = {}) {
+  // The subregion hint shows on the last try (after maxTries − 1 misses), never when there is only one try.
+  const hintAfter = maxTries > 1 ? maxTries - 1 : Infinity;
   const order = shuffle(countries, rng);
   const done = new Set(); // ids that are found or missed
   let index = 0;
@@ -31,8 +32,9 @@ export function createFindCountry(countries, { rng = Math.random, distanceFn = d
 
   const game = {
     get current() { return current(); },
-    get triesLeft() { return phase === 'complete' ? 0 : MAX_TRIES - misses; },
-    get hint() { return phase !== 'complete' && misses >= HINT_AFTER ? order[index].subregion : null; },
+    get maxTries() { return maxTries; },
+    get triesLeft() { return phase === 'complete' ? 0 : maxTries - misses; },
+    get hint() { return phase !== 'complete' && misses >= hintAfter ? order[index].subregion : null; },
     get phase() { return phase; },
     get stats() {
       return { found, missed, total: order.length, remaining: order.length - found - missed };
@@ -50,8 +52,8 @@ export function createFindCountry(countries, { rng = Math.random, distanceFn = d
       }
       misses++;
       const km = lonLat ? distanceFn(lonLat, target.polygons) : null;
-      const result = { type: 'wrong', id, km, triesLeft: MAX_TRIES - misses, hint: game.hint };
-      if (misses >= MAX_TRIES) {
+      const result = { type: 'wrong', id, km, triesLeft: maxTries - misses, hint: game.hint };
+      if (misses >= maxTries) {
         reveal();
         result.revealed = true;
         result.targetId = target.id;

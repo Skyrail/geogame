@@ -127,3 +127,34 @@ test('a full mixed run reaches complete with found + missed = 198', () => {
   assert.ok(s.found > 0 && s.missed > 0);
   assert.equal(g.click('FRA', [0, 0]).type, 'ignored');
 });
+
+test('maxTries: 1 reveals on the first miss with no hint', () => {
+  const g = make(5, { maxTries: 1 });
+  assert.equal(g.maxTries, 1);
+  assert.equal(g.triesLeft, 1);
+  const r = g.click(wrongId(g), [0, 0]);
+  assert.equal(r.hint, null);
+  assert.equal(r.revealed, true);
+  assert.equal(g.hint, null);
+  assert.equal(g.phase, 'revealed');
+});
+
+test('maxTries: 5 gives the hint after the 4th miss and reveals after the 5th', () => {
+  const g = make(5, { maxTries: 5 });
+  const target = g.current;
+  const w = wrongId(g);
+  for (let i = 1; i <= 3; i++) assert.equal(g.click(w, [0, 0]).hint, null);
+  const r4 = g.click(w, [0, 0]);
+  assert.equal(r4.hint, target.subregion);
+  assert.equal(r4.triesLeft, 1);
+  assert.equal(g.phase, 'asking');
+  const r5 = g.click(w, [0, 0]);
+  assert.equal(r5.revealed, true);
+  assert.equal(g.phase, 'revealed');
+});
+
+test('default maxTries is DEFAULT_MAX_TRIES (3)', async () => {
+  const { DEFAULT_MAX_TRIES } = await import('../js/modes/find-country.js');
+  assert.equal(DEFAULT_MAX_TRIES, 3);
+  assert.equal(make().maxTries, 3);
+});
