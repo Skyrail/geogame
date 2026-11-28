@@ -18,6 +18,20 @@ export function formatStats({ found, missed, total }, ms) {
 // 'Click each country as its name appears. 3 tries each.' ('1 try each.' for 1)
 export const introText = (maxTries) => `Click each country as its name appears. ${maxTries === 1 ? '1 try' : `${maxTries} tries`} each.`;
 
+// The Region select as plain data: World, then a "Continents" group, then one group per continent holding its regions.
+// `opts` is regionOptions(countries). Option value '' is World. → [{ label: string | null, options: [{ value, text }] }]
+export function regionChoices(opts, totalCountries) {
+  const item = (o) => ({ value: o.id, text: `${o.label} (${o.count})` });
+  const groups = [
+    { label: null, options: [{ value: '', text: `World (${totalCountries})` }] },
+    { label: 'Continents', options: opts.filter((o) => o.kind === 'continent').map(item) },
+  ];
+  for (const c of opts.filter((o) => o.kind === 'continent')) {
+    groups.push({ label: c.label, options: opts.filter((o) => o.kind === 'region' && o.continent === c.id).map(item) });
+  }
+  return groups.filter((g) => g.options.length);
+}
+
 // The option rows. Radio values are strings; `parse` turns one back into a settings value.
 const OPTION_GROUPS = [
   { key: 'count', legend: 'Countries', choices: COUNT_OPTIONS.map((v) => [v === null ? 'all' : String(v), v === null ? 'All' : String(v)]), parse: (v) => (v === 'all' ? null : Number(v)), value: (v) => (v === null ? 'all' : String(v)) },
@@ -37,6 +51,30 @@ export function initGamePanel(doc = document) {
   let onNext = null;
   let onSettingsChange = null;
   let totalCountries = 0;
+  let regionCounts = new Map(); // region id → how many countries it has (for the summary)
+
+  // Region row: a labelled native <select>, filled by showStart from regionOptions.
+  const regionRow = doc.createElement('div');
+  regionRow.className = 'opt-row';
+  const regionLabel = doc.createElement('label');
+  regionLabel.htmlFor = 'opt-region';
+  regionLabel.textContent = 'Region';
+  const regionSelect = doc.createElement('select');
+  regionSelect.id = 'opt-region';
+  regionRow.append(regionLabel, regionSelect);
+  optGroups.append(regionRow);
+
+  function fillRegionSelect(opts) {
+    regionCounts = new Map(opts.map((o) => [o.id, o.count]));
+    regionSelect.replaceChildren(...regionChoices(opts, totalCountries).map((g) => {
+      const make = (o) => new Option(o.text, o.value);
+      if (!g.label) return make(g.options[0]);
+      const group = doc.createElement('optgroup');
+      group.label = g.label;
+      group.append(...g.options.map(make));
+      return group;
+    }));
+  }
 
   // Segmented controls: a fieldset per option, native radios (arrow keys, focus) with the label as the visible button.
   const radios = {};
@@ -65,14 +103,18 @@ export function initGamePanel(doc = document) {
     optGroups.append(set);
   }
 
-  const readSettings = () => normaliseSettings(Object.fromEntries(OPTION_GROUPS.map((g) => {
-    const checked = radios[g.key].find((r) => r.checked);
-    return [g.key, checked ? g.parse(checked.value) : DEFAULT_SETTINGS[g.key]];
-  })));
+  const readSettings = () => normaliseSettings({
+    ...Object.fromEntries(OPTION_GROUPS.map((g) => {
+      const checked = radios[g.key].find((r) => r.checked);
+      return [g.key, checked ? g.parse(checked.value) : DEFAULT_SETTINGS[g.key]];
+    })),
+    region: regionSelect.value || null,
+  });
 
   function renderSettings(settings) {
     for (const g of OPTION_GROUPS) for (const r of radios[g.key]) r.checked = r.value === g.value(settings[g.key]);
-    optSummary.textContent = `Options: ${describeSettings(settings, totalCountries, totalCountries)}`;
+    regionSelect.value = settings.region ?? '';
+    optSummary.textContent = `Options: ${describeSettings(settings, regionCounts.get(settings.region) ?? totalCountries, totalCountries)}`;
     intro.textContent = introText(settings.maxTries);
   }
 
@@ -102,10 +144,12 @@ export function initGamePanel(doc = document) {
   return {
     // saved: { found, missed, total, elapsedMs, timer } shows Continue / New game instead of Play (timer false hides the time).
     // settings / onSettingsChange drive the Options disclosure, which applies to Play and New game only.
-    showStart({ settings = DEFAULT_SETTINGS, totalCountries: total = 0, onSettingsChange: onChange, onPlay, saved = null, onContinue, onNewGame } = {}) {
+    // regionOptions: regionOptions(countries), the choices for the Region select.
+    showStart({ settings = DEFAULT_SETTINGS, totalCountries: total = 0, regionOptions = [], onSettingsChange: onChange, onPlay, saved = null, onContinue, onNewGame } = {}) {
       totalCountries = total;
       onSettingsChange = onChange ?? null;
       options.open = false;
+      fillRegionSelect(regionOptions);
       renderSettings(normaliseSettings(settings));
       panel.hidden = true;
       overlay.hidden = false;

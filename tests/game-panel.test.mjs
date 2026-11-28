@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatKm, formatStats, introText } from '../js/ui/game-panel.js';
+import { formatKm, formatStats, introText, regionChoices } from '../js/ui/game-panel.js';
 
 test('formatKm: rounded, grouped, under 1 km, null guard', () => {
   assert.equal(formatKm(412.4), '412 km out');
@@ -30,4 +30,24 @@ test('introText follows the tries setting', () => {
   assert.equal(introText(3), 'Click each country as its name appears. 3 tries each.');
   assert.equal(introText(1), 'Click each country as its name appears. 1 try each.');
   assert.equal(introText(5), 'Click each country as its name appears. 5 tries each.');
+});
+
+test('regionChoices: World, then Continents, then one group per continent with counts', () => {
+  const opts = [
+    { id: 'north', label: 'North', kind: 'continent', continent: 'north', count: 4 },
+    { id: 'south', label: 'South', kind: 'continent', continent: 'south', count: 1 },
+    { id: 'cold', label: 'Cold', kind: 'region', continent: 'north', count: 3 },
+    { id: 'icy', label: 'Icy', kind: 'region', continent: 'north', count: 1 },
+    { id: 'hot', label: 'Hot', kind: 'region', continent: 'south', count: 1 },
+  ];
+  assert.deepEqual(regionChoices(opts, 5), [
+    { label: null, options: [{ value: '', text: 'World (5)' }] },
+    { label: 'Continents', options: [{ value: 'north', text: 'North (4)' }, { value: 'south', text: 'South (1)' }] },
+    { label: 'North', options: [{ value: 'cold', text: 'Cold (3)' }, { value: 'icy', text: 'Icy (1)' }] },
+    { label: 'South', options: [{ value: 'hot', text: 'Hot (1)' }] },
+  ]);
+});
+
+test('regionChoices: with no region data, just World', () => {
+  assert.deepEqual(regionChoices([], 198), [{ label: null, options: [{ value: '', text: 'World (198)' }] }]);
 });

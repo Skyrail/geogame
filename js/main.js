@@ -9,6 +9,7 @@ import { mulberry32 } from './rng.js';
 import { createTimer } from './timer.js';
 import { loadGame, saveGame, clearGame, loadPrefs, savePrefs } from './store.js';
 import { normaliseSettings, describeSettings } from './settings.js';
+import { regionOptions } from './regions.js';
 import { initGamePanel, formatKm, formatStats } from './ui/game-panel.js';
 import { initEndPanel } from './ui/end-panel.js';
 import { initPauseMenu } from './ui/pause-menu.js';
@@ -323,6 +324,7 @@ function showStartCard() {
   const common = {
     settings: prefs,
     totalCountries: countries.length,
+    regionOptions: regionOptions(countries),
     onSettingsChange(s) { prefs = s; savePrefs(s); },
   };
   if (restored) {
