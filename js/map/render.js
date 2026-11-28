@@ -56,6 +56,24 @@ export function selectMicrostates(countries, projection, maxSize = MICRO_MAX) {
   return out;
 }
 
+// → [{ id, x, y, size }] in projected (×100, y-down) units, for every country: the centroid of its largest ring (the label
+// anchor) and that ring's size (bounding-box max side), which ranks labels so big countries win a crowded spot.
+export function labelAnchors(countries, projection) {
+  const out = [];
+  for (const country of countries) {
+    let best = null;
+    for (const polygon of country.polygons) {
+      const pts = projectRing(polygon[0], projection.project);
+      const b = bbox(pts);
+      if (!best || b.w * b.h > best.b.w * best.b.h) best = { pts, b };
+    }
+    if (!best) continue;
+    const [x, y] = centroid(best.pts, best.b);
+    out.push({ id: country.id, x, y, size: Math.max(best.b.w, best.b.h) });
+  }
+  return out;
+}
+
 // → [x0, y0, x1, y1] in projected (×100, y-down) units: the bounding box of the country's largest ring,
 // the same measure selectMicrostates uses. Stops split countries (Russia, Fiji) giving a world-wide box.
 export function countryBox(country, projection) {

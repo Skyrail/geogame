@@ -6,7 +6,7 @@ import { REGION_IDS, regionLabel } from './regions.js';
 // showFlags: a flag beside the answer in Find and Name games (the flag modes always show flags).
 export const DEFAULT_SETTINGS = { mode: 'find', level: 'medium', maxTries: 3, timer: true, count: null, region: null, showFlags: true };
 export const MODE_OPTIONS = ['find', 'name', 'flag-name', 'flag-pick'];
-export const LEVEL_MODES = ['name', 'flag-name', 'flag-pick']; // the modes that have a difficulty level
+export const LEVEL_MODES = ['name', 'flag-pick']; // the modes that have a difficulty level (Name the flag is played by clicking the labelled map)
 export const FLAG_MODES = ['flag-name', 'flag-pick'];
 export const LEVEL_OPTIONS = ['easy', 'medium', 'hard'];
 export const MODE_LABELS = { find: 'Find the country', name: 'Name the country', 'flag-name': 'Name the flag', 'flag-pick': 'Pick the flag' };
@@ -14,7 +14,6 @@ export const LEVEL_LABELS = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 const NAME_LEVELS = { easy: 'Pick from 4 nearby countries', medium: 'Pick from a list of all countries', hard: 'Type the name, no suggestions' };
 export const LEVEL_DESCRIPTIONS = {
   name: NAME_LEVELS,
-  'flag-name': NAME_LEVELS,
   'flag-pick': { easy: 'Pick from 4 nearby flags', medium: 'Pick from 4 look-alike flags', hard: 'Pick from 8 flags, including look-alikes' },
 };
 export const TRIES_OPTIONS = [1, 2, 3, 4, 5];

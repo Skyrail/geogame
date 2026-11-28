@@ -32,7 +32,7 @@ test('introText follows the tries setting', () => {
   assert.equal(introText('find', 5), 'Click each country as its name appears. 5 tries each.');
   assert.equal(introText('name', 3), 'Name each highlighted country. 3 tries each.');
   assert.equal(introText('name', 1), 'Name each highlighted country. 1 try each.');
-  assert.equal(introText('flag-name', 3), 'Name the country from each flag. 3 tries each.');
+  assert.equal(introText('flag-name', 3), 'Click the country that has each flag. 3 tries each.');
   assert.equal(introText('flag-pick', 3), 'Pick the flag of each highlighted country. 3 tries each.');
   assert.equal(introText('flag-pick', 1), 'Pick the flag of each highlighted country. 1 try each.');
   assert.equal(introText('nonsense', 2), 'Click each country as its name appears. 2 tries each.');
@@ -79,21 +79,21 @@ test('formatSavedLine names the saved mode', () => {
 
 test('every mode has a tile blurb', () => {
   assert.deepEqual(Object.keys(MODE_BLURBS), ['find', 'name', 'flag-name', 'flag-pick']);
-  assert.equal(MODE_BLURBS['flag-name'], 'Name the country from its flag');
+  assert.equal(MODE_BLURBS['flag-name'], 'Find the country with this flag, on the labelled map');
   assert.equal(MODE_BLURBS['flag-pick'], 'Pick the flag of the highlighted country');
 });
 
 test('option rows: Difficulty everywhere but Find; Flags beside answers only in Find and Name', () => {
   assert.deepEqual(settingsRows('find'), { level: false, flags: true });
   assert.deepEqual(settingsRows('name'), { level: true, flags: true });
-  assert.deepEqual(settingsRows('flag-name'), { level: true, flags: false });
+  assert.deepEqual(settingsRows('flag-name'), { level: false, flags: false });
   assert.deepEqual(settingsRows('flag-pick'), { level: true, flags: false });
 });
 
 test('modeUi: what each mode shows in the game panel', () => {
   assert.deepEqual(modeUi('find'), { label: 'Find:', prompt: true, side: false, wide: false, answer: false, flagQuestion: false, flagGrid: false, easy: false, medium: false, hard: false });
   assert.deepEqual(modeUi('name', 'easy'), { label: 'Name:', prompt: false, side: true, wide: false, answer: true, flagQuestion: false, flagGrid: false, easy: true, medium: false, hard: false });
-  assert.deepEqual(modeUi('flag-name', 'hard'), { label: 'Name this flag:', prompt: false, side: true, wide: false, answer: true, flagQuestion: true, flagGrid: false, easy: false, medium: false, hard: true });
+  assert.deepEqual(modeUi('flag-name', 'hard'), { label: 'Whose flag?', prompt: false, side: true, wide: false, answer: true, flagQuestion: true, flagGrid: false, easy: false, medium: false, hard: false });
   assert.deepEqual(modeUi('flag-pick', 'medium'), { label: 'Pick the flag:', prompt: false, side: true, wide: true, answer: true, flagQuestion: false, flagGrid: true, easy: false, medium: false, hard: false });
   assert.equal(modeUi('nonsense').label, 'Find:');
 });

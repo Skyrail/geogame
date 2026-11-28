@@ -380,3 +380,6 @@ body.end-open .zoom-controls { right: calc(320px + 16px); }
 .gp-empty { margin: 6px 0 0; color: var(--text-soft); }
 
 /* Keep the zoom buttons clear of the end panel. */
+
+/* Country-name overlay (Name the flag). Text never takes clicks: they fall through to the country underneath. */
+.labels { pointer-events: none; font-family: inherit; font-weight: 600; text-anchor: middle; dominant-baseline: central; fill: var(--text-soft); stroke: var(--btn-bg); stroke-opacity: .85; stroke-linejoin: round; paint-order: stroke; }

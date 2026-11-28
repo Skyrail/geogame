@@ -87,7 +87,7 @@ test('describeSettings for Name games shows the level; Find ignores it', () => {
 test('the four modes, in tile order', () => {
   assert.deepEqual(MODE_OPTIONS, ['find', 'name', 'flag-name', 'flag-pick']);
   assert.deepEqual(MODE_LABELS, { find: 'Find the country', name: 'Name the country', 'flag-name': 'Name the flag', 'flag-pick': 'Pick the flag' });
-  assert.deepEqual(LEVEL_MODES, ['name', 'flag-name', 'flag-pick']);
+  assert.deepEqual(LEVEL_MODES, ['name', 'flag-pick']);
 });
 
 test('new modes are kept; an unknown mode is Find', () => {
@@ -117,13 +117,12 @@ test('LEVEL_DESCRIPTIONS covers every level mode and level', () => {
   for (const m of LEVEL_MODES) for (const l of LEVEL_OPTIONS) assert.ok(LEVEL_DESCRIPTIONS[m][l], `${m} ${l}`);
   assert.equal(LEVEL_DESCRIPTIONS.find, undefined);
   assert.equal(LEVEL_DESCRIPTIONS['flag-pick'].hard, 'Pick from 8 flags, including look-alikes');
-  assert.equal(LEVEL_DESCRIPTIONS['flag-name'].easy, LEVEL_DESCRIPTIONS.name.easy);
 });
 
 test('describeSettings for the flag modes; showFlags is not mentioned', () => {
   const s = (o) => ({ ...DEFAULT_SETTINGS, ...o });
   assert.equal(describeSettings(s({ mode: 'flag-pick', level: 'hard', region: 'europe' }), 49, 198), 'Pick the flag (hard) · Europe: all 49 countries · 3 tries · timer on');
-  assert.equal(describeSettings(s({ mode: 'flag-name', level: 'easy', count: 20 }), 198, 198), 'Name the flag (easy) · 20 countries · 3 tries · timer on');
+  assert.equal(describeSettings(s({ mode: 'flag-name', level: 'easy', count: 20 }), 198, 198), 'Name the flag · 20 countries · 3 tries · timer on');
   assert.equal(describeSettings(s({ mode: 'name', showFlags: false }), 198, 198), 'Name the country (medium) · All 198 countries · 3 tries · timer on');
   assert.equal(describeSettings(s({ mode: 'find', showFlags: false }), 198, 198), 'Find the country · All 198 countries · 3 tries · timer on');
 });

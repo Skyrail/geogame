@@ -25,7 +25,7 @@ export function formatStats({ found, missed, total }, ms) {
 const INTRO = {
   find: 'Click each country as its name appears.',
   name: 'Name each highlighted country.',
-  'flag-name': 'Name the country from each flag.',
+  'flag-name': 'Click the country that has each flag.',
   'flag-pick': 'Pick the flag of each highlighted country.',
 };
 export const introText = (mode, maxTries) =>
@@ -35,7 +35,7 @@ export const introText = (mode, maxTries) =>
 export const MODE_BLURBS = {
   find: "Click the country you're asked for",
   name: 'Name the highlighted country',
-  'flag-name': 'Name the country from its flag',
+  'flag-name': 'Find the country with this flag, on the labelled map',
   'flag-pick': 'Pick the flag of the highlighted country',
 };
 
@@ -45,9 +45,9 @@ export const settingsRows = (mode) => ({ level: LEVEL_MODES.includes(mode), flag
 // Which parts of the game panel a mode shows. Pure, so it can be tested; setMode applies it.
 export function modeUi(mode, level = 'medium') {
   const m = MODE_OPTIONS.includes(mode) ? mode : 'find';
-  const named = m === 'name' || m === 'flag-name';
+  const named = m === 'name';
   return {
-    label: { find: 'Find:', name: 'Name:', 'flag-name': 'Name this flag:', 'flag-pick': 'Pick the flag:' }[m],
+    label: { find: 'Find:', name: 'Name:', 'flag-name': 'Whose flag?', 'flag-pick': 'Pick the flag:' }[m],
     prompt: m === 'find',            // only Find shows the country's name
     side: m !== 'find',              // docked right
     wide: m === 'flag-pick',         // bigger, so the flags are easy to tell apart

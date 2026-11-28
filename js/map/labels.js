@@ -1,0 +1,93 @@
+// A country-name overlay for the map (used by Name the flag). One <text> per country in every world copy, constant on-screen
+// size, hidden where it would overlap a bigger country's label. The layout is a pure function so it can be tested without a DOM.
+
+import { labelAnchors } from './render.js';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+export const LABEL_PX = 11;       // on-screen font size
+export const CHAR_PX = 6;         // rough width of one character at LABEL_PX, for overlap tests
+const PAD_PX = 3;                 // breathing room between labels
+
+// items: [{ id, x, y, size, chars }] in map units (size ranks them: bigger first); unitsPerPx: map units per screen pixel.
+// → Set of ids to show: greedy, biggest first, skipping any label whose box overlaps one already placed.
+export function layoutLabels(items, unitsPerPx) {
+  const shown = new Set();
+  if (!Number.isFinite(unitsPerPx) || unitsPerPx <= 0) return shown;
+  const placed = [];
+  for (const it of [...items].sort((a, b) => b.size - a.size || (a.id < b.id ? -1 : 1))) {
+    const cx = it.x / unitsPerPx, cy = it.y / unitsPerPx;
+    const hw = (it.chars * CHAR_PX) / 2 + PAD_PX, hh = LABEL_PX * 0.6 + PAD_PX;
+    const box = [cx - hw, cy - hh, cx + hw, cy + hh];
+    if (placed.some((p) => box[0] < p[2] && box[2] > p[0] && box[1] < p[3] && box[3] > p[1])) continue;
+    placed.push(box);
+    shown.add(it.id);
+  }
+  return shown;
+}
+
+const states = new WeakMap(); // svg → { items, els: Map id → [text elements], active, outside, upp, shown }
+
+// Adds the (hidden until activated) label groups to every world copy. Call once, after renderMap.
+export function renderLabels(svg, countries, projection) {
+  const items = labelAnchors(countries, projection).map((a) => ({ ...a, name: countries.find((c) => c.id === a.id).name }));
+  const els = new Map();
+  for (const world of svg.querySelectorAll('.world')) {
+    const g = document.createElementNS(SVG_NS, 'g');
+    g.setAttribute('class', 'labels');
+    for (const it of items) {
+      const t = document.createElementNS(SVG_NS, 'text');
+      t.setAttribute('data-id', it.id);
+      t.setAttribute('x', Math.round(it.x * 100) / 100);
+      t.setAttribute('y', Math.round(it.y * 100) / 100);
+      t.textContent = it.name;
+      t.style.display = 'none';
+      g.append(t);
+      if (!els.has(it.id)) els.set(it.id, []);
+      els.get(it.id).push(t);
+    }
+    world.append(g);
+  }
+  for (const it of items) it.chars = it.name.length;
+  states.set(svg, { items, els, active: false, outside: null, upp: 0, shown: new Set() });
+}
+
+function refresh(svg) {
+  const st = states.get(svg);
+  if (!st) return;
+  const shown = st.active && st.upp > 0
+    ? layoutLabels(st.items.filter((it) => !st.outside || st.outside.has(it.id)), st.upp)
+    : new Set();
+  for (const g of svg.querySelectorAll('.labels')) {
+    g.style.fontSize = `${LABEL_PX * st.upp}px`;
+    g.style.strokeWidth = `${3 * st.upp}px`;
+  }
+  for (const [id, list] of st.els) {
+    const was = st.shown.has(id), now = shown.has(id);
+    if (was === now) continue;
+    for (const t of list) t.style.display = now ? '' : 'none';
+  }
+  st.shown = shown;
+}
+
+// Called on every view change.
+export function updateLabels(svg, unitsPerPx) {
+  const st = states.get(svg);
+  if (!st || !Number.isFinite(unitsPerPx) || unitsPerPx <= 0) return;
+  st.upp = unitsPerPx;
+  if (st.active) refresh(svg);
+}
+
+export function setLabelsActive(svg, on) {
+  const st = states.get(svg);
+  if (!st) return;
+  st.active = !!on;
+  refresh(svg);
+}
+
+// idSet: the countries that are in play (labels of the others are hidden and don't take space); null = all.
+export function setLabelsOutside(svg, idSet) {
+  const st = states.get(svg);
+  if (!st) return;
+  st.outside = idSet;
+  refresh(svg);
+}
