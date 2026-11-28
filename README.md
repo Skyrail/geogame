@@ -25,3 +25,14 @@ node --test
 ```
 node tools/build-map.mjs tools/source/ne_50m_admin_0_countries.geojson
 ```
+
+Download `ne_50m_admin_0_countries.geojson` from
+[natural-earth-vector](https://github.com/nvkelso/natural-earth-vector/tree/master/geojson)
+into `tools/source/` (git-ignored). The script keeps the 198 countries listed in `tools/country-list.mjs`,
+merges Somaliland into Somalia and Northern Cyprus into Cyprus, simplifies the outlines and exits non-zero
+if any of the 198 is missing.
+
+## Data
+
+Country outlines come from [Natural Earth](https://www.naturalearthdata.com/) 1:50m admin-0 countries
+(public domain), natural-earth-vector `VERSION` 5.2.0-pre.
