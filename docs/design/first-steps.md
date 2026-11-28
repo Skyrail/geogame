@@ -115,6 +115,8 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 - The suite was first run against system Chrome in the cloud container (the device shell can't download Chromium), then on Aled's machine with Playwright's own Chromium after the refactor: all pass.
 - **Bug found later (fixed in M10 step 1):** on Continue, Name the country and Pick the flag rebuild Easy choices from all 198 countries instead of the region's pool.
 
+**After M10:** a **Country names on map** option (`showNames`, default On, flag modes only) turns the map's country-name labels on or off in Name the flag and Pick the flag. It is a settings key like `showFlags` (not part of the settings line, missing in a save = On), with its own row on the start card; Pick the flag now shows the labels when it is On.
+
 **M10 changes** (from its brief): the review round, built in the brief's six steps (commits `6d7b2b0`, `354049b`, `ac61cc3`, `b2ba0a7`, then wiring and specs). Details and the ticked checklist are in `design/milestone-10-notes.md`.
 - **Continue** keeps the region's choice pool (the M9 bug).
 - `round.js`: `reviewIds(results)` (missed + shaky, in play order) and an `only` option on `newRoundData`; the save has optional `kind` (`'game'` | `'review'`) and `round`, with no new save version.
