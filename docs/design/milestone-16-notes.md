@@ -8,7 +8,7 @@ Companion to `design/milestone-16.md` (the brief; treat this milestone as ✅ Do
 ## Results
 - `node --test`: **410** passing (387 before; new: relative URLs 2, serve 8, build 7, zip 3, debug version 3).
 - `npm run e2e`: **185** specs passing (184 plus `e2e/version.spec.mjs`). `npm run e2e:dist` against a fresh build: **185** passing.
-- `npm run release` ran end to end: 245 files, 4.3 MB in `dist/` (the brief's 6 MB counted the repo's runtime folders before the post-M15 tidy-up; the data files are smaller now); the zip is 1.6 MB. macOS `unzip -t` accepts it, and its unzipped contents match `dist/` exactly (`diff -r`).
+- `npm run release` ran end to end: 245 files (244 since dropping `.nojekyll`), 4.3 MB in `dist/` (the brief's 6 MB counted the repo's runtime folders before the post-M15 tidy-up; the data files are smaller now); the zip is 1.6 MB. macOS `unzip -t` accepts it, and its unzipped contents match `dist/` exactly (`diff -r`).
 
 ## Deviations and findings
 - **Two specs fetched `data/countries.json` relative to the page,** which 404s in a build (the data lives in `dist/<version>/data/`). A new helper, `loadCountries(page)` in `e2e/helpers.mjs`, resolves it next to the page's `js/main.js`, as the game does. `countryNames` and the save/Continue spec use it.
@@ -18,7 +18,8 @@ Companion to `design/milestone-16.md` (the brief; treat this milestone as ✅ Do
 - **The build refuses** a version that isn't a safe folder name and an `--out` equal to the repo root (it empties the output first).
 - **Zip:** deflate level 9, UTF-8 names, Unix file mode `0644`, fixed timestamps (2000-01-01), so the same `dist/` gives the same bytes. It writes `<name>.part` and renames, so a failed run never leaves a half zip. There's also an `npm run zip` script (used by `release`).
 - **`npm run release` doesn't delete earlier zips** in `release/`; a failing stage just stops the chain before a new one is written.
-- **Workflow:** `actions/upload-pages-artifact@v3`, not a later major, because later majors leave out hidden files and `dist/.nojekyll` would be dropped. (A deploy through Actions doesn't run Jekyll anyway, but the zip and other hosts still want it.) The other actions are `checkout@v5`, `setup-node@v5`, `upload-artifact@v4`, `configure-pages@v5` and `deploy-pages@v4`. Checked by parsing the YAML (Ruby's `YAML.safe_load`) and reading it through: the deploy job `needs: build`, and the Pages artifact is only uploaded after the unit tests and the dist specs pass. Not run for real: the repo has no remote yet.
+- **No `.nojekyll`** (the brief had one). It only matters when Pages publishes straight from a branch, which runs Jekyll; this workflow deploys through Actions, which publishes `dist/` as it is, and no runtime file starts with `_` or `.` anyway. Other hosts ignore it. Dropping it also removed the only reason to keep an old `upload-pages-artifact`.
+- **Workflow:** every action is on its latest major (checked against their releases on 2026-11-28): `checkout@v7`, `setup-node@v7`, `upload-artifact@v7`, `configure-pages@v6`, `upload-pages-artifact@v5` and `deploy-pages@v5`. Their release notes show no breaking changes for how the workflow uses them. Checked by parsing the YAML (Ruby's `YAML.safe_load`) and reading it through: the deploy job `needs: build`, and the Pages artifact is only uploaded after the unit tests and the dist specs pass. Not run for real: the repo has no remote yet.
 
 ## Manual steps (Aled)
 1. Create the GitHub repo, add it as `origin` and push `main`.
@@ -26,7 +27,7 @@ Companion to `design/milestone-16.md` (the brief; treat this milestone as ✅ Do
 3. Watch the first run in the Actions tab; the site appears at `https://<user>.github.io/<repo>/`. The dist specs serve the build at `/geogame/`, but any repo name works, because every URL is relative.
 
 ## Acceptance checklist
-- [x] `npm run build` makes `dist/` with only runtime files under `dist/<version>/`, plus `index.html`, `.nojekyll` and `version.txt` (unit)
+- [x] `npm run build` makes `dist/` with only runtime files under `dist/<version>/`, plus `index.html` and `version.txt` (unit)
 - [x] No root-absolute URLs anywhere in the site (unit)
 - [x] The full Playwright suite passes against `dist/` served at `/geogame/` (e2e:dist, 185 specs)
 - [x] The source tree still runs and passes as before with `node tools/serve.mjs` and `npm run e2e`
