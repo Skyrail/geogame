@@ -21,7 +21,7 @@ A copy of the project's design docs, kept in the repo so they can be read outsid
 | 9 | Playwright browser tests | Done |
 | 10 | Review round | Done |
 | 11 | Personal bests, history, practice | Done |
-| 12 | Capitals (Name the capital, Find the capital) | In progress (brief settled; step 1 first) |
+| 12 | Capitals (Name the capital, Find the capital) | In progress (steps 1–2 of 8 done: data and `js/capitals.js`) |
 | 13 | Export / import | Planned (stub) |
 | 14 | Timed rounds and touch support | Planned (stub) |
 
