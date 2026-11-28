@@ -16,6 +16,7 @@
   --correct: #8fd19e;
   --wrong: #e88c8c;   /* brief flash after a wrong click */
   --missed: #dc6464;  /* stays on countries you failed to find */
+  --outside: #b9bcc0; /* countries outside the chosen region */
   --highlight: #1f4fd1; /* outline of a country picked from the end-screen lists */
 
   /* Panels, overlay and buttons */

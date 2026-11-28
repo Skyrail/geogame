@@ -179,3 +179,12 @@ export function setCountryHighlight(svg, id) {
     el.parentNode.append(el);
   }
 }
+
+// Greys out every country that is not in `ids` (a Set of country ids): paths and microstate circles, in every world copy.
+// data-outside is a separate attribute from data-state, so it never fights with green/red. `null` clears it.
+export function setOutsideRegion(svg, ids) {
+  for (const el of svg.querySelectorAll('.countries [data-id], .microstates [data-id]')) {
+    if (ids && !ids.has(el.dataset.id)) el.setAttribute('data-outside', '');
+    else el.removeAttribute('data-outside');
+  }
+}

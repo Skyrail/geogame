@@ -42,3 +42,20 @@ test('countryBox uses the largest ring: Russia and Fiji are not world-wide', () 
   const [x0, y0, x1, y1] = countryBox(countries.find((c) => c.id === 'TUV'), ee);
   assert.ok(x1 - x0 < 2 && y1 - y0 < 2);
 });
+
+// setOutsideRegion with a stand-in for the SVG: elements are { dataset, attrs }.
+test('setOutsideRegion marks everything outside the set, and null clears it', async () => {
+  const { setOutsideRegion } = await import('../js/map/render.js');
+  const mk = (id) => ({
+    dataset: { id }, attrs: new Set(),
+    setAttribute(name) { this.attrs.add(name); }, removeAttribute(name) { this.attrs.delete(name); },
+  });
+  const els = ['AAA', 'BBB', 'AAA', 'CCC'].map(mk); // AAA appears twice: two world copies
+  const svg = { querySelectorAll: () => els };
+  setOutsideRegion(svg, new Set(['AAA']));
+  assert.deepEqual(els.map((e) => e.attrs.has('data-outside')), [false, true, false, true]);
+  setOutsideRegion(svg, new Set(['BBB', 'AAA']));
+  assert.deepEqual(els.map((e) => e.attrs.has('data-outside')), [false, false, false, true]);
+  setOutsideRegion(svg, null);
+  assert.ok(els.every((e) => !e.attrs.has('data-outside')));
+});

@@ -39,6 +39,10 @@ html, body {
 #map .countries path[data-state="missed"] { fill: var(--missed); }
 #map .countries path[data-state="wrong"] { fill: var(--wrong); }
 
+/* Countries outside the chosen region: grey and unclickable (their microstate rings are hidden too). */
+#map .countries path[data-outside] { fill: var(--outside); pointer-events: none; }
+.microstates circle[data-outside] { display: none; }
+
 .zoom-controls {
   position: fixed;
   right: 16px;
