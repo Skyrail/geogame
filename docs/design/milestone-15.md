@@ -1,19 +1,69 @@
 # Milestone 15: Touch support
 
-**Status: 📝 Planned (stub: split out of M14; shape to be decided before building).**
+Build brief for an LLM coding agent. Read `design/first-steps.md` for the overall design, and `design/milestone-14.md` + `design/milestone-14-notes.md` for what existed before (M14 is ✅ Done).
+
+**Status: 🚧 In progress.** Questions settled with Aled (below); one commit per step.
 
 ## Goal
-Make the game playable on a touch screen: pinch to zoom, one-finger drag to pan, tap to answer, through `js/map/input-touch.js` beside `input-mouse.js` (the input layer already uses Pointer Events).
+Make the game playable on a touch screen, phones and tablets, in both orientations: pinch to zoom, one-finger drag to pan, tap to answer, and a layout that works on narrow and short screens. Desktop behaviour at 1280 × 720 does not change.
 
-## Scope notes
-- No hover assumptions (hover is already never used to give answers away); larger tap targets for microstates; no accidental taps after a pan or pinch (the mouse module's click suppression is the model).
-- The start card, game panels (Name, Pick the flag, capitals), end panel, pause menu and Stats panel need a layout pass for narrow and short screens.
-- Playwright can emulate touch (`hasTouch`, `page.touchscreen.tap`); pinch needs raw touch events through the DevTools protocol.
+## Hard rules
+- Vanilla JS/CSS/HTML; no new npm packages; static site; Chromium-only specs (touch emulation).
+- Pure gesture maths stays pure (`js/map/gesture.js`, no DOM); the DOM wiring is `js/map/input-touch.js`, beside `input-mouse.js` (Pointer Events throughout).
+- No new `localStorage` keys, no save or settings changes. Every existing spec passes unchanged on the desktop project.
+- One numbered step = one commit, with its specs and unit tests (M10 workflow; no `waitForTimeout`).
 
-## Questions to settle before the brief
-- Phones as well as tablets, and whether portrait is supported or the game asks for landscape.
-- Panel layout on small screens (docked bottom sheet, full-width card, collapsible).
-- Whether the on-screen keyboard (Hard mode, Medium filter) needs its own handling, e.g. keeping the map target visible above it.
-- Extra gestures: double-tap to zoom, two-finger tap to zoom out, long-press (none, probably).
-- Zoom buttons and keys on touch: keep, hide or enlarge.
-- How much of this the Chromium-only specs can cover, and what is left as a manual device check.
+## Decisions (settled)
+| Topic | Decision |
+|---|---|
+| Devices | Tablets **and** phones, **portrait and landscape**. Layout works down to about 360 px wide. |
+| Layout switch | **Narrow** = viewport width ≤ 700 px (phones in portrait, small windows): panels become **bottom sheets**. Wider screens (tablets, landscape phones, desktop) keep today's layout (top-centre card in Find modes, right-docked panel in the others, right-docked end panel), with a compact pass for short screens (height ≤ 500 px). |
+| Bottom sheet | The game panel, the end panel and (when open) nothing else sits docked to the bottom, full width, rounded top corners, at most half the screen high and scrolling inside. The zoom / pause buttons sit just above the sheet. Cards (start card, Stats, pause) become full-width and scroll inside when taller than the screen. |
+| Camera | The camera frames the target (and the end-screen picks, and a reveal) in the part of the map **not covered by the panel**: beside the panel on wide screens (as now), above the sheet on narrow ones. |
+| Gestures | One-finger drag pans; two fingers pinch (zoom about the midpoint, and pan with it); a tap answers. **No** double-tap or two-finger-tap gestures. A drag or pinch never ends in an answer (the click that follows is suppressed). The zoom buttons and keys stay. |
+| Touch targets | `+`, `−`, reset and pause become 44 px on touch screens (`pointer: coarse`); microstate rings get a bigger radius on coarse pointers so a finger can hit them; buttons use `touch-action: manipulation` (no double-tap zoom, no 300 ms delay). |
+| Hover | Touch never shows the hover colour (it would stick after a tap). |
+| Keyboard | Left to the browser (Hard mode's text box and Medium's filter scroll into view as the browser decides). |
+| Page behaviour | The map fills the dynamic viewport (`100dvh`); no pull-to-refresh or rubber-banding (`overscroll-behavior: none`). |
+| Specs | A second Playwright project, `touch`, runs `e2e/touch-*.spec.mjs` with a phone profile (`hasTouch`, `isMobile`); `touch-*` specs are ignored by the desktop project. Taps use `page.touchscreen.tap`; drag and pinch use raw touch events through the DevTools protocol. |
+| Manual check | Real-device behaviour (the on-screen keyboard, browser chrome, momentum) can't be run here; the notes list what to check by hand. |
+
+## Deliverables
+```
+js/map/gesture.js          // NEW, pure: pinchStep (scale, midpoint, pan from two finger positions), isTap
+js/map/input-touch.js      // NEW: one-finger pan, pinch, click suppression, touch-only
+js/map/input-mouse.js      // CHANGED: drag and hover are for mouse and pen only
+js/map/render.js           // CHANGED: microstate radius for coarse pointers
+js/layout.js               // NEW: isNarrow() (the 700 px query) and sheet-height variable
+js/main.js                 // CHANGED: touch input, camera insets (right or bottom), --sheet-h
+index.html, css/main.css   // CHANGED: sheets, compact short screens, 44 px buttons, dvh
+playwright.config.mjs      // CHANGED: the touch project
+tests/gesture.test.mjs, tests/layout.test.mjs, tests/microstates.test.mjs (+)
+e2e/touch-gestures.spec.mjs, e2e/touch-layout.spec.mjs
+README.md
+```
+
+## Steps
+1. **Gestures.** `gesture.js` (pure) and `input-touch.js`; mouse module limited to mouse and pen. Unit tests for `pinchStep` (spreading fingers zooms in by the distance ratio, midpoint stays fixed, moving both fingers pans, one finger fixed, tiny/zero distance is a no-op) and the tap threshold. Spec (touch project): a one-finger drag pans the map and answers nothing; a pinch out zooms in and pinch in zooms out; a tap on the target country answers; a tap after a drag is a fresh tap; no hover colour after a tap.
+2. **Touch targets and page behaviour.** 44 px buttons, microstate radius, `touch-action`, `dvh`, no overscroll. Unit test for the microstate radius rule; spec: the buttons are at least 44 × 44, a tap on a microstate (Vatican City) answers, with the phone profile.
+3. **Narrow layout.** Bottom sheets, full-width cards, compact short screens, camera insets, `--sheet-h`. Unit tests for `layout.js` and the inset maths; specs at 390 × 844 portrait, 844 × 390 landscape and 768 × 1024 tablet: every mode's panel is on screen and inside the viewport, the buttons sit above the sheet, the start card (Options open) scrolls inside the screen, the target is visible in the free map area, the end panel fits, the Stats panel scrolls. Screenshots for a look.
+4. **Docs.** README (Touch), `first-steps.md` (M15 row to Done, M15 changes, file layout, remove touch from "Later"), `design/milestone-15-notes.md` with the manual device checklist.
+
+## Acceptance checklist
+- [ ] Pinch zooms about the midpoint, one finger pans, a tap answers, a gesture never answers (unit + spec)
+- [ ] No hover colour on touch; mouse behaviour unchanged (spec + existing specs)
+- [ ] Touch buttons are ≥ 44 px and microstates are tappable (spec)
+- [ ] Portrait phone, landscape phone and tablet layouts: panels inside the viewport, usable in all six modes (spec + look)
+- [ ] The camera frames the target in the uncovered map area, beside or above the panel (unit + spec)
+- [ ] Start card, Stats, pause and end screens scroll inside small screens (spec)
+- [ ] Every existing spec passes unchanged on the desktop project; no `waitForTimeout`
+- [ ] `node --test` and `npm run e2e` pass
+- [ ] A manual device checklist is in the notes
+
+## Known quirks (accepted)
+- The on-screen keyboard is the browser's business: it may cover part of the sheet in Hard mode.
+- Specs emulate touch in Chromium; they don't reproduce a real device's momentum, browser toolbar or multi-touch quirks.
+- The game is not re-laid out live while a gesture is in progress; rotating the device re-applies the layout on resize.
+
+## Out of scope (later)
+Double-tap and two-finger-tap zoom, long-press, haptics, a PWA manifest or offline cache, a dedicated tablet layout beyond the width switch, a "rotate your device" prompt.
