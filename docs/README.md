@@ -24,6 +24,6 @@ A copy of the project's design docs, kept in the repo so they can be read outsid
 | 12 | Capitals (Name the capital, Find the capital) | Done |
 | 13 | Export / import | Done |
 | 14 | Timed rounds | Done |
-| 15 | Touch support | Planned (stub) |
+| 15 | Touch support | Done |
 
-All milestone briefs and the table in `design/first-steps.md` now agree on status. Tests at M14: 369 unit (`node --test`) and 128 Playwright specs (`npm run e2e`).
+All milestone briefs and the table in `design/first-steps.md` now agree on status. Tests at M15: 389 unit (`node --test`) and 184 Playwright specs (`npm run e2e`, both projects).

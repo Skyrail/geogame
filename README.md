@@ -136,6 +136,14 @@ With `?debug` the page also sets a read-only `window.__geogame` with `target()` 
 Mouse wheel / trackpad pinch or the `+` / `−` buttons to zoom (1×–40×), drag to pan, `⟲` or `0` to reset.
 Keys: `+`/`=`, `-`, `0`, arrow keys (they are ignored while you type in the Name the country text boxes). Esc pauses. The map wraps endlessly east–west.
 
+### Touch screens
+
+The game works on phones and tablets, in both orientations.
+
+- **Gestures:** one finger drags the map, two fingers pinch to zoom (about the midpoint, panning with it), a tap answers. A drag or a pinch never ends in an answer. The `+` / `−` / `⟲` and pause buttons stay, enlarged to 44 px, and microstate rings are bigger so a finger can hit them. Touch never shows the hover colour.
+- **Layout:** on a phone, or a tablet held upright, the game and end panels are **bottom sheets** (at most half or just over half the screen, scrolling inside) with the zoom buttons just above them, and the start, Stats and pause cards fill the width and scroll inside. The camera frames the highlighted country, a reveal, an end-screen pick and the region in the part of the map the sheet leaves free. On a wider screen (a tablet held sideways, a phone in landscape, a desktop) panels dock at the side as before; on a short screen the padding is tighter and the zoom buttons move to the left edge. The `?debug` box is hidden on touch and small screens.
+- The on-screen keyboard (Hard mode, the Medium filter) is left to the browser. There are no double-tap or two-finger-tap gestures.
+
 ### Flags
 
 The 198 flags are SVGs in `flags/<iso2>.svg`, vendored from [hjnilsson/country-flags](https://github.com/hjnilsson/country-flags) at a pinned commit (`COMMIT` in `tools/fetch-flags.mjs`, also in `flags/CREDITS.md`, which lists every file). Nothing is fetched at runtime.
@@ -161,7 +169,7 @@ npm run e2e                         # headless, about a minute
 npm run e2e:ui                      # Playwright's UI mode
 ```
 
-Specs live in `e2e/*.spec.mjs` (helpers in `e2e/helpers.mjs`) and cover the start card, all six modes, save/Continue, the end screen, the review round, bests, practice, the Stats panel and export / import. They load `/?seed=42&debug`, so every run plays the same game, and read the right answer from `window.__geogame` (see Debug mode). `npm run e2e` starts `node tools/serve.mjs 8080` itself, or reuses a server already running there. Reduced motion is on, so the camera jumps instead of flying. Any console error fails a test. After a failure, `npx playwright show-report` opens the report; traces and screenshots are in `test-results/`.
+Specs live in `e2e/*.spec.mjs` (helpers in `e2e/helpers.mjs`) and cover the start card, all six modes, save/Continue, the end screen, the review round, bests, practice, the Stats panel, export / import and the countdown (with Playwright's fake clock). `e2e/touch-*.spec.mjs` run in a second Playwright project, `touch` (a Pixel 7 profile with touch events), and cover gestures, touch targets and the phone, landscape and tablet layouts; drag and pinch use raw touch events through the DevTools protocol. `npm run e2e` runs both projects. They load `/?seed=42&debug`, so every run plays the same game, and read the right answer from `window.__geogame` (see Debug mode). `npm run e2e` starts `node tools/serve.mjs 8080` itself, or reuses a server already running there. Reduced motion is on, so the camera jumps instead of flying. Any console error fails a test. After a failure, `npx playwright show-report` opens the report; traces and screenshots are in `test-results/`.
 
 ## Rebuild the map data
 

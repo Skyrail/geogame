@@ -10,7 +10,7 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 - Node is used for one-off data scripts, unit tests (`node --test`, built-ins only, no install needed), the dev server (`node tools/serve.mjs`) and, with `npm install`, the Playwright specs (`npm run e2e`).
 - Static site: runs from any static host. Needs a server because ES modules and `fetch` don't work over `file://`.
 - Targets recent Chrome and Firefox only; the browser tests run Chromium only until an end-of-project cross-browser pass.
-- Desktop first. Input uses Pointer Events and sits in its own module, so touch can be added later without a rewrite.
+- Desktop first. Input uses Pointer Events and sits in its own modules (`input-mouse.js`, `input-touch.js`); M15 added touch and the small-screen layout.
 - All assets (map data, flags) are vendored into the repo. Nothing is fetched from third parties at runtime.
 - Atomic commits: one brief step = one commit.
 - **Testing workflow (from M10):** each feature ships with specs in `e2e/`, and the brief's acceptance checklist marks which items they cover. The built-in browser is only for a quick look at new visuals and for debugging failing specs, not a full manual walk.
@@ -32,7 +32,7 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 | 12 | Capitals: two new modes, "Name the capital" (Easy / Medium / Hard) and "Find the capital" (click the country); vendored capital data with an overrides table; the capital's dot shown after the answer; six mode tiles | ✅ Done | `design/milestone-12.md` |
 | 13 | Export / import: download everything (game, settings, stats) or just the saved game as a JSON file, and load it back from the Stats panel with a summary, Replace / Merge for stats, and the same validation as `localStorage` | ✅ Done | `design/milestone-13.md` |
 | 14 | Timed rounds: an optional per-country countdown (Off / 10 / 20 / 30 / 60 s); time's up reveals the country as missed; pauses with the game, saved and resumed; separate bests per countdown | ✅ Done | `design/milestone-14.md` |
-| 15 | Touch support (pinch, drag, tap in `js/map/input-touch.js`) and small-screen layout | 📝 Planned (stub) | `design/milestone-15.md` |
+| 15 | Touch support (pinch, drag, tap in `js/map/input-touch.js`) and small-screen layout | ✅ Done | `design/milestone-15.md` |
 
 **M1 extras** (beyond its brief): dependencies and territories are drawn as non-interactive scenery, so the map looks complete. `tools/serve.mjs` replaces `python3 -m http.server`.
 
@@ -120,6 +120,13 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 - **Bug found later (fixed in M10 step 1):** on Continue, Name the country and Pick the flag rebuild Easy choices from all 198 countries instead of the region's pool.
 
 **After M10:** a **Country names on map** option (`showNames`, default On, flag modes only) turns the map's country-name labels on or off in Name the flag and Pick the flag. It is a settings key like `showFlags` (not part of the settings line, missing in a save = On), with its own row on the start card; Pick the flag now shows the labels when it is On. A small fix landed alongside (`91962e7`): a wrong guess on a country the pointer was over no longer leaves it stuck in the hover colour (`flash()` treats hover as no colour).
+
+**M15 changes** (from its brief): touch support, built in the brief's four steps (commits `f17dad2`, `6fee372`, `ec4967c`, then the docs). Details, the decisions and a manual device checklist are in `design/milestone-15-notes.md`.
+- Gestures: `js/map/input-touch.js` (one-finger pan, two-finger pinch about the midpoint, a gesture never ends in an answer) over the pure `js/map/gesture.js`; the mouse module is mouse and pen only and touch never shows hover.
+- Touch targets: 44 px buttons and 16 px microstate rings on a coarse pointer, `touch-action: manipulation`, `100dvh`, no overscroll.
+- Layout: a narrow screen (≤ 700 px, or an upright tablet) gets bottom sheets for the game and end panels, full-width scrolling cards and the buttons above the sheet (`--sheet-h`); short screens are compacted. The camera frames things in the part of the map a panel leaves free (`viewport.fitClear`, `layout.coverInset`).
+- A second Playwright project, `touch`, runs `e2e/touch-*.spec.mjs`.
+- Tests: 389 unit, 184 Playwright specs (129 + 55 touch).
 
 **M14 changes** (from its brief): timed rounds, built in the brief's four steps (commits `7048c3a`, `63c1317`, `2bf155c`, then the docs). Details and the ticked checklist are in `design/milestone-14-notes.md`.
 - `settings.countdown` (0 Off, 10, 20, 30, 60 s; bad values are Off), a **Time per country** row after Timer, `describeSettings` adds `· 20 s per country` only when on. `bestKey` adds a `t20`-style segment only when on, so timed bests are separate and old keys are unchanged.
@@ -249,7 +256,10 @@ js/map/labels.js                   // country-name overlay: layoutLabels (pure),
 js/map/viewport.js                 // pure pan/zoom maths, fitBox, lerpView
 js/map/fly-to.js                   // animated camera move (M3)
 js/map/region-view.js              // region frame box, wrap-aware, manual frames (M6)
-js/map/input-mouse.js              // mouse/wheel/keys → viewport (touch module later), isTypingTarget
+js/map/input-mouse.js              // mouse/wheel/keys → viewport (mouse and pen only), isTypingTarget
+js/map/input-touch.js              // one-finger pan, two-finger pinch, touch only (M15)
+js/map/gesture.js                  // pure pinch maths and the tap slop (M15)
+js/layout.js                       // narrow-screen query, panel insets for the camera, --sheet-h (M15)
 js/map/hit-test.js                 // event → { id, lonLat }
 js/map/projections/equal-earth.js
 js/geo/distance.js                 // haversine, point-in-polygon, distance to border
@@ -278,8 +288,7 @@ e2e/*.spec.mjs, e2e/helpers.mjs    // Playwright specs, npm run e2e (M9)
 - **Game settings:** tries, timer on/off and short mode are M5 (`design/milestone-5.md`); regional games are M6 (`design/milestone-6.md`). - **Region extras** (after M6): preview the region on the map behind the start card, pick a region by clicking the map, limit pan/zoom to the region, per-region personal bests.
 - **Name the country extras** (after M7): show the guessed country's name on the map, more alternative names.
 - **Flag extras** (after M8): a flags-only "match all" round, tuning `SIMILAR_GROUPS` from play data, showing a flag in the prompt in Find as an opt-in hint, smarter label placement (anchors that stay inside concave countries, shorter names for long ones) and a labels toggle for other modes.
-- **Test extras** (after M9): visual snapshot baselines, Firefox/WebKit projects (the end-of-project cross-browser pass), CI, accessibility scanning, touch emulation.
-- Touch support (pinch, drag, tap) as `js/map/input-touch.js` (planned as M15).
+- **Test extras** (after M9): visual snapshot baselines, Firefox/WebKit projects (the end-of-project cross-browser pass), CI, accessibility scanning.
 - **More projections**, picked in Options (remembered; switching re-renders the map). Each is a new module in `js/map/projections/` with the shared `{ name, project, invert }` interface and round-trip tests. Equal Earth stays the default, because its true sizes suit a learning game.
   - **Natural Earth first:** a compromise projection with a softer, atlas-like look and more room in the far north. Its forward maths is a polynomial with a Newton inverse, much like `equal-earth.js`, so it's the cheapest to add. Sizes are close to true but not exact.
   - **Winkel Tripel next, despite the extra work:** the best all-round compromise (National Geographic's world map). It has no closed-form inverse, so `invert()` needs a 2D Newton solve (a good starting guess, plus round-trip tests near the edges and poles), which hit-testing depends on.

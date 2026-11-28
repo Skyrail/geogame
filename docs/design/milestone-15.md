@@ -2,7 +2,7 @@
 
 Build brief for an LLM coding agent. Read `design/first-steps.md` for the overall design, and `design/milestone-14.md` + `design/milestone-14-notes.md` for what existed before (M14 is ✅ Done).
 
-**Status: 🚧 In progress.** Questions settled with Aled (below); one commit per step.
+**Status: ✅ Done** (as-built notes: `design/milestone-15-notes.md`). Questions were settled with Aled (below).
 
 ## Goal
 Make the game playable on a touch screen, phones and tablets, in both orientations: pinch to zoom, one-finger drag to pan, tap to answer, and a layout that works on narrow and short screens. Desktop behaviour at 1280 × 720 does not change.
@@ -50,15 +50,15 @@ README.md
 4. **Docs.** README (Touch), `first-steps.md` (M15 row to Done, M15 changes, file layout, remove touch from "Later"), `design/milestone-15-notes.md` with the manual device checklist.
 
 ## Acceptance checklist
-- [ ] Pinch zooms about the midpoint, one finger pans, a tap answers, a gesture never answers (unit + spec)
-- [ ] No hover colour on touch; mouse behaviour unchanged (spec + existing specs)
-- [ ] Touch buttons are ≥ 44 px and microstates are tappable (spec)
-- [ ] Portrait phone, landscape phone and tablet layouts: panels inside the viewport, usable in all six modes (spec + look)
-- [ ] The camera frames the target in the uncovered map area, beside or above the panel (unit + spec)
-- [ ] Start card, Stats, pause and end screens scroll inside small screens (spec)
-- [ ] Every existing spec passes unchanged on the desktop project; no `waitForTimeout`
-- [ ] `node --test` and `npm run e2e` pass
-- [ ] A manual device checklist is in the notes
+- [x] Pinch zooms about the midpoint, one finger pans, a tap answers, a gesture never answers (unit + spec)
+- [x] No hover colour on touch; mouse behaviour unchanged (spec + existing specs)
+- [x] Touch buttons are ≥ 44 px and microstates are tappable (spec)
+- [x] Portrait phone, landscape phone and tablet layouts: panels inside the viewport, usable in all six modes (spec + look)
+- [x] The camera frames the target in the uncovered map area, beside or above the panel (unit + spec)
+- [x] Start card, Stats, pause and end screens scroll inside small screens (spec)
+- [x] Every existing spec passes unchanged on the desktop project; no `waitForTimeout`
+- [x] `node --test` and `npm run e2e` pass
+- [x] A manual device checklist is in the notes
 
 ## Known quirks (accepted)
 - The on-screen keyboard is the browser's business: it may cover part of the sheet in Hard mode.
