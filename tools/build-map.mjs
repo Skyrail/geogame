@@ -113,13 +113,14 @@ for (const f of geo.features) {
   const target = f.__mergeInto ?? id;
   let c = byId.get(target);
   if (!c) {
-    c = { id: target, iso2: null, name: null, altNames: [], polygons: [] };
+    c = { id: target, iso2: null, name: null, subregion: null, altNames: [], polygons: [] };
     byId.set(target, c);
   }
   c.polygons.push(...toMulti(f.geometry));
   if (!f.__mergeInto) {
     c.iso2 = p.ISO_A2_EH;
     c.name = NAME_OVERRIDES[id] ?? p.NAME;
+    c.subregion = p.SUBREGION; // merged features keep the target's value
   }
 }
 

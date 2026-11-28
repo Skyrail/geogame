@@ -48,3 +48,10 @@ test('territories are decorative: unique, valid, and not countries', () => {
     assert.ok(t.polygons.every((poly) => poly.every((r) => r.length >= 4)), t.id);
   }
 });
+
+test('every country has a subregion, and none are open-ocean', () => {
+  for (const c of countries) {
+    assert.ok(typeof c.subregion === 'string' && c.subregion.length > 0, `${c.id} has no subregion`);
+    assert.ok(!c.subregion.startsWith('Seven seas'), `${c.id}: ${c.subregion}`);
+  }
+});
