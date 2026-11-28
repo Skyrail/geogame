@@ -6,14 +6,17 @@ import { initMouseInput, isTypingTarget } from './map/input-mouse.js';
 import { flyTo } from './map/fly-to.js';
 import { createFindCountry, restoreFindCountry } from './modes/find-country.js';
 import { createNameCountry, restoreNameCountry } from './modes/name-country.js';
+import { createFlagPick, restoreFlagPick } from './modes/flag-pick.js';
+import { flagUrl, similarFlags } from './flags.js';
 import { nearestCountries } from './geo/nearby.js';
 import { mulberry32 } from './rng.js';
 import { createTimer } from './timer.js';
 import { loadGame, saveGame, clearGame, loadPrefs, savePrefs } from './store.js';
-import { normaliseSettings, describeSettings } from './settings.js';
+import { normaliseSettings, describeSettings, FLAG_MODES } from './settings.js';
 import { regionOptions, countriesInRegion, hasMixedSubregions } from './regions.js';
 import { regionFrame } from './map/region-view.js';
-import { initGamePanel, formatKm, formatStats, formatWrongGuess, formatTried, formatReveal, formatAmbiguous, MSG_UNKNOWN } from './ui/game-panel.js';
+import { initGamePanel, formatStats, formatAnswer, formatTried, formatAmbiguous, MSG_UNKNOWN } from './ui/game-panel.js';
+import { preloadFlags } from './ui/flag-img.js';
 import { initEndPanel } from './ui/end-panel.js';
 import { initPauseMenu } from './ui/pause-menu.js';
 
@@ -63,7 +66,7 @@ svg.addEventListener('click', (e) => {
   svg.dispatchEvent(new CustomEvent('countryclick', { detail }));
 });
 
-// --- The game (Find the country, or Name the country) ---
+// --- The game (Find the country, Name the country, Name the flag, or Pick the flag) ---
 const params = new URLSearchParams(location.search);
 if (params.get('theme')) document.documentElement.dataset.theme = params.get('theme'); // see css/theme.css
 const seedParam = params.get('seed');
@@ -72,18 +75,38 @@ const byId = new Map(countries.map((c) => [c.id, c]));
 const panel = initGamePanel();
 const endPanel = initEndPanel();
 
-// How each mode creates and restores a game. `pool` is the region's countries; Name games also match and list all countries.
+// How each mode creates and restores a game. `pool` is the region's countries; the other games also match, list and pick from all countries.
+// Name the flag plays exactly like Name the country: only how the question is shown differs.
+const nameGame = {
+  create: (pool, s, rng) => createNameCountry(pool, { rng, maxTries: s.maxTries, limit: s.count, level: s.level, all: countries, nearestFn: nearestCountries }),
+  restore: (data, s) => restoreNameCountry(countries, data, { maxTries: s.maxTries, level: s.level, all: countries, nearestFn: nearestCountries }),
+};
 const MODES = {
   find: {
     create: (pool, s, rng) => createFindCountry(pool, { rng, maxTries: s.maxTries, limit: s.count, hints: hasMixedSubregions(countries, s.region) }),
     restore: (data, s) => restoreFindCountry(countries, data, { maxTries: s.maxTries, hints: hasMixedSubregions(countries, s.region) }),
   },
-  name: {
-    create: (pool, s, rng) => createNameCountry(pool, { rng, maxTries: s.maxTries, limit: s.count, level: s.level, all: countries, nearestFn: nearestCountries }),
-    restore: (data, s) => restoreNameCountry(countries, data, { maxTries: s.maxTries, level: s.level, all: countries, nearestFn: nearestCountries }),
+  name: nameGame,
+  'flag-name': nameGame,
+  'flag-pick': {
+    create: (pool, s, rng) => createFlagPick(pool, { rng, maxTries: s.maxTries, limit: s.count, level: s.level, all: countries, nearestFn: nearestCountries, similarFn: similarFlags }),
+    restore: (data, s) => restoreFlagPick(countries, data, { maxTries: s.maxTries, level: s.level, all: countries, nearestFn: nearestCountries, similarFn: similarFlags }),
   },
 };
-const isName = () => settings.mode === 'name';
+const isFind = () => settings.mode === 'find';
+// A flag beside the answer: the flag modes always show it; Find and Name follow the game's own setting.
+const showFlagNow = () => settings.showFlags || FLAG_MODES.includes(settings.mode);
+// Shows the message for an answer ('correct' | 'wrong' | 'reveal') about country `id` (null: a Find click that missed every country).
+function say(type, id, km) {
+  const c = id ? byId.get(id) : null;
+  const a = formatAnswer({ type, km }, { name: c?.name ?? null, flagUrl: c ? flagUrl(c) : null, showFlag: showFlagNow(), find: isFind() });
+  panel.setMessage(a.text, a.kind, a.flag);
+}
+// Starts loading the current and next flags, so there is no blank flash between questions.
+function preloadUpcoming() {
+  const { order, index } = game.toJSON();
+  preloadFlags([order[index], order[index + 1]].filter(Boolean).map((id) => flagUrl(byId.get(id))));
+}
 const pauseMenu = initPauseMenu({
   onPause: pause,
   onResume: resume,
@@ -183,15 +206,17 @@ function flash(id) {
 
 // Each time a country comes up (and when a saved game resumes).
 function showPrompt() {
-  if (isName()) presentTarget(game.phase === 'asking');
-  else panel.setPrompt(game.current.name);
+  if (settings.mode === 'flag-name') presentFlag(game.phase === 'asking');
+  else if (isFind()) panel.setPrompt(game.current.name);
+  else presentTarget(game.phase === 'asking');
   panel.setTries(game.triesLeft, game.maxTries);
   panel.setHint(game.hint);
   panel.setStats(game.stats, timer.elapsed());
   debug?.refresh();
 }
 
-// Name games: the camera frames the target with its neighbours, in the part of the map the (right-docked) panel doesn't cover.
+// Games with the side panel: the camera frames the target with its neighbours, in the part of the map the panel doesn't cover.
+// The panel's current width is used (Pick the flag's is wider than the others').
 function nameView(country) {
   const [cw, ch] = size();
   const pw = Math.min(panel.width ? panel.width + 16 : 0, cw - 1);
@@ -199,11 +224,14 @@ function nameView(country) {
   return vp.normalise({ ...st, cx: st.cx + (pw / 2) * vp.unitsPerPx(st, cw, ch) }, cw, ch);
 }
 
-// The current country of a Name game: fill and outline it (only while it is being asked), fly to it, and set up the answer controls.
+// The current country of a Name or Pick the flag game: fill and outline it (only while it is being asked), fly to it, and set up the answer controls.
 function presentTarget(asking) {
   const target = game.current;
   panel.resetAnswer();
-  if (settings.level === 'easy') panel.setChoices(game.choices, onPick);
+  if (settings.mode === 'flag-pick') {
+    panel.setFlagChoices(game.choices.map(({ id }) => ({ id, url: flagUrl(byId.get(id)) })), onPick);
+    preloadUpcoming();
+  } else if (settings.level === 'easy') panel.setChoices(game.choices, onPick);
   for (const id of game.tried) panel.markTried(id);
   setCountryTarget(svg, asking ? target.id : null);
   cancelFly();
@@ -212,10 +240,26 @@ function presentTarget(asking) {
   else panel.lockAnswer(true);
 }
 
-// Builds the answer controls for the game's mode and level (once per game).
+// Name the flag: show the flag as the question. The target is not highlighted and the camera stays at the home view
+// (either would give the answer away); once revealed, the camera goes to the country, as in Find.
+function presentFlag(asking) {
+  const target = game.current;
+  panel.resetAnswer();
+  panel.setFlagQuestion(flagUrl(target));
+  preloadUpcoming();
+  if (settings.level === 'easy') panel.setChoices(game.choices, onPick);
+  for (const id of game.tried) panel.markTried(id);
+  setCountryTarget(svg, null);
+  cancelFly();
+  cancelFly = flyTo(view, asking ? homeView() : nameView(target));
+  if (asking) panel.focusAnswer();
+  else panel.lockAnswer(true);
+}
+
+// Builds the answer controls for the game's mode and level (once per game). Pick the flag builds its grid for each country.
 function setupAnswerUi() {
   panel.setMode(settings.mode, settings.level);
-  if (!isName()) return;
+  if (isFind() || settings.mode === 'flag-pick') return;
   if (settings.level === 'medium') panel.setCountryList(countries, onPick);
   if (settings.level === 'hard') panel.onGuess(onGuessText);
 }
@@ -239,6 +283,7 @@ function showEnd() {
     {
       stats: game.stats, timeMs: timer.elapsed(), endedEarly: game.endedEarly, missed: names('missed'), unreached: names('unreached'),
       settingsLine: describeSettings(settings, pool.length, countries.length), showTime: settings.timer,
+      showFlags: showFlagNow(), flagUrl: (id) => flagUrl(byId.get(id)),
     },
     {
       onSelect(id) {
@@ -256,11 +301,11 @@ function reveal(id) {
   const country = byId.get(id);
   setCountryTarget(svg, null);
   setCountryState(svg, id, 'missed');
-  panel.setMessage(isName() ? formatReveal(country.name) : `Here is ${country.name}`, 'reveal');
+  say('reveal', id);
   panel.setStats(game.stats);
-  if (isName()) panel.lockAnswer(true);
+  if (!isFind()) panel.lockAnswer(true);
   cancelFly();
-  cancelFly = flyTo(view, isName() ? nameView(country) : vp.fitBox(countryBox(country, equalEarth), ...view.size()));
+  cancelFly = flyTo(view, isFind() ? vp.fitBox(countryBox(country, equalEarth), ...view.size()) : nameView(country));
   panel.showNext(onNext);
 }
 
@@ -293,7 +338,7 @@ function onNext() {
   panel.hideNext();
   panel.setMessage('');
   if (game.isComplete()) return showEnd();
-  if (!isName()) flyToDefaultView(); // back out from the revealed country (Name games fly straight to the next target)
+  if (isFind()) flyToDefaultView(); // back out from the revealed country (Name and Pick the flag fly straight to the next target; Name the flag goes home in presentFlag)
   showPrompt();
   persist();
   syncTimer();
@@ -355,7 +400,7 @@ function continueGame(restored, saved) {
   for (const { id, outcome } of game.results) setCountryState(svg, id, outcome === 'found' ? 'correct' : 'missed');
   showPrompt();
   if (game.phase === 'revealed') {
-    panel.setMessage(isName() ? formatReveal(game.current.name) : `Here is ${game.current.name}`, 'reveal'); // Find: no fly, the camera starts at the home view
+    say('reveal', game.current.id); // Find: no fly, the camera starts at the home view
     panel.showNext(onNext);
   }
   syncTimer();
@@ -371,7 +416,7 @@ panel.onSkip(() => {
 });
 
 
-// Name games: what the game said about a pick (Easy, Medium) or a typed guess (Hard).
+// Name, Name the flag and Pick the flag: what the game said about a pick (Easy, Medium, flags) or a typed guess (Hard).
 function onNameResult(r) {
   if (r.type === 'ignored') return;
   if (r.type === 'unknown') return panel.setMessage(MSG_UNKNOWN, 'wrong'); // no try used, the text stays so it can be fixed
@@ -384,9 +429,9 @@ function onNameResult(r) {
   if (r.type === 'correct') {
     setCountryTarget(svg, null);
     setCountryState(svg, r.id, 'correct');
-    panel.setMessage(`✓ ${byId.get(r.id).name}`, 'correct');
+    say('correct', r.id);
     if (game.isComplete()) return showEnd();
-    showPrompt(); // flies straight to the next target
+    showPrompt(); // Name and Pick the flag fly straight to the next target; Name the flag goes to its home view
   } else if (r.type === 'wrong') {
     flash(r.id);
     panel.markTried(r.id);
@@ -396,24 +441,24 @@ function onNameResult(r) {
     panel.clearAnswer();
     if (r.revealed) reveal(r.targetId);
     else {
-      panel.setMessage(formatWrongGuess(byId.get(r.id).name, r.km), 'wrong');
+      say('wrong', r.id, r.km);
       panel.focusAnswer();
     }
   }
   persist(); // only real changes are saved
   syncTimer();
 }
-const onPick = (id) => { if (game && isName()) onNameResult(game.pick(id)); };
-const onGuessText = (text) => { if (game && isName()) onNameResult(game.guessText(text)); };
+const onPick = (id) => { if (game && !isFind()) onNameResult(game.pick(id)); };
+const onGuessText = (text) => { if (game && !isFind()) onNameResult(game.guessText(text)); };
 
 svg.addEventListener('countryclick', (e) => {
-  if (!game || isName()) return; // map clicks do nothing in a Name game
+  if (!game || !isFind()) return; // map clicks do nothing in the other games
   const { id, lonLat } = e.detail;
   if (id && outsideIds && !outsideIds.has(id)) return; // outside the region: no try cost, no message
   const r = game.click(id, lonLat);
   if (r.type === 'correct') {
     setCountryState(svg, id, 'correct');
-    panel.setMessage(`✓ ${byId.get(id).name}`, 'correct');
+    say('correct', id);
     if (game.isComplete()) return showEnd();
     flyToDefaultView();
     showPrompt();
@@ -423,7 +468,7 @@ svg.addEventListener('countryclick', (e) => {
     panel.setHint(r.hint);
     panel.setStats(game.stats);
     if (r.revealed) reveal(r.targetId);
-    else panel.setMessage(formatKm(r.km), 'wrong');
+    else say('wrong', id, r.km);
   } else {
     return; // ignored clicks aren't saved
   }

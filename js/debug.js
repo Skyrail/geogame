@@ -60,9 +60,9 @@ export function initDebug({ svg, countries, view, microstateCount, seed = null, 
     const t = getTarget();
     f('playing').textContent = t ? `${t.name} (${t.id})` : '–';
     f('settings').textContent = getSettings() ?? 'no game';
-    const choices = getChoices(); // Easy only: the four buttons, in order
+    const choices = getChoices(); // Easy Name games and every Pick the flag game: the buttons or flags, in order
     panel.querySelector('[data-row="choices"]').hidden = !choices;
-    if (choices) f('choices').textContent = choices.map((c) => `${c.name} (${c.id})`).join(' · ');
+    if (choices) f('choices').textContent = choices.map((c) => `${c.name ?? byId.get(c.id)?.name} (${c.id})`).join(' · ');
     const timer = getTimer();
     f('timer').textContent = timer ? `${timer.running ? 'running' : 'paused'} · ${Math.round(timer.elapsed())} ms` : '–';
   };
