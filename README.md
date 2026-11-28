@@ -4,13 +4,13 @@ A browser game for learning the countries of the world. Vanilla JS, CSS and HTML
 
 ## Run
 
-ES modules and `fetch` don't work over `file://`, so serve the folder:
+ES modules and `fetch` don't work over `file://`, so serve the folder with the bundled Node server (built-ins only):
 
 ```
-python3 -m http.server
+node tools/serve.mjs        # or: node tools/serve.mjs 3000
 ```
 
-Then open http://localhost:8000/.
+Then open http://localhost:8000/. Any other static server works too.
 
 ## Test
 
