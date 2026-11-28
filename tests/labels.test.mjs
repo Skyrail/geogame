@@ -49,3 +49,31 @@ test('labelAnchors: one anchor per country, at the largest ring, sized by it', (
   assert.equal(two.size, 8);
   assert.ok(two.x > 40 && two.x < 48);
 });
+
+// Rule: a label never sits outside its own country (Vietnam's centroid used to land in Laos).
+test('every country\'s label anchor lies inside its largest ring', async () => {
+  const { readFileSync } = await import('node:fs');
+  const ee = (await import('../js/map/projections/equal-earth.js')).default;
+  const { countries } = JSON.parse(readFileSync(new URL('../data/countries.json', import.meta.url)));
+  const inside = ([x, y], ring) => {
+    let on = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [xi, yi] = ring[i], [xj, yj] = ring[j];
+      if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) on = !on;
+    }
+    return on;
+  };
+  const bad = [];
+  for (const a of labelAnchors(countries, ee)) {
+    const c = countries.find((k) => k.id === a.id);
+    let best = null, bestArea = -1;
+    for (const poly of c.polygons) {
+      const ring = poly[0].map((p) => { const [x, y] = ee.project(p); return [x * 100, -y * 100]; });
+      const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]);
+      const area = (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
+      if (area > bestArea) { best = ring; bestArea = area; }
+    }
+    if (!inside([a.x, a.y], best)) bad.push(a.id);
+  }
+  assert.deepEqual(bad, []);
+});

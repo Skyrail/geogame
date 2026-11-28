@@ -37,6 +37,47 @@ function centroid(pts, b) {
   return [cx / (3 * a), cy / (3 * a)];
 }
 
+function inRing([x, y], pts) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i], [xj, yj] = pts[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+// Signed distance from a point to the ring's edge: positive inside, negative outside.
+function edgeDistance([x, y], pts) {
+  let min = Infinity;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [ax, ay] = pts[j], [bx, by] = pts[i];
+    const dx = bx - ax, dy = by - ay;
+    const t = dx || dy ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy))) : 0;
+    min = Math.min(min, Math.hypot(x - (ax + t * dx), y - (ay + t * dy)));
+  }
+  return inRing([x, y], pts) ? min : -min;
+}
+
+// The "pole of inaccessibility": the point inside the ring farthest from its edge (the polylabel search). A crescent such as
+// Vietnam has its centroid outside it, in Laos; this finds a point that is really inside. precision is in projected units.
+function interiorPoint(pts, b, precision) {
+  const cell = (x, y, h) => { const d = edgeDistance([x, y], pts); return { x, y, h, d, max: d + h * Math.SQRT2 }; };
+  const size = Math.min(b.w, b.h) || Math.max(b.w, b.h);
+  let half = size / 2;
+  let queue = [];
+  for (let x = b.x0; x < b.x1; x += size) for (let y = b.y0; y < b.y1; y += size) queue.push(cell(x + half, y + half, half));
+  let best = queue.reduce((a, c) => (c.d > a.d ? c : a), cell((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, 0));
+  while (queue.length) {
+    queue.sort((p, q) => q.max - p.max);
+    const c = queue.shift();
+    if (c.d > best.d) best = c;
+    if (c.max - best.d <= precision) continue;
+    half = c.h / 2;
+    queue.push(cell(c.x - half, c.y - half, half), cell(c.x + half, c.y - half, half), cell(c.x - half, c.y + half, half), cell(c.x + half, c.y + half, half));
+  }
+  return [best.x, best.y];
+}
+
 // A country's largest outer ring (by bounding-box area), projected: { pts, b }, or null with no polygons.
 // Island groups such as Kiribati use their biggest island, and split countries (Russia, Fiji) don't span the world.
 function largestRing(country, project) {
@@ -56,14 +97,15 @@ export function selectMicrostates(countries, projection, maxSize = MICRO_MAX) {
     .map(({ id, x, y, size }) => ({ id, cx: x, cy: y, size }));
 }
 
-// → [{ id, x, y, size }] in projected (×100, y-down) units, for every country: the centroid of its largest ring (the label
-// anchor) and that ring's size (bounding-box max side), which ranks labels so big countries win a crowded spot.
+// → [{ id, x, y, size }] in projected (×100, y-down) units, for every country: the centroid of its largest ring, or the point
+// farthest inside it when the centroid falls outside (the label anchor) and that ring's size (bounding-box max side), which ranks labels so big countries win a crowded spot.
 export function labelAnchors(countries, projection) {
   const out = [];
   for (const country of countries) {
     const best = largestRing(country, projection.project);
     if (!best) continue;
-    const [x, y] = centroid(best.pts, best.b);
+    let [x, y] = centroid(best.pts, best.b);
+    if (!inRing([x, y], best.pts)) [x, y] = interiorPoint(best.pts, best.b, Math.max(best.b.w, best.b.h) / 200); // the centroid fell outside (Vietnam)
     out.push({ id: country.id, x, y, size: Math.max(best.b.w, best.b.h) });
   }
   return out;
