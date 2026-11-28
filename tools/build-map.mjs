@@ -5,7 +5,11 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ALLOWLIST, MERGES, NAME_OVERRIDES } from './country-list.mjs';
 
-const SOURCE_LABEL = 'Natural Earth 1:50m admin-0 countries (public domain)';
+const SOURCE_LABEL =
+  'Natural Earth 1:50m admin-0 countries, natural-earth-vector VERSION 5.2.0-pre (public domain)';
+const TOLERANCE = 0.02; // Douglas–Peucker tolerance, degrees
+const MIN_RING_AREA = 0.005; // drop island rings smaller than this (deg²), except a country's largest
+const DECIMALS = 3;
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'data', 'countries.json');
 
 const fail = (msg) => {
@@ -20,6 +24,72 @@ const geo = JSON.parse(readFileSync(inPath, 'utf8'));
 
 // Polygon → MultiPolygon coordinates
 const toMulti = (g) => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates);
+
+// Douglas–Peucker on an open polyline (keeps endpoints)
+function dp(pts, tol) {
+  const keep = new Uint8Array(pts.length);
+  keep[0] = keep[pts.length - 1] = 1;
+  const stack = [[0, pts.length - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop();
+    let maxD = 0, idx = -1;
+    const [ax, ay] = pts[a], [bx, by] = pts[b];
+    const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
+    for (let i = a + 1; i < b; i++) {
+      const [px, py] = pts[i];
+      let t = len2 ? ((px - ax) * dx + (py - ay) * dy) / len2 : 0;
+      t = Math.max(0, Math.min(1, t));
+      const d = Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+      if (d > maxD) { maxD = d; idx = i; }
+    }
+    if (maxD > tol) { keep[idx] = 1; stack.push([a, idx], [idx, b]); }
+  }
+  return pts.filter((_, i) => keep[i]);
+}
+
+// Simplify a closed ring (first point == last); never fewer than 4 points.
+function simplifyRing(ring, tol) {
+  const open = ring.slice(0, -1);
+  // split at the farthest point from the start so closed rings simplify sensibly
+  let far = 0, fd = -1;
+  for (let i = 1; i < open.length; i++) {
+    const d = Math.hypot(open[i][0] - open[0][0], open[i][1] - open[0][1]);
+    if (d > fd) { fd = d; far = i; }
+  }
+  const a = dp(open.slice(0, far + 1), tol);
+  const b = dp([...open.slice(far), open[0]], tol);
+  const out = [...a, ...b.slice(1, -1)];
+  if (out.length < 3) return ring; // would collapse; keep original
+  out.push(out[0]);
+  return out;
+}
+
+const ringArea = (r) => {
+  let s = 0;
+  for (let i = 0; i < r.length - 1; i++) s += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1];
+  return Math.abs(s) / 2;
+};
+
+const round = (n) => Number(n.toFixed(DECIMALS));
+
+function processPolygons(polys) {
+  const areas = polys.map((poly) => ringArea(poly[0]));
+  const largest = areas.indexOf(Math.max(...areas));
+  const out = [];
+  polys.forEach((poly, i) => {
+    if (i !== largest && areas[i] < MIN_RING_AREA) return;
+    const rings = poly
+      .map((ring, ri) => {
+        if (ri > 0 && ringArea(ring) < MIN_RING_AREA / 10) return null; // tiny hole
+        const simple = simplifyRing(ring, TOLERANCE).map(([x, y]) => [round(x), round(y)]);
+        if (simple.length >= 4) return simple;
+        return ri === 0 ? ring.map(([x, y]) => [round(x), round(y)]) : null; // outer ring is never dropped
+      })
+      .filter(Boolean);
+    out.push(rings);
+  });
+  return out;
+}
 
 // 1-2. Filter, merge, validate
 const allow = new Set(ALLOWLIST);
@@ -53,6 +123,8 @@ for (const f of geo.features) {
 const missing = ALLOWLIST.filter((id) => !byId.has(id));
 if (missing.length) fail(`missing from source: ${missing.join(', ')}`);
 if (byId.size !== 198) fail(`expected 198 countries, got ${byId.size}`);
+
+for (const c of byId.values()) c.polygons = processPolygons(c.polygons);
 
 const countries = ALLOWLIST.map((id) => byId.get(id)).sort((a, b) => a.name.localeCompare(b.name));
 
