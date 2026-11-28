@@ -68,3 +68,31 @@ test('panByPx moves the map with the pointer', () => {
   near(after[0], before[0], 1e-9);
   near(after[1], before[1], 1e-9);
 });
+
+test('fitBox: tiny box gives maxZoom, whole world gives 1, box centre becomes view centre', () => {
+  assert.equal(vp.fitBox([10, 5, 10.1, 5.1], CW, CH).zoom, 10);
+  assert.equal(vp.fitBox([10, 5, 10.1, 5.1], CW, CH, { maxZoom: 6 }).zoom, 6);
+  assert.equal(vp.fitBox([-vp.W / 2, -vp.H / 2, vp.W / 2, vp.H / 2], CW, CH).zoom, 1);
+  const v = vp.fitBox([50, 20, 150, 100], CW, CH);
+  near(v.cx, 100, 1e-9);
+  near(v.cy, 60, 1e-9);
+  assert.ok(v.zoom > 1 && v.zoom < 10);
+});
+
+test('fitBox: the padded box fits inside the view', () => {
+  const box = [50, 20, 90, 40];
+  const v = vp.fitBox(box, CW, CH);
+  const [w, h] = vp.viewSize(v, CW, CH);
+  assert.ok(w >= (box[2] - box[0]) * 1.5 - 1e-9 && h >= (box[3] - box[1]) * 1.5 - 1e-9);
+});
+
+test('lerpView: endpoints, shortest way across the seam, log-space zoom', () => {
+  const a = { cx: 10, cy: 0, zoom: 2 }, b = { cx: -30, cy: 20, zoom: 8 };
+  assert.deepEqual(vp.lerpView(a, b, 0), a);
+  const e = vp.lerpView(a, b, 1);
+  near(e.cx, b.cx); near(e.cy, b.cy); near(e.zoom, b.zoom);
+  const s = { cx: vp.W / 2 - 5, cy: 0, zoom: 1 }, t = { cx: -vp.W / 2 + 5, cy: 0, zoom: 1 };
+  near(Math.abs(vp.wrapX(vp.lerpView(s, t, 1).cx - s.cx)), 10, 1e-9);
+  near(Math.abs(vp.wrapX(vp.lerpView(s, t, 0.5).cx - s.cx)), 5, 1e-9);
+  near(vp.lerpView({ cx: 0, cy: 0, zoom: 1 }, { cx: 0, cy: 0, zoom: 16 }, 0.5).zoom, 4, 1e-9);
+});

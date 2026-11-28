@@ -56,6 +56,17 @@ export function selectMicrostates(countries, projection, maxSize = MICRO_MAX) {
   return out;
 }
 
+// → [x0, y0, x1, y1] in projected (×100, y-down) units: the bounding box of the country's largest ring,
+// the same measure selectMicrostates uses. Stops split countries (Russia, Fiji) giving a world-wide box.
+export function countryBox(country, projection) {
+  let best = null;
+  for (const polygon of country.polygons) {
+    const b = bbox(projectRing(polygon[0], projection.project));
+    if (!best || b.w * b.h > best.w * best.h) best = b;
+  }
+  return best ? [best.x0, best.y0, best.x1, best.y1] : null;
+}
+
 const microCache = new WeakMap(); // svg → [{ el, size }]
 
 function pathData(polygons, project) {

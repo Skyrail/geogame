@@ -84,3 +84,24 @@ export function mapToClient(state, clientW, clientH, mx, my) {
   const [x, y, w, h] = viewBox(state, clientW, clientH);
   return [((mx - x) / w) * clientW, ((my - y) / h) * clientH];
 }
+
+// View that centres on box [x0, y0, x1, y1] (map units) with `pad` (fraction of the box size) on each side.
+// Zoom is clamped to [1, maxZoom], so a tiny box gives maxZoom and the whole world gives 1.
+export function fitBox([x0, y0, x1, y1], clientW, clientH, { pad = 0.25, maxZoom = 10 } = {}) {
+  const f = 1 + 2 * pad;
+  const bw = (x1 - x0) * f, bh = (y1 - y0) * f;
+  const fitH = bh > 0 ? H / bh : Infinity;                                  // box height fits the view height
+  const fitW = bw > 0 ? (H * clientW) / (clientH * bw) : Infinity;          // box width fits the view width
+  const zoom = clamp(Math.min(fitH, fitW), MIN_ZOOM, Math.min(maxZoom, MAX_ZOOM));
+  return normalise({ cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, zoom }, clientW, clientH);
+}
+
+// Interpolate between two views: cx the short way round the world, zoom in log space.
+export function lerpView(a, b, t) {
+  const dx = wrapX(b.cx - a.cx);
+  return {
+    cx: wrapX(a.cx + dx * t),
+    cy: a.cy + (b.cy - a.cy) * t,
+    zoom: a.zoom * Math.pow(b.zoom / a.zoom, t),
+  };
+}

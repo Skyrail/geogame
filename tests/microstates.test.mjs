@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ee from '../js/map/projections/equal-earth.js';
-import { selectMicrostates, MICRO_MAX } from '../js/map/render.js';
+import { selectMicrostates, countryBox, MICRO_MAX } from '../js/map/render.js';
 
 const { countries } = JSON.parse(readFileSync(new URL('../data/countries.json', import.meta.url)));
 const picked = selectMicrostates(countries, ee, MICRO_MAX);
@@ -31,4 +31,14 @@ test('circle centre sits inside the island ring bounding box (Vatican near Rome)
   const vat = picked.find((m) => m.id === 'VAT');
   const [x, y] = ee.project([12.45, 41.9]);
   assert.ok(Math.hypot(vat.cx - x * 100, vat.cy + y * 100) < 0.5);
+});
+
+test('countryBox uses the largest ring: Russia and Fiji are not world-wide', () => {
+  const W = 544.14;
+  for (const id of ['RUS', 'FJI', 'KIR']) {
+    const [x0, , x1] = countryBox(countries.find((c) => c.id === id), ee);
+    assert.ok(x1 - x0 < W / 2, `${id} box is ${(x1 - x0).toFixed(0)} wide`);
+  }
+  const [x0, y0, x1, y1] = countryBox(countries.find((c) => c.id === 'TUV'), ee);
+  assert.ok(x1 - x0 < 2 && y1 - y0 < 2);
 });
