@@ -70,5 +70,13 @@ export function initDebug({ svg, countries, view, microstateCount, seed = null, 
 
   view.onChange((state) => { f('zoom').textContent = `${state.zoom.toFixed(1)}×`; });
   select.value = 'FRA';
+
+  // Read-only hook for the Playwright specs (e2e/): plain ids and data, never DOM nodes or live game objects. Exists only under ?debug.
+  const plainId = (c) => ({ id: c.id, name: c.name ?? byId.get(c.id)?.name ?? null });
+  window.__geogame = Object.freeze({
+    target: () => { const t = getTarget(); return t ? plainId(t) : null; },
+    choices: () => getChoices()?.map(plainId) ?? null,
+    settings: () => getSettings(),
+  });
   return { refresh };
 }

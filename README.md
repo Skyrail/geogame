@@ -80,7 +80,7 @@ closed, and every 10 s while the timer runs. After a reload the start card offer
 country, tries, hint, time and the game's region come back; the camera starts at the region's frame) or **New game**. A save that no
 longer fits the country data is dropped quietly. Finishing or ending a game clears the save.
 
-The save's `settings` holds `{ mode, level, maxTries, timer, count, region, showFlags }` (`mode` is `'find'`, `'name'`, `'flag-name'` or `'flag-pick'`, `level` is `'easy'`, `'medium'` or `'hard'` and only matters in Name games, `count` is `null` for all countries, `region` is `null` for World or a continent/region id). Missing or invalid values fall back to the
+The save's `settings` holds `{ mode, level, maxTries, timer, count, region, showFlags }` (`mode` is `'find'`, `'name'`, `'flag-name'` or `'flag-pick'`, `level` is `'easy'`, `'medium'` or `'hard'` and only matters in Name the country and Pick the flag, `count` is `null` for all countries, `region` is `null` for World or a continent/region id). Missing or invalid values fall back to the
 defaults, so an older save with `settings: {}` continues as a Find game with 3 tries, the timer on and the whole world, and a region id that no longer exists also becomes World. A Name game's save also holds the countries guessed wrongly so far (`tried`) and, on Easy, its four `choices`. The `order` may be trimmed to a subset of
 countries (with a matching `log`) for a shorter game; the saved `order` wins over `count`.
 
@@ -97,6 +97,8 @@ Open `/?debug` for a small panel showing the hovered country, the last click (co
 the microstate count, the country currently being asked, the seed, the current game's settings (mode and level; on Easy also the four current choices) and the timer (running / paused, elapsed ms), with a
 **Clear save** button. Pick a target country to see the distance from each click to its border (km, or `inside`).
 
+With `?debug` the page also sets a read-only `window.__geogame` with `target()` (`{ id, name }` or `null`), `choices()` (`[{ id, name }]` or `null`) and `settings()` (the settings line, or `null`). The browser tests use it to know the right answer; normal play never loads it.
+
 ### Controls
 
 Mouse wheel / trackpad pinch or the `+` / `−` buttons to zoom (1×–40×), drag to pan, `⟲` or `0` to reset.
@@ -110,11 +112,24 @@ The 198 flags are SVGs in `flags/<iso2>.svg`, vendored from [hjnilsson/country-f
 - **Lookalike flags:** `SIMILAR_GROUPS` in `js/flags.js` lists sets of confusable flags (country ids). Pick the flag mixes them into its choices; edit the groups to tune the difficulty.
 - Wikimedia Commons wasn't reachable when the flags were vendored, so a few licence spot-checks (notably Kosovo) are noted in `CREDITS.md`.
 
-## Test
+## Testing
+
+**Unit tests** need no install (Node built-ins only):
 
 ```
 node --test
 ```
+
+**Browser tests** drive real Chromium with [Playwright](https://playwright.dev) (`@playwright/test`, pinned, the project's one dev-only npm dependency; the site itself has no runtime dependencies, and a unit test checks that):
+
+```
+npm install
+npx playwright install chromium     # once; downloads Chromium into Playwright's own cache
+npm run e2e                         # headless, about a minute
+npm run e2e:ui                      # Playwright's UI mode
+```
+
+Specs live in `e2e/*.spec.mjs` (helpers in `e2e/helpers.mjs`) and cover the start card, all four modes, save/Continue and the end screen. They load `/?seed=42&debug`, so every run plays the same game, and read the right answer from `window.__geogame` (see Debug mode). `npm run e2e` starts `node tools/serve.mjs 8080` itself, or reuses a server already running there. Reduced motion is on, so the camera jumps instead of flying. Any console error fails a test. After a failure, `npx playwright show-report` opens the report; traces and screenshots are in `test-results/`.
 
 ## Rebuild the map data
 
