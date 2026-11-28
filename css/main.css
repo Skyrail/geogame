@@ -20,7 +20,12 @@ html, body {
   display: block;
   width: 100vw;
   height: 100vh;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
 }
+
+#map.dragging { cursor: grabbing; }
 
 #map path {
   fill: var(--land);
