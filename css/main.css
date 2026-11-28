@@ -79,6 +79,28 @@ html, body {
 .microstates circle[data-state="missed"] { stroke: var(--missed); }
 .microstates circle[data-state="wrong"] { stroke: var(--wrong); }
 
+/* End-screen pick: thick outline (above neighbours: render.js moves it to the end of its group) with a gentle pulse. */
+#map .countries path[data-highlight] {
+  stroke: var(--highlight);
+  stroke-width: 3;
+  animation: highlight-pulse 1.4s ease-in-out infinite;
+}
+.microstates circle[data-highlight] {
+  stroke: var(--highlight);
+  stroke-width: 3;
+  animation: highlight-pulse 1.4s ease-in-out infinite;
+}
+.microstates circle[data-highlight]:not(.off) { opacity: 1; } /* ring stays visible at low zoom */
+
+@keyframes highlight-pulse {
+  50% { stroke-opacity: 0.45; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #map .countries path[data-highlight],
+  .microstates circle[data-highlight] { animation: none; }
+}
+
 /* ?debug panel */
 .debug-panel {
   position: fixed;

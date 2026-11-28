@@ -166,3 +166,16 @@ export function setCountryState(svg, id, state) {
     else el.removeAttribute('data-state');
   }
 }
+
+// Outlines one country (paths and microstate rings, in every world copy) with data-highlight, or none with null.
+// A separate attribute from data-state, so it never clobbers green/red and also works on uncoloured countries.
+// Highlighted elements move to the end of their group so the thick outline draws above the neighbours.
+export function setCountryHighlight(svg, id) {
+  for (const el of svg.querySelectorAll('[data-highlight]')) el.removeAttribute('data-highlight');
+  if (!id) return;
+  for (const el of svg.querySelectorAll('.countries [data-id], .microstates [data-id]')) {
+    if (el.dataset.id !== id) continue;
+    el.setAttribute('data-highlight', '');
+    el.parentNode.append(el);
+  }
+}
