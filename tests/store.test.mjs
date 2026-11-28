@@ -73,7 +73,7 @@ test('throwing storage never throws', () => {
 // --- prefs ---
 test('prefs: round-trip', () => {
   const s = fakeStorage();
-  const prefs = { maxTries: 5, timer: false, count: 20, region: 'western-africa' };
+  const prefs = { mode: 'name', level: 'hard', maxTries: 5, timer: false, count: 20, region: 'western-africa' };
   assert.equal(savePrefs(prefs, s), true);
   assert.deepEqual(loadPrefs(s), prefs);
   assert.deepEqual(JSON.parse(s.map.get(PREFS_KEY)), { v: 1, settings: prefs });
@@ -102,13 +102,13 @@ test('prefs: wrong version or shape → defaults and the key is removed', () => 
 test('prefs: a partly bad stored object defaults only the bad key', () => {
   const s = fakeStorage();
   s.setItem(PREFS_KEY, JSON.stringify({ v: 1, settings: { maxTries: 9, timer: false, count: 10, extra: 1 } }));
-  assert.deepEqual(loadPrefs(s), { maxTries: 3, timer: false, count: 10, region: null });
+  assert.deepEqual(loadPrefs(s), { mode: 'find', level: 'medium', maxTries: 3, timer: false, count: 10, region: null });
 });
 
 test('prefs: an M5 object (no region) loads as World; a bad region falls back to World', () => {
   const s = fakeStorage();
   s.setItem(PREFS_KEY, JSON.stringify({ v: 1, settings: { maxTries: 4, timer: true, count: 50 } }));
-  assert.deepEqual(loadPrefs(s), { maxTries: 4, timer: true, count: 50, region: null });
+  assert.deepEqual(loadPrefs(s), { mode: 'find', level: 'medium', maxTries: 4, timer: true, count: 50, region: null });
   s.setItem(PREFS_KEY, JSON.stringify({ v: 1, settings: { region: 'atlantis' } }));
   assert.equal(loadPrefs(s).region, null);
 });
@@ -118,6 +118,14 @@ test('prefs: a throwing storage never throws', () => {
   assert.equal(savePrefs({ maxTries: 2 }, boom), false);
   assert.deepEqual(loadPrefs(boom), DEFAULT_SETTINGS);
   assert.deepEqual(loadPrefs(null), DEFAULT_SETTINGS);
+});
+
+test('prefs: an M6 object (no mode) loads as Find; a bad mode or level falls back to the defaults', () => {
+  const s = fakeStorage();
+  s.setItem(PREFS_KEY, JSON.stringify({ v: 1, settings: { maxTries: 2, timer: false, count: 10, region: 'europe' } }));
+  assert.deepEqual(loadPrefs(s), { mode: 'find', level: 'medium', maxTries: 2, timer: false, count: 10, region: 'europe' });
+  s.setItem(PREFS_KEY, JSON.stringify({ v: 1, settings: { mode: 'flags', level: 'expert' } }));
+  assert.deepEqual(loadPrefs(s), DEFAULT_SETTINGS);
 });
 
 test('prefs and the game save do not overwrite each other', () => {
