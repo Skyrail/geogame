@@ -684,5 +684,5 @@ showStartCard();
 // ?debug: readout panel with a target-distance picker. Loaded lazily; normal play never fetches it.
 if (params.has('debug')) {
   const { initDebug } = await import('./debug.js');
-  debug = initDebug({ svg, countries, view, microstateCount: microstates.length, seed, getTarget: () => game?.current ?? null, getTimer: () => timer, getSettings: () => (game ? settingsLine() : null), getChoices: () => game?.choices ?? null, getCountdown: () => (timedAsking() ? countdown.remaining() : null), getCapital: () => (game && isCapitalMode() ? capitalName(capitals, game.current.id) : null), onClearSave: clearGame, onClearStats: resetStats });
+  debug = initDebug({ svg, countries, view, microstateCount: microstates.length, seed, getTarget: () => game?.current ?? null, getTimer: () => timer, getSettings: () => (game ? settingsLine() : null), getChoices: () => game?.choices ?? null, getCountdown: () => (timedAsking() ? countdown.remaining() : null), getCapital: () => (game?.current && isCapitalMode() ? capitalName(capitals, game.current.id) : null), onClearSave: clearGame, onClearStats: resetStats });
 }
