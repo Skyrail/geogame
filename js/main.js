@@ -627,7 +627,7 @@ function showStartCard() {
   if (restored) {
     panel.showStart({
       ...common,
-      saved: { ...restored.stats, mode: savedSettings.mode, kind: saved.kind, elapsedMs: saved.elapsedMs, timer: savedSettings.timer },
+      saved: { ...restored.stats, mode: savedSettings.mode, kind: saved.kind, elapsedMs: saved.elapsedMs, timer: savedSettings.timer, countdown: savedSettings.countdown },
       onContinue: () => continueGame(restored, saved),
       onNewGame: newGame,
     });

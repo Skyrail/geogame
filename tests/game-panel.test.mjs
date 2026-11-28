@@ -188,3 +188,10 @@ test('formatAnswer: Find the capital reveals with "It\'s …" and says ✓ for a
   assert.equal(formatAnswer({ type: 'wrong', km: 120.2 }, { ...o, name: 'Chad' }).text, '120 km out');
   assert.equal(formatAnswer({ type: 'reveal' }, { name: 'Kenya', find: true }).text, 'Here is Kenya'); // Find unchanged
 });
+
+test('formatSavedLine: a saved timed game names its countdown, after the kind', () => {
+  const s = { found: 2, missed: 1, total: 7, elapsedMs: 41000 };
+  assert.equal(formatSavedLine({ ...s, mode: 'find', countdown: 20 }), 'Game in progress (Find the country, 20 s per country): 2 / 7 found · 1 missed · 0:41');
+  assert.equal(formatSavedLine({ ...s, mode: 'name', kind: 'review', countdown: 10, timer: false }), 'Game in progress (Name the country, review, 10 s per country): 2 / 7 found · 1 missed');
+  assert.equal(formatSavedLine({ ...s, mode: 'find', countdown: 0 }), 'Game in progress (Find the country): 2 / 7 found · 1 missed · 0:41'); // unchanged when Off
+});

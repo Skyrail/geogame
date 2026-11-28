@@ -3,7 +3,7 @@
 import { formatTime } from '../timer.js';
 import { bestKey, formatBest } from '../stats.js';
 import {
-  DEFAULT_SETTINGS, TRIES_OPTIONS, COUNT_OPTIONS, MODE_OPTIONS, LEVEL_MODES, LEVEL_OPTIONS, MODE_LABELS, LEVEL_LABELS, LEVEL_DESCRIPTIONS,
+  DEFAULT_SETTINGS, TRIES_OPTIONS, COUNT_OPTIONS, COUNTDOWN_OPTIONS, MODE_OPTIONS, LEVEL_MODES, LEVEL_OPTIONS, MODE_LABELS, LEVEL_LABELS, LEVEL_DESCRIPTIONS,
   normaliseSettings, describeSettings, LABEL_MODES,
 } from '../settings.js';
 import { buildFlagImg, questionFlagProps, answerFlagProps } from './flag-img.js';
@@ -93,9 +93,10 @@ export function formatAnswer(result, { name = null, flagUrl = null, showFlag = f
 }
 
 // 'Game in progress (Name the country): 12 / 49 found · 1 missed · 3:10' (no time when the saved game had its timer off).
-// A saved review or practice game says so: 'Game in progress (Find the country, review): 2 / 7 found · 1 missed · 0:41'.
-export function formatSavedLine({ mode = 'find', kind = 'game', found, missed, total, elapsedMs, timer }) {
-  return `Game in progress (${MODE_LABELS[mode] ?? MODE_LABELS.find}${kind === 'review' ? ', review' : kind === 'practice' ? ', practice' : ''}): ${formatStats({ found, missed, total }, timer === false ? undefined : elapsedMs)}`;
+// A saved review or practice game says so, and a timed one names its countdown ('…, 20 s per country'): 'Game in progress (Find the country, review): 2 / 7 found · 1 missed · 0:41'.
+export function formatSavedLine({ mode = 'find', kind = 'game', found, missed, total, elapsedMs, timer, countdown = 0 }) {
+  const tags = `${kind === 'review' ? ', review' : kind === 'practice' ? ', practice' : ''}${countdown > 0 ? `, ${countdown} s per country` : ''}`;
+  return `Game in progress (${MODE_LABELS[mode] ?? MODE_LABELS.find}${tags}): ${formatStats({ found, missed, total }, timer === false ? undefined : elapsedMs)}`;
 }
 
 // Messages for Name the country.
@@ -141,6 +142,7 @@ const OPTION_GROUPS = [
   { key: 'count', legend: 'Countries', choices: COUNT_OPTIONS.map((v) => [v === null ? 'all' : String(v), v === null ? 'All' : String(v)]), parse: (v) => (v === 'all' ? null : Number(v)), value: (v) => (v === null ? 'all' : String(v)) },
   { key: 'maxTries', legend: 'Tries', choices: TRIES_OPTIONS.map((v) => [String(v), String(v)]), parse: Number, value: String },
   { key: 'timer', legend: 'Timer', choices: [['on', 'On'], ['off', 'Off']], parse: (v) => v === 'on', value: (v) => (v ? 'on' : 'off') },
+  { key: 'countdown', legend: 'Time per country', choices: COUNTDOWN_OPTIONS.map((v) => [String(v), v === 0 ? 'Off' : `${v} s`]), parse: Number, value: String },
   { key: 'showFlags', legend: 'Flags beside answers', choices: [['on', 'On'], ['off', 'Off']], parse: (v) => v === 'on', value: (v) => (v ? 'on' : 'off') },
   { key: 'showNames', legend: 'Country names on map', choices: [['on', 'On'], ['off', 'Off']], parse: (v) => v === 'on', value: (v) => (v ? 'on' : 'off') },
 ];
