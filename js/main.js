@@ -1,4 +1,4 @@
-import { buildProjection, normaliseProjection } from './map/projections/index.js';
+import { buildProjection } from './map/projections/index.js';
 import { renderMap, updateMicrostates, updateCapitalMarkers, setCapitalMarker, setCountryState, countryState, setCountryHighlight, setCountryTarget, setOutsideRegion, countryBox, snapshotBoard, restoreBoard } from './map/render.js';
 import { renderLabels, updateLabels, setLabelsActive, setLabelsOutside } from './map/labels.js';
 import * as vp from './map/viewport.js';
@@ -14,7 +14,7 @@ import { mulberry32 } from './rng.js';
 import { createTimer } from './timer.js';
 import { createCountdown } from './countdown.js';
 import { isNarrow, coverInset, watchSheet } from './layout.js';
-import { loadGame, saveGame, clearGame, loadPrefs, savePrefs, loadStats, saveStats, clearStats, readExportParts, applyImport } from './store.js';
+import { loadGame, saveGame, clearGame, loadPrefs, savePrefs, loadMapPrefs, saveMapPrefs, loadStats, saveStats, clearStats, readExportParts, applyImport } from './store.js';
 import { buildExport, exportFileName, parseImport, mergeStats, describeImport, describeGame } from './transfer.js';
 import { downloadText } from './ui/download.js';
 import { bestKey, recordGame, formatBest, weakest, hasAnyStats } from './stats.js';
@@ -22,6 +22,8 @@ import { normaliseSettings, describeSettings, FLAG_MODES, LABEL_MODES, CAPITAL_M
 import { capitalName, capitalLonLat, capitalEntries, CAPITAL_ALT_NAMES } from './capitals.js';
 import { regionOptions, countriesInRegion, restorePool, hasMixedSubregions } from './regions.js';
 import { regionFrame } from './map/region-view.js';
+import { normaliseMapPrefs } from './map-prefs.js';
+import { initMapMenu, createMapControls } from './ui/map-menu.js';
 import { initGamePanel, formatStats, formatAnswer, formatTried, formatAmbiguous, MSG_UNKNOWN, MSG_UNKNOWN_CAPITAL } from './ui/game-panel.js';
 import { preloadFlags } from './ui/flag-img.js';
 import { initEndPanel } from './ui/end-panel.js';
@@ -38,10 +40,18 @@ async function loadJson(path) {
 const svg = document.getElementById('map');
 // Data URLs resolve against this module, not the page, so they follow the code into a build's versioned folder (M16).
 const [{ countries, territories }, { capitals }] = await Promise.all([loadJson(new URL('../data/countries.json', import.meta.url)), loadJson(new URL('../data/capitals.json', import.meta.url))]); // capitals: { [countryId]: { name, lonLat, also } }
-// The active projection: the player's choice (Equal Earth unless M17's prefs or the URL say otherwise), turned to a centre country.
-// ?projection=mercator&centre=JPN override the choice for this page load only. Everything below reads `projection`.
+// The active projection: the player's choice from the prefs (Equal Earth, centred on Greenwich, unless chosen otherwise), turned to a
+// centre country. ?projection=mercator&centre=JPN override the choice for this page load only (they are not saved).
+// Everything below reads `projection`; changing the choice calls rebuildMap().
 const startParams = new URLSearchParams(location.search);
-let projection = buildProjection(normaliseProjection(startParams.get('projection')), countries.find((c) => c.id === startParams.get('centre')) ?? null);
+const isCountryId = (id) => countries.some((c) => c.id === id);
+let mapChoice = normaliseMapPrefs({
+  ...loadMapPrefs(),
+  ...(startParams.has('projection') ? { projection: startParams.get('projection') } : {}),
+  ...(startParams.has('centre') ? { centre: startParams.get('centre') } : {}),
+}, isCountryId);
+const projectionFor = (choice) => buildProjection(choice.projection, countries.find((c) => c.id === choice.centre) ?? null);
+let projection = projectionFor(mapChoice);
 vp.setWorld(projection);
 let { microstates } = renderMap(svg, countries, projection, territories);
 renderLabels(svg, countries, projection);
@@ -188,11 +198,12 @@ function applyImportChoices({ stats: statsChoice, game: gameChoice }) {
   const { parts } = r;
   const newStats = parts.stats ? (statsChoice === 'merge' ? mergeStats(stats, parts.stats) : parts.stats) : null;
   const newGame = parts.game && gameChoice !== 'keep' ? parts.game : null;
-  if (!applyImport({ game: newGame, settings: parts.prefs?.settings ?? null, stats: newStats })) {
+  if (!applyImport({ game: newGame, settings: parts.prefs?.settings ?? null, map: parts.prefs?.map ?? null, stats: newStats })) {
     return { ok: false, error: "Couldn't save that: the browser refused to store it" };
   }
   stats = loadStats();
   prefs = loadPrefs();
+  if (parts.prefs?.map) applyMapChoice(parts.prefs.map);
   importedSomething = true;
   const did = [newStats && (statsChoice === 'merge' ? 'stats (merged)' : 'stats'), parts.prefs && 'settings', newGame && 'saved game'].filter(Boolean);
   return { ok: true, message: did.length ? `Imported: ${did.join(', ')}` : 'Nothing imported: your saved game was kept', stats, hasSavedGame: loadGame() !== null };
@@ -212,6 +223,21 @@ const pauseMenu = initPauseMenu({
   onExit() { clearGame(); pauseMenu.close(); exitToStart(); },
   onEnd() { pauseMenu.close(); if (game?.endEarly().type === 'ended') showEnd(); },
 });
+// The start card's Map row and the in-game globe button choose the same thing. Opening the popover pauses the timer, like the pause menu.
+function applyMapChoice(next) {
+  const choice = normaliseMapPrefs(next, isCountryId);
+  startMap.set(choice);
+  mapMenu.set(choice);
+  if (choice.projection === mapChoice.projection && choice.centre === mapChoice.centre) return;
+  mapChoice = choice;
+  saveMapPrefs(choice);
+  rebuildMap(projectionFor(choice));
+}
+const startMap = createMapControls(document, { countries, onChange: applyMapChoice });
+document.getElementById('opt-groups').append(startMap.el);
+const mapMenu = initMapMenu({ countries, onChange: applyMapChoice, onOpen: () => { cancelFly(); syncTimer(); }, onClose: () => syncTimer() });
+startMap.set(mapChoice);
+mapMenu.set(mapChoice);
 const FLASH_MS = 1000;
 const SAVE_EVERY_MS = 10000; // of running time
 let game = null;
@@ -252,7 +278,7 @@ const gameLive = () => !!game && (game.phase === 'asking' || game.phase === 'rev
 function syncTimer() {
   pauseMenu.setAvailable(gameLive() && !panel.overlayOpen);
   const run = !!game && game.phase === 'asking' && document.visibilityState === 'visible'
-    && document.hasFocus() && !panel.overlayOpen && !pauseMenu.isOpen;
+    && document.hasFocus() && !panel.overlayOpen && !pauseMenu.isOpen && !mapMenu.isOpen;
   // The countdown follows the same rule, one country at a time: a new question gets a full one.
   if (game?.phase === 'asking' && game.current.id !== countdownId) {
     countdownId = game.current.id;
@@ -282,6 +308,7 @@ function onCountdownExpired() {
 
 function pause() {
   if (!gameLive() || pauseMenu.isOpen || panel.overlayOpen) return;
+  mapMenu.close({ focus: false });
   cancelFly();
   pauseMenu.open(formatStats(game.stats, settings.timer ? timer.elapsed() : undefined));
   syncTimer();
@@ -515,7 +542,10 @@ function rebuildMap(next) {
   restoreBoard(svg, board);
   if (pool !== countries) homeBox = regionFrame(pool, settings.region, projection);
   const xy = at && Number.isFinite(at[0]) && Number.isFinite(at[1]) ? projection.project(at) : null;
-  view.set(xy ? vp.normalise({ cx: xy[0] * 100, cy: -xy[1] * 100, zoom }, cw, ch) : vp.reset(cw, ch));
+  // The whole-world view goes to the new home (a new centre country is then in the middle); a zoomed view stays on the same place.
+  if (!xy) view.set(vp.reset(cw, ch));
+  else if (zoom <= 1.01) view.set(homeView());
+  else view.set(vp.normalise({ cx: xy[0] * 100, cy: -xy[1] * 100, zoom }, cw, ch));
 }
 
 
@@ -691,6 +721,7 @@ svg.addEventListener('countryclick', (e) => {
 
 // Start card: Continue / New game when there's a save that still fits the country data, else Play.
 function showStartCard() {
+  mapMenu.close({ focus: false });
   const saved = loadGame();
   const savedSettings = normaliseSettings(saved?.settings);
   const restored = saved && MODES[savedSettings.mode].restore(saved.game, savedSettings);
@@ -722,5 +753,5 @@ showStartCard();
 // ?debug: readout panel with a target-distance picker. Loaded lazily; normal play never fetches it.
 if (params.has('debug')) {
   const { initDebug } = await import('./debug.js');
-  debug = initDebug({ svg, countries, view, microstateCount: microstates.length, seed, getTarget: () => game?.current ?? null, getTimer: () => timer, getSettings: () => (game ? settingsLine() : null), getChoices: () => game?.choices ?? null, getCountdown: () => (timedAsking() ? countdown.remaining() : null), getCapital: () => (game?.current && isCapitalMode() ? capitalName(capitals, game.current.id) : null), onClearSave: clearGame, onClearStats: resetStats });
+  debug = initDebug({ svg, countries, view, getMicrostateCount: () => microstates.length, getView: () => ({ ...mapChoice }), seed, getTarget: () => game?.current ?? null, getTimer: () => timer, getSettings: () => (game ? settingsLine() : null), getChoices: () => game?.choices ?? null, getCountdown: () => (timedAsking() ? countdown.remaining() : null), getCapital: () => (game?.current && isCapitalMode() ? capitalName(capitals, game.current.id) : null), onClearSave: clearGame, onClearStats: resetStats });
 }

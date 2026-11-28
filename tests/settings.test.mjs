@@ -181,3 +181,32 @@ test('a countdown survives a prefs round trip through JSON', () => {
   const s = { ...DEFAULT_SETTINGS, mode: 'capital-find', countdown: 30 };
   assert.deepEqual(normaliseSettings(roundTrip(s)), s);
 });
+
+// --- M17: map prefs ---
+import { DEFAULT_MAP, normaliseMapPrefs, centreLabel, PROJECTION_LABELS, PROJECTION_IDS } from '../js/map-prefs.js';
+import { bestKey } from '../js/stats.js';
+
+test('map prefs: defaults, and bad values fall back', () => {
+  assert.deepEqual(normaliseMapPrefs(null), DEFAULT_MAP);
+  assert.deepEqual(normaliseMapPrefs({ projection: 'mercator', centre: 'JPN' }), { projection: 'mercator', centre: 'JPN' });
+  assert.deepEqual(normaliseMapPrefs({ projection: 'globe', centre: 'japan' }), DEFAULT_MAP);
+  assert.deepEqual(normaliseMapPrefs({ projection: 5, centre: 7 }), DEFAULT_MAP);
+  assert.deepEqual(normaliseMapPrefs([1, 2]), DEFAULT_MAP);
+  assert.equal(normaliseMapPrefs({ centre: 'ZZZ' }, (id) => id === 'JPN').centre, null);
+  assert.equal(normaliseMapPrefs({ centre: 'JPN' }, (id) => id === 'JPN').centre, 'JPN');
+});
+
+test('map prefs: every projection has its label, and the centre label is Greenwich or the name', () => {
+  for (const id of PROJECTION_IDS) assert.ok(PROJECTION_LABELS[id], id);
+  assert.equal(PROJECTION_LABELS['equal-earth'], 'Equal Earth (true sizes)');
+  assert.equal(centreLabel(null, () => 'x'), 'Greenwich');
+  assert.equal(centreLabel('JPN', () => 'Japan'), 'Japan');
+  assert.equal(centreLabel('JPN', () => undefined), 'Greenwich');
+});
+
+test('the projection and centre are not in the settings, the best key or the settings line', () => {
+  const s = normaliseSettings({ projection: 'mercator', centre: 'JPN', mode: 'find' });
+  assert.ok(!('projection' in s) && !('centre' in s));
+  assert.equal(bestKey({ ...s, projection: 'mercator', centre: 'JPN' }, 198), bestKey(s, 198));
+  assert.equal(describeSettings({ ...s, projection: 'mercator', centre: 'JPN' }, 198), describeSettings(s, 198));
+});

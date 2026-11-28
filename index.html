@@ -11,10 +11,12 @@
   <svg id="map" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" role="img" aria-label="World map"></svg>
   <div class="zoom-controls">
     <button type="button" id="pause-btn" class="pause-btn" aria-label="Pause" aria-haspopup="dialog" aria-expanded="false" hidden><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg></button>
+    <button type="button" id="map-btn" class="map-btn" aria-label="Map options" aria-haspopup="dialog" aria-expanded="false" aria-controls="map-popover"><svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.5"/><ellipse cx="8" cy="8" rx="2.7" ry="6.5"/><path d="M1.5 8h13M2.4 4.7h11.2M2.4 11.3h11.2"/></svg></button>
     <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
     <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
     <button type="button" id="zoom-reset" aria-label="Reset view">⟲</button>
   </div>
+  <div id="map-popover" class="map-popover" role="dialog" aria-label="Map options" hidden></div>
   <div id="game-panel" class="game-panel" hidden>
     <div class="gp-row">
       <span id="gp-label" class="gp-label">Find:</span>

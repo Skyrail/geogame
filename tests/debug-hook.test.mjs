@@ -18,7 +18,7 @@ globalThis.setInterval = () => 0; // no 500 ms refresh timer in the test
 
 const { initDebug } = await import('../js/debug.js');
 const countries = [{ id: 'FRA', name: 'France', polygons: [] }, { id: 'MLI', name: 'Mali', polygons: [] }];
-const make = (extra) => initDebug({ svg: stub(), countries, view: { onChange() {} }, microstateCount: 0, ...extra });
+const make = (extra) => initDebug({ svg: stub(), countries, view: { onChange() {} }, getMicrostateCount: () => 0, ...extra });
 
 test('window.__geogame exists after initDebug and returns plain data from the getters', () => {
   delete globalThis.__geogame;

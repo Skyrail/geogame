@@ -70,7 +70,8 @@ html, body {
 }
 
 .zoom-controls button:hover { background: var(--btn-hover); }
-.zoom-controls .pause-btn { display: grid; place-items: center; margin-bottom: 8px; } /* a gap sets it apart from zoom */
+.zoom-controls .pause-btn, .zoom-controls .map-btn { display: grid; place-items: center; }
+.zoom-controls .map-btn { margin-bottom: 8px; } /* a gap sets the pause and map buttons apart from zoom */
 .pause-btn svg { fill: currentColor; }
 .zoom-controls button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
@@ -241,6 +242,40 @@ html, body {
 .seg input:checked + span { background: var(--accent); color: var(--accent-text); }
 .seg input:not(:checked):hover + span { background: var(--btn-hover); }
 .seg input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: -2px; }
+
+/* Map options: the start card's Map row, and the popover opened by the globe button. Both hold the same controls. */
+.map-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; text-align: left; }
+.map-legend { color: var(--text-muted); }
+.map-row { display: flex; align-items: center; gap: 12px; }
+.map-row > .map-legend { width: 156px; flex: none; }
+.map-select { flex: 1; min-width: 0; padding: 4px 8px; font: inherit; border: 1px solid var(--border); border-radius: 8px; background: var(--btn-bg); color: var(--panel-text); cursor: pointer; }
+.map-select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.overlay button.map-centre-btn, .map-popover button.map-centre-btn { font-size: 15px; padding: 4px 12px; background: var(--btn-bg); border: 1px solid var(--border); color: var(--panel-text); border-radius: 8px; cursor: pointer; }
+.map-centre-btn:hover { background: var(--btn-hover); }
+.map-centre-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.map-filter { width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; border: 1px solid var(--border); border-radius: 8px; background: var(--btn-bg); color: var(--panel-text); }
+.map-filter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.map-list { list-style: none; margin: 6px 0 0; padding: 0; max-height: 176px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--btn-bg); }
+.map-list li { padding: 4px 10px; cursor: pointer; color: var(--panel-text); }
+.map-list li:hover { background: var(--btn-hover); }
+.map-list li.active { background: var(--btn-hover); box-shadow: inset 3px 0 0 var(--focus); }
+.map-list li.current { font-weight: 600; }
+.map-empty { margin: 6px 0 0; color: var(--text-muted); }
+.map-popover {
+  position: fixed; right: 68px; bottom: calc(16px + var(--sheet-h, 0px)); z-index: 6;
+  box-sizing: border-box; width: 320px; max-width: calc(100vw - 92px); max-height: calc(100dvh - 24px); overflow-y: auto;
+  padding: 12px 14px; background: var(--card-bg); color: var(--panel-text);
+  border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 4px 18px var(--shadow);
+}
+.map-popover[hidden] { display: none; }
+.map-popover .map-row > .map-legend { width: 76px; }
+.map-popover .map-controls { gap: 8px; }
+@media (pointer: coarse) {
+  .map-popover { right: 76px; }
+  .map-select { padding: 8px 10px; }
+  .map-list li { padding: 10px 12px; }
+  .overlay button.map-centre-btn, .map-popover button.map-centre-btn { padding: 8px 14px; }
+}
 
 /* End screen: docked right, full height, scrolls on its own. The map to its left stays usable. */
 .end-panel {
@@ -439,6 +474,8 @@ body.end-open .zoom-controls { right: calc(320px + 16px); }
 .overlay .stats-choice button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 #data-message[data-kind="error"] { color: var(--msg-wrong); }
 
+#start-overlay .card { max-height: calc(100dvh - 16px); overflow-y: auto; } /* a short window scrolls the card instead of cutting it off */
+@media (max-height: 800px) { #start-overlay .card { padding-top: 16px; padding-bottom: 16px; } #start-overlay h1 { font-size: 24px; } }
 #start-intro { margin-bottom: 8px; } /* a little tighter: six tiles plus eight option rows must fit 720 px */
 
 /* The per-country countdown: a shrinking bar and the seconds left; red for the last 5 s. */
@@ -457,7 +494,7 @@ button, select, summary, label.tile, .gp-list li { touch-action: manipulation; }
 @media (pointer: coarse) {
   .zoom-controls { gap: 8px; }
   .zoom-controls button { width: 44px; height: 44px; }
-  .zoom-controls .pause-btn { margin-bottom: 12px; }
+  .zoom-controls .map-btn { margin-bottom: 12px; }
 }
 
 /* ---------- Narrow screens (a phone in portrait): bottom sheets and full-width cards ---------- */
@@ -498,6 +535,8 @@ button, select, summary, label.tile, .gp-list li { touch-action: manipulation; }
   .opt-groups fieldset > .seg { margin-left: 0; }
   .opt-row { flex-wrap: wrap; gap: 2px 12px; }
   .opt-row label { width: 100%; }
+  .map-row { flex-wrap: wrap; gap: 2px 12px; }
+  .map-row > .map-legend, .map-popover .map-row > .map-legend { width: 100%; }
   .overlay .opt-desc { margin-left: 0; }
   .seg span { min-width: 30px; padding: 6px 10px; } /* finger-sized */
   .overlay .start-actions button { font-size: 16px; }
@@ -518,4 +557,5 @@ button, select, summary, label.tile, .gp-list li { touch-action: manipulation; }
   .debug-panel { display: none; }
   /* The side panel is docked at the right, so the zoom and pause buttons move to the left edge. */
   .zoom-controls, body.end-open .zoom-controls { right: auto; left: 8px; bottom: 8px; }
+  .map-popover { right: auto; left: 60px; bottom: 8px; }
 }

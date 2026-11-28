@@ -295,3 +295,44 @@ test('countdownMs: a bad value, or one outside the game\'s own countdown, loads 
   assert.equal(loadRaw({ v: 1, settings: {}, game, countdownMs: 5000 }).countdownMs, null);
   assert.equal(loadRaw({ v: 1, settings: { countdown: 7 }, game, countdownMs: 5000 }).countdownMs, null);   // 7 is not an option: Off
 });
+
+// --- M17: map prefs ---
+import { loadMapPrefs, saveMapPrefs, readExportParts } from '../js/store.js';
+import { buildExport, parseImport } from '../js/transfer.js';
+test('map prefs round trip in the prefs record, and each save keeps the other half', () => {
+  const st = fakeStorage();
+  assert.deepEqual(loadMapPrefs(st), { projection: 'equal-earth', centre: null });
+  assert.ok(saveMapPrefs({ projection: 'mercator', centre: 'JPN' }, st));
+  assert.deepEqual(loadMapPrefs(st), { projection: 'mercator', centre: 'JPN' });
+  savePrefs({ mode: 'name', maxTries: 2 }, st);
+  assert.deepEqual(loadMapPrefs(st), { projection: 'mercator', centre: 'JPN' });
+  assert.equal(loadPrefs(st).mode, 'name');
+  saveMapPrefs({ projection: 'winkel-tripel', centre: null }, st);
+  assert.equal(loadPrefs(st).mode, 'name');
+  assert.equal(loadPrefs(st).maxTries, 2);
+});
+
+test('bad stored map prefs fall back; a game save never holds them', () => {
+  const st = fakeStorage();
+  st.setItem(PREFS_KEY, JSON.stringify({ v: 1, settings: {}, map: { projection: 'nope', centre: 12 } }));
+  assert.deepEqual(loadMapPrefs(st), { projection: 'equal-earth', centre: null });
+  st.setItem(PREFS_KEY, JSON.stringify({ v: 1, settings: {} })); // a record from before M17
+  assert.deepEqual(loadMapPrefs(st), { projection: 'equal-earth', centre: null });
+});
+
+test('map prefs are exported and imported with the prefs, and a file without them leaves them alone', () => {
+  const st = fakeStorage();
+  saveMapPrefs({ projection: 'mercator', centre: 'JPN' }, st);
+  const parts = readExportParts(st);
+  assert.deepEqual(parts.map, { projection: 'mercator', centre: 'JPN' });
+  const file = buildExport(parts, 'everything', new Date());
+  assert.deepEqual(file.prefs.map, { projection: 'mercator', centre: 'JPN' });
+  const parsed = parseImport(JSON.stringify(file), { canRestore: () => true });
+  assert.deepEqual(parsed.parts.prefs.map, { projection: 'mercator', centre: 'JPN' });
+  const other = fakeStorage();
+  assert.ok(applyImport({ settings: parsed.parts.prefs.settings, map: parsed.parts.prefs.map }, other));
+  assert.deepEqual(loadMapPrefs(other), { projection: 'mercator', centre: 'JPN' });
+  saveMapPrefs({ projection: 'winkel-tripel', centre: 'BRA' }, other);
+  assert.ok(applyImport({ settings: { mode: 'name' } }, other)); // an old file: no map
+  assert.deepEqual(loadMapPrefs(other), { projection: 'winkel-tripel', centre: 'BRA' });
+});

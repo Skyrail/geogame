@@ -22,7 +22,7 @@ export async function loadVersion(fetchFn = globalThis.fetch, inBuild = true) {
   }
 }
 
-export function initDebug({ svg, countries, view, microstateCount, seed = null, getTarget = () => null, getTimer = () => null, getSettings = () => null, getChoices = () => null, getCapital = () => null, getCountdown = () => null, onClearSave = () => {}, onClearStats = () => {} }) {
+export function initDebug({ svg, countries, view, getMicrostateCount = () => 0, getView = () => ({ projection: 'equal-earth', centre: null }), seed = null, getTarget = () => null, getTimer = () => null, getSettings = () => null, getChoices = () => null, getCapital = () => null, getCountdown = () => null, onClearSave = () => {}, onClearStats = () => {} }) {
   const byId = new Map(countries.map((c) => [c.id, c]));
 
   const panel = document.createElement('div');
@@ -30,7 +30,8 @@ export function initDebug({ svg, countries, view, microstateCount, seed = null, 
   panel.innerHTML = `
     <div>Hover: <b data-f="hover">–</b></div>
     <div>Click: <b data-f="click">–</b></div>
-    <div>Zoom: <b data-f="zoom">1.0×</b> · microstates: <b>${microstateCount}</b></div>
+    <div>Zoom: <b data-f="zoom">1.0×</b> · microstates: <b data-f="micro">${getMicrostateCount()}</b></div>
+    <div>Map: <b data-f="map">–</b></div>
     <div>Playing: <b data-f="playing">–</b> · seed: <b>${seed ?? 'random'}</b></div>
     <div>Version: <b data-f="version">…</b></div>
     <label>Target
@@ -86,6 +87,8 @@ export function initDebug({ svg, countries, view, microstateCount, seed = null, 
     const t = getTarget();
     f('playing').textContent = t ? `${t.name} (${t.id})` : '–';
     f('settings').textContent = getSettings() ?? 'no game';
+    f('micro').textContent = getMicrostateCount();
+    f('map').textContent = `${getView().projection} · ${getView().centre ?? 'Greenwich'}`;
     const choices = getChoices(); // Easy Name games and every Pick the flag game: the buttons or flags, in order
     panel.querySelector('[data-row="choices"]').hidden = !choices;
     if (choices) f('choices').textContent = choices.map((c) => `${c.name ?? byId.get(c.id)?.name} (${c.id})`).join(' · ');
@@ -104,6 +107,7 @@ export function initDebug({ svg, countries, view, microstateCount, seed = null, 
     target: () => { const t = getTarget(); const capital = getCapital(); return t ? { ...plainId(t), ...(capital ? { capital } : {}) } : null; }, // capital: the capital modes only
     choices: () => getChoices()?.map(plainId) ?? null,
     settings: () => getSettings(),
+    view: () => ({ ...getView() }), // { projection, centre } (centre: a country id, or null for Greenwich)
     countdown: () => getCountdown(), // ms left for the current country, or null (Off, or not asking)
   });
   return { refresh };

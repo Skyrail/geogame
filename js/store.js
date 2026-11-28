@@ -2,6 +2,7 @@
 // (private mode, quota, bad JSON). Checking the game against the country data is restoreFindCountry's job, not this module's.
 
 import { normaliseSettings } from './settings.js';
+import { DEFAULT_MAP, normaliseMapPrefs } from './map-prefs.js';
 import { emptyStats, parseStats, hasAnyStats } from './stats.js';
 import { isObject } from './util.js';
 
@@ -42,7 +43,13 @@ function writeKey(storage, key, value) {
   }
 }
 
-const prefsValue = (settings) => ({ v: VERSION, settings: normaliseSettings(settings) });
+// The map prefs are written only when they are not the defaults, so a record without them is exactly as it was before M17.
+function prefsValue(settings, map = null) {
+  const m = normaliseMapPrefs(map);
+  const value = { v: VERSION, settings: normaliseSettings(settings) };
+  if (m.projection !== DEFAULT_MAP.projection || m.centre !== DEFAULT_MAP.centre) value.map = m;
+  return value;
+}
 
 // Pure: any parsed value → a checked save { v, savedAt, seed, settings, elapsedMs, game, kind, round }, or null when it isn't one.
 // `kind` is 'game' unless the save says 'review' with a valid `round` (an integer >= 1, the review's number) or 'practice'
@@ -88,8 +95,19 @@ export function loadPrefs(storage = defaultStorage()) {
   return readKey(storage, PREFS_KEY, parse, () => normaliseSettings(null));
 }
 
+// The map prefs (projection and centre country) live in the same record, as `map`. Always a valid { projection, centre }.
+export function loadMapPrefs(storage = defaultStorage()) {
+  const parse = (data) => (isObject(data) && data.v === VERSION ? normaliseMapPrefs(data.map) : null);
+  return readKey(storage, PREFS_KEY, parse, () => normaliseMapPrefs(null));
+}
+
+// Each save keeps the other half of the record as it is.
 export function savePrefs(settings, storage = defaultStorage()) {
-  return writeKey(storage, PREFS_KEY, prefsValue(settings));
+  return writeKey(storage, PREFS_KEY, prefsValue(settings, loadMapPrefs(storage)));
+}
+
+export function saveMapPrefs(map, storage = defaultStorage()) {
+  return writeKey(storage, PREFS_KEY, prefsValue(loadPrefs(storage), map));
 }
 
 // Bests, history and the per-country record (see stats.js), in their own key; written only when a game ends. Always a valid
@@ -106,22 +124,23 @@ export function clearStats(storage = defaultStorage()) {
   removeKey(storage, STATS_KEY);
 }
 
-// What an export holds, read from storage now: { game (the checked save or null), prefs (the settings), stats (or null when none) }.
+// What an export holds, read from storage now: { game (the checked save or null), prefs (the settings), map (the map prefs), stats (or null when none) }.
 export function readExportParts(storage = defaultStorage()) {
   const stats = loadStats(storage);
-  return { game: loadGame(storage), prefs: loadPrefs(storage), stats: hasAnyStats(stats) ? stats : null };
+  return { game: loadGame(storage), prefs: loadPrefs(storage), map: loadMapPrefs(storage), stats: hasAnyStats(stats) ? stats : null };
 }
 
 // Writes imported parts: { game (a checked save), settings (a normalised settings object), stats }, each optional. All or nothing:
 // if any write is refused (storage full or blocked) the three keys are put back as they were and false is returned. Never throws.
-export function applyImport({ game = null, settings = null, stats = null } = {}, storage = defaultStorage()) {
+export function applyImport({ game = null, settings = null, map = null, stats = null } = {}, storage = defaultStorage()) {
   if (!storage) return false;
   const keys = [KEY, PREFS_KEY, STATS_KEY];
   let before;
   try { before = keys.map((k) => storage.getItem(k)); } catch { return false; }
   try {
     if (stats) storage.setItem(STATS_KEY, JSON.stringify(stats));
-    if (settings) storage.setItem(PREFS_KEY, JSON.stringify(prefsValue(settings)));
+    // A file from before the map prefs has none: the ones here stay.
+    if (settings || map) storage.setItem(PREFS_KEY, JSON.stringify(prefsValue(settings ?? loadPrefs(storage), map ?? loadMapPrefs(storage))));
     if (game) storage.setItem(KEY, JSON.stringify(game));
     return true;
   } catch {
