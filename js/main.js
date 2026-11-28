@@ -1,6 +1,7 @@
 import equalEarth from './map/projections/equal-earth.js';
 import { renderMap } from './map/render.js';
 import * as vp from './map/viewport.js';
+import { hitTest } from './map/hit-test.js';
 import { initMouseInput } from './map/input-mouse.js';
 
 const svg = document.getElementById('map');
@@ -38,4 +39,11 @@ initMouseInput(svg, view, {
   zoomIn: document.getElementById('zoom-in'),
   zoomOut: document.getElementById('zoom-out'),
   reset: document.getElementById('zoom-reset'),
+});
+
+// A tap/click (not the end of a drag: input-mouse.js swallows those) becomes a 'countryclick'.
+// An ocean click has id: null; a click outside the Equal Earth outline has lonLat: null.
+svg.addEventListener('click', (e) => {
+  const detail = hitTest(e, svg, view.state, equalEarth);
+  svg.dispatchEvent(new CustomEvent('countryclick', { detail }));
 });
