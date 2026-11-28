@@ -21,11 +21,15 @@ export function inRing([x, y], ring) {
   return inside;
 }
 
-// Even-odd over every ring (holes work automatically).
-export function pointInCountry(p, polygons) {
-  let inside = false;
-  for (const polygon of polygons) for (const ring of polygon) if (inRing(p, ring)) inside = !inside;
-  return inside;
+// Even-odd over every ring (holes work automatically). The data's longitudes run past ±180 (Russia's Chukotka reaches 190°), so the
+// point is tried as lon, lon + 360 and lon − 360: it is inside when any of them is.
+export function pointInCountry([lon, lat], polygons) {
+  for (const shift of [0, 360, -360]) {
+    let inside = false;
+    for (const polygon of polygons) for (const ring of polygon) if (inRing([lon + shift, lat], ring)) inside = !inside;
+    if (inside) return true;
+  }
+  return false;
 }
 
 const toVec = ([lon, lat]) => {

@@ -124,8 +124,8 @@ function boxGapKm(a, b) {
   for (const p of polygonBoxes(a)) {
     for (const q of polygonBoxes(b)) {
       const dLat = Math.max(0, p.y0 - q.y1, q.y0 - p.y1);
-      const dLon = Math.max(0, p.x0 - q.x1, q.x0 - p.x1);
-      const wrapped = Math.min(dLon, 360 - dLon);
+      // The data's longitudes run past ±180, so q is tried a world to the left and right as well.
+      const wrapped = Math.min(...[-360, 0, 360].map((s) => Math.max(0, p.x0 - (q.x1 + s), q.x0 + s - p.x1)));
       const midLat = Math.min(89.9, Math.max(Math.abs(p.y0), Math.abs(p.y1), Math.abs(q.y0), Math.abs(q.y1)));
       const g = Math.hypot(dLat, wrapped * Math.cos(rad(midLat))) * KM_PER_DEG;
       if (g < best) best = g;

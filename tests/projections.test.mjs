@@ -60,3 +60,10 @@ test('buildProjection', () => {
   const sq = [[[10, 0], [20, 0], [20, 10], [10, 10], [10, 0]]];
   near(buildProjection('equal-earth', { polygons: [sq] }).project([15, 0])[0], 0, 1e-9);
 });
+
+test('a centred projection has the world size of the projection it turns', async () => {
+  const vp = await import('../js/map/viewport.js');
+  const c = centred(ee, 138);
+  assert.deepEqual(vp.worldSize(c), vp.worldSize(ee));
+  assert.equal(c.base, ee);
+});

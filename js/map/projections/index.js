@@ -22,6 +22,7 @@ export function centred(projection, lon0 = 0) {
   return {
     ...projection,
     name: projection.name,
+    base: projection, // the uncentred projection, for code that cuts the rings itself (render.js)
     lon0,
     project: ([lon, lat]) => projection.project([wrapLon(lon - lon0), lat]),
     invert(xy) {

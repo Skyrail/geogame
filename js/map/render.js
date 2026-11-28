@@ -2,6 +2,7 @@
 
 import { inRing } from '../geo/distance.js';
 import { worldSize } from './viewport.js';
+import { cutRing } from './seam.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const SCALE = 100;
@@ -18,11 +19,14 @@ export const RING_FADE_START_PX = 8;   // ring fully visible at or below this on
 export const RING_FADE_END_PX = 16;    // ring gone (and no longer clickable) at or above it
 export const CAPITAL_DOT_PX = 5;       // constant on-screen radius of a capital's dot
 
-function projectRing(ring, project) {
-  return ring.map((pt) => {
-    const [x, y] = project(pt);
+// A ring cut at the map's seam (the data's rings are whole, with longitudes past ±180), each piece projected → [[[x, y] …] …] in
+// ×100, y-down units. `projection` is the centred one: its `base` and `lon0` say what to project with and where the seam is.
+function projectRing(ring, projection) {
+  const base = projection.base ?? projection;
+  return cutRing(ring, projection.lon0 ?? 0).map((piece) => piece.map((pt) => {
+    const [x, y] = base.project(pt);
     return [x * SCALE, -y * SCALE];
-  });
+  }));
 }
 
 const bbox = (pts) => {
@@ -77,12 +81,13 @@ function interiorPoint(pts, b, precision) {
 
 // A country's largest outer ring (by bounding-box area), projected: { pts, b }, or null with no polygons.
 // Island groups such as Kiribati use their biggest island, and split countries (Russia, Fiji) don't span the world.
-function largestRing(country, project) {
+function largestRing(country, projection) {
   let best = null;
   for (const polygon of country.polygons) {
-    const pts = projectRing(polygon[0], project);
-    const b = bbox(pts);
-    if (!best || b.w * b.h > best.b.w * best.b.h) best = { pts, b };
+    for (const pts of projectRing(polygon[0], projection)) {
+      const b = bbox(pts);
+      if (!best || b.w * b.h > best.b.w * best.b.h) best = { pts, b };
+    }
   }
   return best;
 }
@@ -99,7 +104,7 @@ export function selectMicrostates(countries, projection, maxSize = MICRO_MAX) {
 export function labelAnchors(countries, projection) {
   const out = [];
   for (const country of countries) {
-    const best = largestRing(country, projection.project);
+    const best = largestRing(country, projection);
     if (!best) continue;
     let [x, y] = centroid(best.pts, best.b);
     if (!inRing([x, y], best.pts)) [x, y] = interiorPoint(best.pts, best.b, Math.max(best.b.w, best.b.h) / 200); // the centroid fell outside (Vietnam)
@@ -110,7 +115,7 @@ export function labelAnchors(countries, projection) {
 
 // → [x0, y0, x1, y1] in projected (×100, y-down) units: the bounding box of the country's largest ring.
 export function countryBox(country, projection) {
-  const b = largestRing(country, projection.project)?.b;
+  const b = largestRing(country, projection)?.b;
   return b ? [b.x0, b.y0, b.x1, b.y1] : null;
 }
 
@@ -122,28 +127,26 @@ const projections = new WeakMap(); // svg → the projection it was rendered wit
 const capitalMarks = new WeakMap(); // svg → { lonLat, state } of the capital's dot, or null
 const dotRadius = new WeakMap(); // svg → the dot's current radius in map units
 
-function pathData(polygons, project) {
+function pathData(polygons, projection) {
   const parts = [];
   for (const polygon of polygons) {
     for (const ring of polygon) {
-      const cmds = ring.map((pt, i) => {
-        const [x, y] = project(pt);
-        return `${i ? 'L' : 'M'}${r2(x * SCALE)} ${r2(-y * SCALE)}`; // SVG y points down
-      });
-      parts.push(cmds.join('') + 'Z');
+      for (const piece of projectRing(ring, projection)) {
+        parts.push(piece.map(([x, y], i) => `${i ? 'L' : 'M'}${r2(x)} ${r2(y)}`).join('') + 'Z');
+      }
     }
   }
   return parts.join('');
 }
 
-function makeGroup(className, items, project) {
+function makeGroup(className, items, projection) {
   const group = document.createElementNS(SVG_NS, 'g');
   group.setAttribute('class', className);
   for (const item of items) {
     const path = document.createElementNS(SVG_NS, 'path');
     path.setAttribute('data-id', item.id);
     path.setAttribute('fill-rule', 'evenodd');
-    path.setAttribute('d', pathData(item.polygons, project));
+    path.setAttribute('d', pathData(item.polygons, projection));
     group.append(path); // no <title>: a tooltip would give the answer away
   }
   return group;
@@ -177,8 +180,8 @@ export function renderMap(svg, countries, projection, territories = []) {
   const capitalGroup = document.createElementNS(SVG_NS, 'g'); // the capital's dot, above the countries (labels are added above this)
   capitalGroup.setAttribute('class', 'capital-markers');
   world.append(
-    makeGroup('territories', territories, projection.project),
-    makeGroup('countries', countries, projection.project),
+    makeGroup('territories', territories, projection),
+    makeGroup('countries', countries, projection),
     microGroup,
     capitalGroup,
   );

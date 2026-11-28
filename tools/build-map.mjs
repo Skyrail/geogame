@@ -4,6 +4,7 @@ import { readFileSync, writeFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ALLOWLIST, MERGES, NAME_OVERRIDES } from './country-list.mjs';
+import { stitchPolygons } from './stitch.mjs';
 
 const SOURCE_LABEL =
   'Natural Earth 1:50m admin-0 countries, natural-earth-vector VERSION 5.2.0-pre (public domain)';
@@ -72,7 +73,9 @@ const ringArea = (r) => {
 
 const round = (n) => Number(n.toFixed(DECIMALS));
 
-function processPolygons(polys) {
+// Natural Earth's shapes are cut at ±180°: sew the pieces back together first (longitudes may then run past ±180°).
+function processPolygons(rawPolys) {
+  const polys = stitchPolygons(rawPolys);
   const areas = polys.map((poly) => ringArea(poly[0]));
   const largest = areas.indexOf(Math.max(...areas));
   const out = [];
