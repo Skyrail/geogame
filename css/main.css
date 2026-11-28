@@ -116,6 +116,7 @@ html, body {
 }
 
 .debug-panel select { font: inherit; max-width: 220px; }
+.debug-panel button { font: inherit; padding: 0 6px; }
 
 [hidden] { display: none !important; }
 

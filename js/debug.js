@@ -2,7 +2,7 @@
 
 import { distanceToBorderKm } from './geo/distance.js';
 
-export function initDebug({ svg, countries, view, microstateCount, seed = null, getTarget = () => null }) {
+export function initDebug({ svg, countries, view, microstateCount, seed = null, getTarget = () => null, getTimer = () => null, onClearSave = () => {} }) {
   const byId = new Map(countries.map((c) => [c.id, c]));
 
   const panel = document.createElement('div');
@@ -15,7 +15,8 @@ export function initDebug({ svg, countries, view, microstateCount, seed = null, 
     <label>Target
       <select data-f="target"></select>
     </label>
-    <div data-f="distance">Target – · click to measure</div>`;
+    <div data-f="distance">Target – · click to measure</div>
+    <div>Timer: <b data-f="timer">–</b> <button type="button" data-f="clear">Clear save</button></div>`;
   document.body.append(panel);
 
   const f = (name) => panel.querySelector(`[data-f="${name}"]`);
@@ -46,11 +47,20 @@ export function initDebug({ svg, countries, view, microstateCount, seed = null, 
     showDistance();
   });
 
-  // Called by main.js whenever the current question changes, so you can play quickly by hand.
+  f('clear').addEventListener('click', () => {
+    onClearSave();
+    f('clear').textContent = 'Cleared';
+    setTimeout(() => { f('clear').textContent = 'Clear save'; }, 1000);
+  });
+
+  // Called by main.js whenever the current question or the timer state changes, so you can play quickly by hand.
   const refresh = () => {
     const t = getTarget();
     f('playing').textContent = t ? `${t.name} (${t.id})` : '–';
+    const timer = getTimer();
+    f('timer').textContent = timer ? `${timer.running ? 'running' : 'paused'} · ${Math.round(timer.elapsed())} ms` : '–';
   };
+  setInterval(refresh, 500);
 
   view.onChange((state) => { f('zoom').textContent = `${state.zoom.toFixed(1)}×`; });
   select.value = 'FRA';

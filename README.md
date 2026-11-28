@@ -16,7 +16,22 @@ Then open http://localhost:8000/. Any other static server works too.
 
 Press **Play**, then click each country as its name appears. You get 3 tries per country: after the 2nd miss a subregion
 hint appears, and after the 3rd (or **Skip**) the country turns red (and stays red) and the camera flies to it; press **Next** or Enter to
-continue. The counter shows `found / total · missed`. Reloading starts a new game (no saving yet).
+continue. The status line shows `found / total · missed · time`. The timer only runs while you're answering: it pauses
+while a revealed country waits for Next, when the tab is hidden or the window loses focus, and on the start card.
+
+**End game** (two clicks: the first asks "Sure?") stops early; the remaining countries count as missed and stay uncoloured.
+When the game ends, a panel on the right shows your time, found / total with a percentage, first-try finds and the
+missed (and not reached) countries. Click a name to fly the map there and outline it. **Play again** starts fresh.
+
+### Saving
+
+The game in progress is saved in `localStorage` (key `geogame.v1.game`) after every answer, when the tab is hidden or
+closed, and every 10 s while the timer runs. After a reload the start card offers **Continue** (colours, current
+country, tries, hint and time come back; the camera starts at the default view) or **New game**. A save that no
+longer fits the country data is dropped quietly. Finishing or ending a game clears the save.
+
+The save has a `settings` object, empty for now. Editing it by hand to `{ "maxTries": 5 }` continues with 5 tries per
+country, and the `order` may be trimmed to a subset of countries (with a matching `log`) for a shorter game.
 
 `/?seed=42` plays the countries in a fixed order (handy for testing). Combine with debug: `/?debug&seed=42`.
 
@@ -28,7 +43,8 @@ All colours live as CSS variables in `css/theme.css`: edit the defaults there, o
 ### Debug mode
 
 Open `/?debug` for a small panel showing the hovered country, the last click (country · lon, lat), the zoom level and
-the microstate count, the country currently being asked and the seed. Pick a target country to see the distance from each click to its border (km, or `inside`).
+the microstate count, the country currently being asked, the seed and the timer (running / paused, elapsed ms), with a
+**Clear save** button. Pick a target country to see the distance from each click to its border (km, or `inside`).
 
 ### Controls
 
