@@ -89,3 +89,18 @@ html, body {
 .microstates circle[data-state="correct"] { stroke: var(--correct); }
 .microstates circle[data-state="missed"] { stroke: var(--missed); }
 .microstates circle[data-state="wrong"] { stroke: var(--wrong); }
+
+/* ?debug panel */
+.debug-panel {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  padding: 8px 10px;
+  font: 12px/1.5 ui-monospace, monospace;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  max-width: 340px;
+}
+
+.debug-panel select { font: inherit; max-width: 220px; }

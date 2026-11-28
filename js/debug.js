@@ -1,0 +1,50 @@
+// ?debug readout panel. Imported lazily from main.js, so normal play loads nothing extra.
+
+import { distanceToBorderKm } from './geo/distance.js';
+
+export function initDebug({ svg, countries, view, microstateCount }) {
+  const byId = new Map(countries.map((c) => [c.id, c]));
+
+  const panel = document.createElement('div');
+  panel.className = 'debug-panel';
+  panel.innerHTML = `
+    <div>Hover: <b data-f="hover">–</b></div>
+    <div>Click: <b data-f="click">–</b></div>
+    <div>Zoom: <b data-f="zoom">1.0×</b> · microstates: <b>${microstateCount}</b></div>
+    <label>Target
+      <select data-f="target"></select>
+    </label>
+    <div data-f="distance">Target – · click to measure</div>`;
+  document.body.append(panel);
+
+  const f = (name) => panel.querySelector(`[data-f="${name}"]`);
+  const select = f('target');
+  for (const c of [...countries].sort((a, b) => a.name.localeCompare(b.name))) {
+    select.add(new Option(`${c.name} (${c.id})`, c.id));
+  }
+
+  let lastLonLat = null;
+  const showDistance = () => {
+    const target = byId.get(select.value);
+    if (!lastLonLat) { f('distance').textContent = `Target ${target.id} · click the map to measure`; return; }
+    const d = distanceToBorderKm(lastLonLat, target.polygons);
+    f('distance').textContent = d === 0 ? `Target ${target.id} · inside` : `Target ${target.id} · ${Math.round(d)} km`;
+  };
+  select.addEventListener('change', showDistance);
+
+  svg.addEventListener('pointerover', (e) => {
+    f('hover').textContent = e.target.closest?.('.countries [data-id], .microstates [data-id]')?.dataset.id ?? '–';
+  });
+  svg.addEventListener('pointerleave', () => { f('hover').textContent = '–'; });
+
+  svg.addEventListener('countryclick', (e) => {
+    const { id, lonLat } = e.detail;
+    lastLonLat = lonLat;
+    const where = lonLat ? `${lonLat[0].toFixed(2)}, ${lonLat[1].toFixed(2)}` : 'outside map';
+    f('click').textContent = id ? `${id} · ${byId.get(id)?.name} · ${where}` : `ocean · ${where}`;
+    showDistance();
+  });
+
+  view.onChange((state) => { f('zoom').textContent = `${state.zoom.toFixed(1)}×`; });
+  select.value = 'FRA';
+}

@@ -48,3 +48,9 @@ svg.addEventListener('click', (e) => {
   const detail = hitTest(e, svg, view.state, equalEarth);
   svg.dispatchEvent(new CustomEvent('countryclick', { detail }));
 });
+
+// ?debug: readout panel with a target-distance picker. Loaded lazily; normal play never fetches it.
+if (new URLSearchParams(location.search).has('debug')) {
+  const { initDebug } = await import('./debug.js');
+  initDebug({ svg, countries, view, microstateCount: microstates.length });
+}

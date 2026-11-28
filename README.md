@@ -12,6 +12,16 @@ node tools/serve.mjs        # or: node tools/serve.mjs 3000
 
 Then open http://localhost:8000/. Any other static server works too.
 
+### Debug mode
+
+Open `/?debug` for a small panel showing the hovered country, the last click (country · lon, lat), the zoom level and
+the microstate count. Pick a target country to see the distance from each click to its border (km, or `inside`).
+
+### Controls
+
+Mouse wheel / trackpad pinch or the `+` / `−` buttons to zoom (1×–40×), drag to pan, `⟲` or `0` to reset.
+Keys: `+`/`=`, `-`, `0`, arrow keys. The map wraps endlessly east–west.
+
 ## Test
 
 ```
