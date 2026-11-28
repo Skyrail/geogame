@@ -92,9 +92,21 @@
         <section id="stats-data">
           <h2>Your data</h2>
           <p class="stats-note">Download your saved game, options and stats as a file, or load one back. Nothing leaves your browser.</p>
-          <div class="stats-data-actions">
+          <div id="data-main" class="stats-data-actions">
             <button type="button" id="data-export-all" class="secondary">Export everything</button>
             <button type="button" id="data-export-game" class="secondary">Export saved game</button>
+            <button type="button" id="data-load" class="secondary">Import…</button>
+            <input type="file" id="data-file" accept=".json,application/json" hidden>
+          </div>
+          <div id="data-import-card" class="stats-import" hidden>
+            <h3>Import this file?</h3>
+            <ul id="data-summary" class="stats-list"></ul>
+            <p id="data-left" class="stats-note" hidden></p>
+            <div id="data-choices"></div>
+            <div class="stats-data-actions">
+              <button type="button" id="data-import-go" class="secondary">Import</button>
+              <button type="button" id="data-cancel" class="secondary">Cancel</button>
+            </div>
           </div>
           <p id="data-message" class="stats-note" role="status" hidden></p>
         </section>

@@ -234,3 +234,41 @@ test('a practice save has kind practice and no round; practice is saved without 
   s.setItem(KEY, JSON.stringify({ v: 1, settings: {}, elapsedMs: 0, game, kind: 'practice', round: 2 }));
   assert.deepEqual([loadGame(s).kind, loadGame(s).round], ['practice', null]);
 });
+
+// --- applyImport ---
+import { applyImport } from '../js/store.js';
+
+test('applyImport writes the parts it is given and leaves the others alone', () => {
+  const s = fakeStorage();
+  savePrefs({ ...DEFAULT_SETTINGS, mode: 'name' }, s);
+  const stats = emptyStats();
+  assert.equal(applyImport({ stats, game: loadGameFixture() }, s), true);
+  assert.deepEqual(loadStats(s), stats);
+  assert.equal(loadGame(s).seed, 7);
+  assert.equal(loadPrefs(s).mode, 'name'); // not given → untouched
+  assert.equal(applyImport({ settings: { ...DEFAULT_SETTINGS, mode: 'flag-pick', maxTries: 99 } }, s), true);
+  assert.equal(loadPrefs(s).mode, 'flag-pick');
+  assert.equal(loadPrefs(s).maxTries, 3); // normalised on the way in
+});
+function loadGameFixture() { return { v: 1, savedAt: '2026-11-28T18:00:00Z', seed: 7, settings: {}, elapsedMs: 0, game, kind: 'game', round: null }; }
+
+test('applyImport is all or nothing: a refused write restores every key and reports false', () => {
+  const s = fakeStorage();
+  saveGame({ seed: 1, game }, s);
+  savePrefs(DEFAULT_SETTINGS, s);
+  const before = [...s.map.entries()];
+  const set = s.setItem;
+  s.setItem = (k, v) => { if (k === KEY) throw new Error('quota'); set(k, v); }; // the game write fails, after stats and prefs were written
+  const { stats } = recordGame(emptyStats(), { mode: 'find', level: 'medium', region: null, count: null, maxTries: 3, poolSize: 198, kind: 'game', endedEarly: false,
+    found: 1, total: 1, firstTry: 1, missed: 0, timeMs: null, line: 'x', date: '2026-11-28T18:15:00Z', results: [] });
+  assert.equal(applyImport({ stats, settings: { ...DEFAULT_SETTINGS, mode: 'name' }, game: loadGameFixture() }, s), false);
+  s.setItem = set;
+  assert.deepEqual([...s.map.entries()].sort(), before.sort());
+  assert.equal(s.map.has(STATS_KEY), false); // the stats written before the failure are gone again
+});
+
+test('applyImport never throws: no storage, or storage that throws on read', () => {
+  assert.equal(applyImport({ stats: emptyStats() }, null), false);
+  const boom = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); }, removeItem() { throw new Error('x'); } };
+  assert.equal(applyImport({ stats: emptyStats() }, boom), false);
+});

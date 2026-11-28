@@ -11,10 +11,10 @@ import { createFlagPick, restoreFlagPick } from './modes/flag-pick.js';
 import { flagUrl } from './flags.js';
 import { mulberry32 } from './rng.js';
 import { createTimer } from './timer.js';
-import { loadGame, saveGame, clearGame, loadPrefs, savePrefs, loadStats, saveStats, clearStats, readExportParts } from './store.js';
-import { buildExport, exportFileName } from './transfer.js';
+import { loadGame, saveGame, clearGame, loadPrefs, savePrefs, loadStats, saveStats, clearStats, readExportParts, applyImport } from './store.js';
+import { buildExport, exportFileName, parseImport, mergeStats, describeImport, describeGame } from './transfer.js';
 import { downloadText } from './ui/download.js';
-import { bestKey, recordGame, formatBest, weakest } from './stats.js';
+import { bestKey, recordGame, formatBest, weakest, hasAnyStats } from './stats.js';
 import { normaliseSettings, describeSettings, FLAG_MODES, LABEL_MODES } from './settings.js';
 import { capitalName, capitalLonLat, capitalEntries, CAPITAL_ALT_NAMES } from './capitals.js';
 import { regionOptions, countriesInRegion, restorePool, hasMixedSubregions } from './regions.js';
@@ -146,7 +146,49 @@ function exportData(kind) {
   const now = new Date();
   downloadText(exportFileName(kind, now), JSON.stringify(buildExport(readExportParts(), kind, now), null, 2));
 }
-const statsPanel = initStatsPanel({ onClose: () => panel.focusStart(), onReset: resetStats, onExport: exportData });
+// Import: the file is parsed and checked into `pendingImport` (the summary card shows it), and applied whole parts at a time.
+// A game is only accepted if Continue could restore it: the same restore code, run as a dry run.
+let pendingImport = null;
+let importedSomething = false; // the start card is stale: rebuild it when the Stats panel closes
+const canRestoreSave = (save) => {
+  const s = normaliseSettings(save.settings);
+  return MODES[s.mode].restore(save.game, s) != null;
+};
+function prepareImport(text) {
+  pendingImport = null;
+  const r = parseImport(text, { canRestore: canRestoreSave });
+  if (!r.ok) return { ok: false, error: r.error };
+  pendingImport = r;
+  const here = loadGame();
+  return {
+    ok: true, lines: describeImport(r.parts), left: r.left, exportedAt: r.exportedAt,
+    statsConflict: !!r.parts.stats && hasAnyStats(stats),
+    game: r.parts.game ? { file: describeGame(r.parts.game), here: here ? describeGame(here) : null } : null,
+  };
+}
+function applyImportChoices({ stats: statsChoice, game: gameChoice }) {
+  const r = pendingImport;
+  pendingImport = null;
+  if (!r) return { ok: false, error: "Couldn't import that file" };
+  const { parts } = r;
+  const newStats = parts.stats ? (statsChoice === 'merge' ? mergeStats(stats, parts.stats) : parts.stats) : null;
+  const newGame = parts.game && gameChoice !== 'keep' ? parts.game : null;
+  if (!applyImport({ game: newGame, settings: parts.prefs?.settings ?? null, stats: newStats })) {
+    return { ok: false, error: "Couldn't save that: the browser refused to store it" };
+  }
+  stats = loadStats();
+  prefs = loadPrefs();
+  importedSomething = true;
+  const did = [newStats && (statsChoice === 'merge' ? 'stats (merged)' : 'stats'), parts.prefs && 'settings', newGame && 'saved game'].filter(Boolean);
+  return { ok: true, message: did.length ? `Imported: ${did.join(', ')}` : 'Nothing imported: your saved game was kept', stats, hasSavedGame: loadGame() !== null };
+}
+const statsPanel = initStatsPanel({
+  onClose() {
+    if (importedSomething) { importedSomething = false; showStartCard(); } // Continue, Best line, Practise and the options follow the import
+    panel.focusStart();
+  },
+  onReset: resetStats, onExport: exportData, onPrepareImport: prepareImport, onApplyImport: applyImportChoices,
+});
 const pauseMenu = initPauseMenu({
   onPause: pause,
   onResume: resume,

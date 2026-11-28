@@ -4,7 +4,7 @@ import { initStatsPanel, badgesFor } from '../js/ui/stats-panel.js';
 import { emptyStats, recordGame } from '../js/stats.js';
 import { fakeDoc } from './helpers/fake-dom.mjs';
 
-const IDS = ['stats-overlay', 'stats-bests', 'stats-recent', 'stats-missed', 'stats-mode', 'stats-reset', 'stats-close', 'data-export-all', 'data-export-game'];
+const IDS = ['stats-overlay', 'stats-bests', 'stats-recent', 'stats-missed', 'stats-mode', 'stats-reset', 'stats-close', 'data-export-all', 'data-export-game', 'data-load', 'data-file', 'data-main', 'data-import-card', 'data-summary', 'data-left', 'data-choices', 'data-import-go', 'data-cancel', 'data-message'];
 const NAMES = { FRA: 'France', MLI: 'Mali', DEU: 'Germany' };
 const nameOf = (id) => NAMES[id];
 const g = { mode: 'find', level: 'medium', region: null, count: null, maxTries: 3, poolSize: 198, kind: 'game', endedEarly: false, found: 3, total: 3,
@@ -136,4 +136,136 @@ test('Reset stats is disabled when there are no stats, and after a reset', () =>
   doc.els['stats-reset'].emit('click');
   doc.els['stats-reset'].emit('click');
   assert.equal(doc.els['stats-reset'].disabled, true); // reset done: nothing left to reset
+});
+
+// --- Import ---
+const flush = () => new Promise((r) => setTimeout(r, 0));
+function importSetup(plan, applyResult) {
+  const doc = fakeDoc(IDS);
+  doc.els['stats-overlay'].hidden = true;
+  const calls = { picker: 0, prepared: [], applied: [] };
+  doc.els['data-file'].click = () => { calls.picker++; };
+  const panel = initStatsPanel({
+    onPrepareImport: (text) => { calls.prepared.push(text); return typeof plan === 'function' ? plan(text) : plan; },
+    onApplyImport: (choices) => { calls.applied.push(choices); return applyResult ?? { ok: true, message: 'Imported: stats', stats: emptyStats(), hasSavedGame: false }; },
+  }, doc);
+  panel.open({ stats: stats(), mode: 'find', nameOf, flagUrl: null, hasSavedGame: false });
+  const choose = async (file) => { doc.els['data-file'].files = [file]; doc.els['data-file'].emit('change'); await flush(); };
+  const file = (text, size = text.length) => ({ size, text: async () => text });
+  const buttons = () => doc.els['data-choices'].children.flatMap((g) => g.children.filter((c) => c.tagName === 'BUTTON'));
+  const button = (label) => buttons().find((b) => b.textContent.startsWith(label));
+  return { doc, panel, calls, choose, file, buttons, button };
+}
+const PLAN = { ok: true, lines: ['Stats: 3 games, 2 bests', 'Settings'], left: [], exportedAt: '2026-11-28T18:15:00Z', statsConflict: false, game: null };
+
+test('Import… opens the file chooser', () => {
+  const { doc, calls } = importSetup(PLAN);
+  doc.els['data-load'].emit('click');
+  assert.equal(calls.picker, 1);
+});
+
+test('a rejected file shows its message in the panel, no card, nothing applied', async () => {
+  const { doc, calls, choose, file } = importSetup({ ok: false, error: 'This file is from a different version of the game' });
+  await choose(file('{}'));
+  assert.equal(doc.els['data-message'].textContent, 'This file is from a different version of the game');
+  assert.equal(doc.els['data-message'].hidden, false);
+  assert.equal(doc.els['data-message'].dataset.kind, 'error');
+  assert.equal(doc.els['data-import-card'].hidden, true);
+  assert.equal(calls.applied.length, 0);
+});
+
+test('an oversized file is refused without being read or parsed', async () => {
+  const { doc, calls, choose } = importSetup(PLAN);
+  let read = false;
+  await choose({ size: 3 * 1024 * 1024, text: async () => { read = true; return ''; } });
+  assert.match(doc.els['data-message'].textContent, /too big/);
+  assert.equal(read, false);
+  assert.equal(calls.prepared.length, 0);
+});
+
+test('the summary card lists what the file holds, when it was exported and what was left out; Import applies; Cancel does not', async () => {
+  const { doc, calls, choose, file } = importSetup({ ...PLAN, left: ['saved game (unknown mode "x")'] });
+  await choose(file('{"x":1}'));
+  assert.equal(doc.els['data-import-card'].hidden, false);
+  assert.equal(doc.els['data-main'].hidden, true); // the card replaces the section's body
+  assert.deepEqual(doc.els['data-summary'].children.slice(0, 2).map((li) => li.textContent), ['Stats: 3 games, 2 bests', 'Settings']);
+  assert.match(doc.els['data-summary'].children[2].textContent, /^Exported 28 Nov/);
+  assert.equal(doc.els['data-left'].textContent, 'Left out: saved game (unknown mode "x")');
+  assert.equal(doc.els['data-import-go'].hidden, false);
+  assert.ok(!doc.els['data-import-go'].disabled);
+  doc.els['data-cancel'].emit('click');
+  assert.equal(doc.els['data-import-card'].hidden, true);
+  assert.equal(doc.els['data-main'].hidden, false);
+  assert.equal(calls.applied.length, 0);
+  await choose(file('{"x":1}'));
+  doc.els['data-import-go'].emit('click');
+  assert.deepEqual(calls.applied, [{}]);
+  assert.equal(doc.els['data-message'].textContent, 'Imported: stats');
+  assert.equal(doc.els['data-import-card'].hidden, true);
+});
+
+test('stats here already: Merge imports at once; Replace needs a second click', async () => {
+  const { doc, calls, choose, file, button } = importSetup({ ...PLAN, statsConflict: true });
+  await choose(file('{}'));
+  assert.deepEqual(doc.els['data-choices'].children.length, 1);
+  assert.equal(doc.els['data-import-go'].hidden, true); // the one choice imports by itself
+  assert.ok(button('Merge') && button('Replace'));
+  button('Replace').emit('click');
+  assert.equal(button('Really replace?').textContent, 'Really replace?');
+  assert.equal(calls.applied.length, 0);
+  button('Really replace?').emit('click');
+  assert.deepEqual(calls.applied, [{ stats: 'replace' }]);
+  await choose(file('{}'));
+  button('Merge').emit('click');
+  assert.deepEqual(calls.applied.at(-1), { stats: 'merge' });
+});
+
+test('a saved game here: the card names both games; Keep leaves it, Replace needs two clicks', async () => {
+  const { doc, calls, choose, file, button } = importSetup({ ...PLAN, game: { file: 'Name the capital (medium), 12 of 50', here: 'Find the country, 7 of 49' } });
+  await choose(file('{}'));
+  assert.equal(doc.els['data-choices'].children[0].children[0].textContent, 'Replace Find the country, 7 of 49 (saved here) with Name the capital (medium), 12 of 50 (from the file)?');
+  button('Keep my saved game').emit('click');
+  assert.deepEqual(calls.applied, [{ game: 'keep' }]);
+  await choose(file('{}'));
+  button('Replace saved game').emit('click');
+  assert.equal(calls.applied.length, 1);
+  button('Really replace?').emit('click');
+  assert.deepEqual(calls.applied.at(-1), { game: 'replace' });
+});
+
+test('with no saved game here the file\'s game imports without asking', async () => {
+  const { doc, choose, file } = importSetup({ ...PLAN, game: { file: 'Find the country, 7 of 49', here: null } });
+  await choose(file('{}'));
+  assert.equal(doc.els['data-choices'].children.length, 0);
+  assert.equal(doc.els['data-import-go'].hidden, false);
+});
+
+test('two choices: Import stays disabled until both are made', async () => {
+  const { doc, calls, choose, file, button } = importSetup({ ...PLAN, statsConflict: true, game: { file: 'B', here: 'A' } });
+  await choose(file('{}'));
+  assert.equal(doc.els['data-import-go'].hidden, false);
+  assert.equal(doc.els['data-import-go'].disabled, true);
+  button('Merge').emit('click');
+  assert.equal(calls.applied.length, 0);
+  assert.equal(doc.els['data-import-go'].disabled, true);
+  button('Keep my saved game').emit('click');
+  assert.equal(doc.els['data-import-go'].disabled, false);
+  assert.equal(button('Merge').getAttribute('aria-pressed'), 'true');
+  doc.els['data-import-go'].emit('click');
+  assert.deepEqual(calls.applied, [{ stats: 'merge', game: 'keep' }]);
+});
+
+test('after an import the panel shows the new stats; a failed apply reports its error and changes nothing', async () => {
+  const fresh = recordGame(emptyStats(), { mode: 'find', level: 'medium', region: null, count: null, maxTries: 3, poolSize: 198, kind: 'game', endedEarly: false, found: 1, total: 1, firstTry: 1, missed: 0, timeMs: null, line: 'NEWLINE', date: '2026-11-29T10:00:00Z', results: [] }).stats;
+  let t = importSetup(PLAN, { ok: true, message: 'Imported: stats', stats: fresh, hasSavedGame: true });
+  await t.choose(t.file('{}'));
+  t.doc.els['data-import-go'].emit('click');
+  assert.match(t.doc.els['stats-recent'].children[0].textContent, /NEWLINE/);
+  assert.ok(!t.doc.els['data-export-game'].disabled); // a saved game exists now
+  t = importSetup(PLAN, { ok: false, error: "Couldn't save that: the browser refused to store it" });
+  await t.choose(t.file('{}'));
+  t.doc.els['data-import-go'].emit('click');
+  assert.equal(t.doc.els['data-message'].textContent, "Couldn't save that: the browser refused to store it");
+  assert.equal(t.doc.els['data-message'].dataset.kind, 'error');
+  assert.equal(t.doc.els['data-main'].hidden, false);
 });

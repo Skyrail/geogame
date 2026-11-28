@@ -117,3 +117,21 @@ export function readExportParts(storage = defaultStorage()) {
   const stats = loadStats(storage);
   return { game: loadGame(storage), prefs: loadPrefs(storage), stats: hasAnyStats(stats) ? stats : null };
 }
+
+// Writes imported parts: { game (a checked save), settings (a normalised settings object), stats }, each optional. All or nothing:
+// if any write is refused (storage full or blocked) the three keys are put back as they were and false is returned. Never throws.
+export function applyImport({ game = null, settings = null, stats = null } = {}, storage = defaultStorage()) {
+  if (!storage) return false;
+  const keys = [KEY, PREFS_KEY, STATS_KEY];
+  let before;
+  try { before = keys.map((k) => storage.getItem(k)); } catch { return false; }
+  try {
+    if (stats) storage.setItem(STATS_KEY, JSON.stringify(stats));
+    if (settings) storage.setItem(PREFS_KEY, JSON.stringify({ v: VERSION, settings: normaliseSettings(settings) }));
+    if (game) storage.setItem(KEY, JSON.stringify(game));
+    return true;
+  } catch {
+    keys.forEach((k, i) => { try { if (before[i] == null) storage.removeItem(k); else storage.setItem(k, before[i]); } catch { /* nothing more to do */ } });
+    return false;
+  }
+}
