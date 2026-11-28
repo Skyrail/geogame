@@ -6,6 +6,7 @@
 import { LEVEL_MODES } from './settings.js';
 import { isShaky } from './modes/round.js';
 import { formatTime } from './timer.js';
+import { isObject } from './util.js';
 
 export const STATS_VERSION = 1;
 export const HISTORY_LIMIT = 20;
@@ -94,7 +95,6 @@ export function formatDate(date, timeZone) {
   return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone }).format(d);
 }
 
-const isObject = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const isCount = (x) => Number.isInteger(x) && x >= 0;
 const validBest = (b) => isObject(b) && isCount(b.found) && isCount(b.total) && isCount(b.firstTry) && (b.timeMs === null || (Number.isFinite(b.timeMs) && b.timeMs >= 0));
 const validEntry = (e) => isObject(e) && validBest({ ...e, timeMs: e.timeMs ?? null }) && typeof e.date === 'string' && typeof e.line === 'string' && typeof e.mode === 'string' && typeof e.kind === 'string' && typeof e.endedEarly === 'boolean' && typeof e.best === 'boolean' && isCount(e.missed);

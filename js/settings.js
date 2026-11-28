@@ -1,6 +1,7 @@
 // Game settings: defaults, valid options, normalising and describing. Pure, no DOM or storage.
 
 import { REGION_IDS, regionLabel } from './regions.js';
+import { plural } from './util.js';
 
 // region: null = World, else a continent or region id. level only matters in LEVEL_MODES.
 // countdown: seconds allowed for each country (0 = no limit); when it runs out the country is revealed as missed.
@@ -28,6 +29,12 @@ export const LEVEL_DESCRIPTIONS = {
 export const TRIES_OPTIONS = [1, 2, 3, 4, 5];
 export const COUNT_OPTIONS = [null, 50, 20, 10]; // null = all countries
 export const COUNTDOWN_OPTIONS = [0, 10, 20, 30, 60]; // seconds per country; 0 = Off
+
+// '1 try' / '3 tries'.
+export const triesText = (n) => plural(n, 'try', 'tries');
+
+// What a saved game or history entry is, as a suffix: ', review', ', practice', or '' for a normal game.
+export const kindTag = (kind) => (kind === 'review' ? ', review' : kind === 'practice' ? ', practice' : '');
 
 // Anything → a complete, valid settings object. Invalid or missing keys fall back to their default; unknown keys are dropped.
 export function normaliseSettings(raw) {
@@ -57,7 +64,7 @@ export function describeSettings(settings, poolSize, totalCountries = poolSize, 
   const { mode, level, maxTries, timer, count, region, countdown } = normaliseSettings(settings);
   const review = kind === 'review', fixed = review || kind === 'practice';
   const all = count === null || count >= poolSize;
-  const n = (k) => `${k} ${k === 1 ? 'country' : 'countries'}`;
+  const n = (k) => plural(k, 'country', 'countries');
   let countries;
   if (fixed) countries = region === null ? n(total) : `${regionLabel(region)}: ${n(total)}`;
   else if (region === null) countries = all ? `All ${totalCountries} countries` : `${count} countries`;
@@ -66,7 +73,7 @@ export function describeSettings(settings, poolSize, totalCountries = poolSize, 
     ...(review ? [round > 1 ? `Review ${round}` : 'Review'] : kind === 'practice' ? ['Practice'] : []),
     LEVEL_MODES.includes(mode) ? `${MODE_LABELS[mode]} (${level})` : MODE_LABELS[mode],
     countries,
-    maxTries === 1 ? '1 try' : `${maxTries} tries`,
+    triesText(maxTries),
     timer ? 'timer on' : 'timer off',
     ...(countdown > 0 ? [`${countdown} s per country`] : []), // only when on: the line is unchanged without it
   ].join(' · ');

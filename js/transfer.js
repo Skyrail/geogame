@@ -3,8 +3,9 @@
 // from localStorage; the caller applies whole parts or none (see main.js).
 
 import { normaliseSave } from './store.js';
-import { MODE_OPTIONS, MODE_LABELS, LEVEL_MODES, normaliseSettings } from './settings.js';
+import { MODE_OPTIONS, MODE_LABELS, LEVEL_MODES, normaliseSettings, kindTag } from './settings.js';
 import { parseStats, isBetter, hasAnyStats, HISTORY_LIMIT, STATS_VERSION } from './stats.js';
+import { isObject, plural } from './util.js';
 
 export const APP = 'geogame';
 export const FILE_VERSION = 1;
@@ -16,7 +17,6 @@ export const MSG_VERSION = 'This file is from a different version of the game';
 export const MSG_TOO_BIG = 'That file is too big to be a Geogame export (over 2 MB)';
 export const MSG_NOTHING = "There's nothing usable in that file";
 
-const isObject = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 const pad = (n) => String(n).padStart(2, '0');
 
 // 'geogame-2026-11-28.json' (everything) or 'geogame-game-2026-11-28.json' (saved game), by the local date.
@@ -114,12 +114,9 @@ export function describeGame(save) {
   const s = save.settings ?? {};
   const mode = MODE_OPTIONS.includes(s.mode) ? s.mode : 'find';
   const level = LEVEL_MODES.includes(mode) && typeof s.level === 'string' ? ` (${s.level})` : '';
-  const kind = save.kind === 'review' ? ', review' : save.kind === 'practice' ? ', practice' : '';
   const order = save.game?.order?.length ?? 0, done = save.game?.log?.length ?? 0;
-  return `${MODE_LABELS[mode]}${level}${kind}, ${done} of ${order}`;
+  return `${MODE_LABELS[mode]}${level}${kindTag(save.kind)}, ${done} of ${order}`;
 }
-
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 // The summary lines for what a file holds: ['Stats: 12 games, 5 bests', 'Saved game: Find the country, 7 of 49', 'Settings'].
 export function describeImport(parts) {

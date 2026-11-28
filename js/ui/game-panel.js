@@ -4,8 +4,9 @@ import { formatTime } from '../timer.js';
 import { bestKey, formatBest } from '../stats.js';
 import {
   DEFAULT_SETTINGS, TRIES_OPTIONS, COUNT_OPTIONS, COUNTDOWN_OPTIONS, MODE_OPTIONS, LEVEL_MODES, LEVEL_OPTIONS, MODE_LABELS, LEVEL_LABELS, LEVEL_DESCRIPTIONS,
-  normaliseSettings, describeSettings, LABEL_MODES,
+  normaliseSettings, describeSettings, LABEL_MODES, triesText, kindTag,
 } from '../settings.js';
+import { formatKmNumber } from '../util.js';
 import { buildFlagImg, questionFlagProps, answerFlagProps } from './flag-img.js';
 import { filterCountries } from '../names.js';
 import { isTypingTarget } from '../map/input-mouse.js';
@@ -13,7 +14,7 @@ import { isTypingTarget } from '../map/input-mouse.js';
 export function formatKm(km) {
   if (km == null) return 'Not that one';
   if (km < 1) return 'under 1 km out';
-  return `${Math.round(km).toLocaleString('en-GB')} km out`;
+  return `${formatKmNumber(km)} km out`;
 }
 
 // '87 / 198 found · 4 missed', plus ' · 12:34' when a time is given.
@@ -39,7 +40,7 @@ export function bestLine(bests, settings, poolSize) {
 }
 
 export const introText = (mode, maxTries) =>
-  `${INTRO[mode] ?? INTRO.find} ${maxTries === 1 ? '1 try' : `${maxTries} tries`} each.`;
+  `${INTRO[mode] ?? INTRO.find} ${triesText(maxTries)} each.`;
 
 // The mode tiles on the start card.
 export const MODE_BLURBS = {
@@ -104,25 +105,22 @@ export function formatAnswer(result, { name = null, flagUrl = null, showFlag = f
 // 'Game in progress (Name the country): 12 / 49 found · 1 missed · 3:10' (no time when the saved game had its timer off).
 // A saved review or practice game says so, and a timed one names its countdown ('…, 20 s per country'): 'Game in progress (Find the country, review): 2 / 7 found · 1 missed · 0:41'.
 export function formatSavedLine({ mode = 'find', kind = 'game', found, missed, total, elapsedMs, timer, countdown = 0 }) {
-  const tags = `${kind === 'review' ? ', review' : kind === 'practice' ? ', practice' : ''}${countdown > 0 ? `, ${countdown} s per country` : ''}`;
+  const tags = `${kindTag(kind)}${countdown > 0 ? `, ${countdown} s per country` : ''}`;
   return `Game in progress (${MODE_LABELS[mode] ?? MODE_LABELS.find}${tags}): ${formatStats({ found, missed, total }, timer === false ? undefined : elapsedMs)}`;
 }
 
 // Messages for Name the country.
 export const MSG_UNKNOWN = 'Not a country I know';
 export const MSG_UNKNOWN_CAPITAL = 'Not a capital I know';
-// "That's Mali, 1,240 km away" / "That's Mali, a neighbour" (0 km) / "That's Mali" (no distance).
-export function formatWrongGuess(name, km) {
-  if (km == null) return `That's ${name}`;
-  if (km === 0) return `That's ${name}, a neighbour`;
-  return `That's ${name}, ${Math.max(1, Math.round(km)).toLocaleString('en-GB')} km away`;
-}
-// Name the capital: "That's Lima, the capital of Peru, 1,240 km away" / "…, a neighbour" (0 km) / no distance when unknown.
-export function formatWrongCapital(capital, country, km) {
-  const base = `That's ${capital}, the capital of ${country}`;
+// `base` plus how far away it is: ', 1,240 km away' (at least 1 km), ', a neighbour' (0 km), or nothing when unknown.
+function withDistance(base, km) {
   if (km == null) return base;
-  return km === 0 ? `${base}, a neighbour` : `${base}, ${Math.max(1, Math.round(km)).toLocaleString('en-GB')} km away`;
+  return km === 0 ? `${base}, a neighbour` : `${base}, ${formatKmNumber(Math.max(1, km))} km away`;
 }
+// "That's Mali, 1,240 km away" / "That's Mali, a neighbour" (0 km) / "That's Mali" (no distance).
+export const formatWrongGuess = (name, km) => withDistance(`That's ${name}`, km);
+// Name the capital: "That's Lima, the capital of Peru, 1,240 km away" / "…, a neighbour" (0 km) / no distance when unknown.
+export const formatWrongCapital = (capital, country, km) => withDistance(`That's ${capital}, the capital of ${country}`, km);
 export const formatTried = (name) => `You've tried ${name}`;
 export const formatReveal = (name) => `It's ${name}`;
 // "Which one? A or B" (A, B or C for more).
@@ -146,14 +144,15 @@ export function regionChoices(opts, totalCountries) {
 }
 
 // The option rows. Radio values are strings; `parse` turns one back into a settings value.
+const onOff = (key, legend) => ({ key, legend, choices: [['on', 'On'], ['off', 'Off']], parse: (v) => v === 'on', value: (v) => (v ? 'on' : 'off') });
 const OPTION_GROUPS = [
   { key: 'level', legend: 'Difficulty', choices: LEVEL_OPTIONS.map((v) => [v, LEVEL_LABELS[v]]), parse: (v) => v, value: (v) => v },
   { key: 'count', legend: 'Countries', choices: COUNT_OPTIONS.map((v) => [v === null ? 'all' : String(v), v === null ? 'All' : String(v)]), parse: (v) => (v === 'all' ? null : Number(v)), value: (v) => (v === null ? 'all' : String(v)) },
   { key: 'maxTries', legend: 'Tries', choices: TRIES_OPTIONS.map((v) => [String(v), String(v)]), parse: Number, value: String },
-  { key: 'timer', legend: 'Timer', choices: [['on', 'On'], ['off', 'Off']], parse: (v) => v === 'on', value: (v) => (v ? 'on' : 'off') },
+  onOff('timer', 'Timer'),
   { key: 'countdown', legend: 'Time per country', choices: COUNTDOWN_OPTIONS.map((v) => [String(v), v === 0 ? 'Off' : `${v} s`]), parse: Number, value: String },
-  { key: 'showFlags', legend: 'Flags beside answers', choices: [['on', 'On'], ['off', 'Off']], parse: (v) => v === 'on', value: (v) => (v ? 'on' : 'off') },
-  { key: 'showNames', legend: 'Country names on map', choices: [['on', 'On'], ['off', 'Off']], parse: (v) => v === 'on', value: (v) => (v ? 'on' : 'off') },
+  onOff('showFlags', 'Flags beside answers'),
+  onOff('showNames', 'Country names on map'),
 ];
 
 export function initGamePanel(doc = document) {
@@ -320,6 +319,8 @@ export function initGamePanel(doc = document) {
 
   const selectable = (li) => !li.hidden && !tried.has(li.dataset.id);
   const selectableRows = () => [...list.children].filter(selectable);
+  const firstSelectable = () => selectableRows()[0]?.dataset.id ?? null;
+  const answerButtons = () => [...easyBox.children, ...flagsBox.children]; // Easy's buttons and Pick the flag's
 
   function setActive(id) {
     activeId = id;
@@ -342,7 +343,7 @@ export function initGamePanel(doc = document) {
     for (const [id, li] of rows) li.hidden = !hits.has(id);
     emptyNote.hidden = hits.size > 0;
     list.hidden = hits.size === 0;
-    setActive(selectableRows()[0]?.dataset.id ?? null);
+    setActive(firstSelectable());
   }
 
   function moveActive(delta) {
@@ -406,7 +407,7 @@ export function initGamePanel(doc = document) {
   function clearTried() {
     tried.clear();
     for (const li of rows.values()) { li.classList.remove('tried'); li.removeAttribute('aria-disabled'); }
-    for (const b of [...easyBox.children, ...flagsBox.children]) b.classList.remove('tried');
+    for (const b of answerButtons()) b.classList.remove('tried');
   }
 
   const setLocked = (value) => {
@@ -415,7 +416,7 @@ export function initGamePanel(doc = document) {
     textInput.disabled = value;
     guessBtn.disabled = value;
     list.classList.toggle('locked', value);
-    for (const b of [...easyBox.children, ...flagsBox.children]) b.disabled = value || b.classList.contains('tried');
+    for (const b of answerButtons()) b.disabled = value || b.classList.contains('tried');
   };
 
   // Enter triggers Next from anywhere (a focused Next button already does it natively).
@@ -427,13 +428,11 @@ export function initGamePanel(doc = document) {
   });
   next.addEventListener('click', () => onNext?.());
 
-  function closeOverlay(fn) {
-    return () => {
-      overlay.hidden = true;
-      panel.hidden = false;
-      fn?.();
-    };
+  function showPanel() {
+    overlay.hidden = true;
+    panel.hidden = false;
   }
+  const closeOverlay = (fn) => () => { showPanel(); fn?.(); };
 
   return {
     // saved: { mode, found, missed, total, elapsedMs, timer } shows Continue / New game instead of Play (timer false hides the time).
@@ -478,10 +477,7 @@ export function initGamePanel(doc = document) {
     },
     get overlayOpen() { return !overlay.hidden; },
     // Shows the game panel without the start card (a review starts from the end screen). The start overlay is already closed then.
-    show() {
-      overlay.hidden = true;
-      panel.hidden = false;
-    },
+    show: showPanel,
     hide() {
       onNext = null;
       panel.hidden = true;
@@ -537,7 +533,6 @@ export function initGamePanel(doc = document) {
       }));
       setLocked(false);
     },
-    get width() { return panel.hidden ? 0 : panel.offsetWidth; },
     // Easy: [{ id, name }] in display order, as buttons numbered from 1.
     setChoices(choices, onPick) {
       pickFn = onPick;
@@ -576,10 +571,10 @@ export function initGamePanel(doc = document) {
     // A wrong country: its Easy button or Medium row is struck through and disabled.
     markTried(id) {
       tried.add(id);
-      const b = [...easyBox.children, ...flagsBox.children].find((x) => x.dataset.id === id);
+      const b = answerButtons().find((x) => x.dataset.id === id);
       if (b) { b.classList.add('tried'); b.disabled = true; }
       const li = rows.get(id);
-      if (li) { li.classList.add('tried'); li.setAttribute('aria-disabled', 'true'); if (activeId === id) setActive(selectableRows()[0]?.dataset.id ?? null); }
+      if (li) { li.classList.add('tried'); li.setAttribute('aria-disabled', 'true'); if (activeId === id) setActive(firstSelectable()); }
     },
     // Empties the typed text and the filter (the list goes back to the top).
     clearAnswer,
@@ -602,7 +597,7 @@ export function initGamePanel(doc = document) {
     setTries(left, max = 3) {
       if (tries.children.length !== max) tries.replaceChildren(...Array.from({ length: max }, () => doc.createElement('i')));
       [...tries.children].forEach((dot, i) => dot.classList.toggle('on', i < left));
-      tries.setAttribute('aria-label', `${left} ${left === 1 ? 'try' : 'tries'} left`);
+      tries.setAttribute('aria-label', `${triesText(left)} left`);
     },
     // `flag` is { url, alt } (see formatAnswer): a small flag after the text.
     setMessage(text = '', kind = '', flag = null) {

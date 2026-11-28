@@ -2,6 +2,7 @@
 
 import { formatTime } from '../timer.js';
 import { buildFlagImg, listFlagProps } from './flag-img.js';
+import { plural } from '../util.js';
 
 export const percent = (found, total) => (total ? Math.floor((found / total) * 100) : 0); // 197/198 → 99, not 100
 export const sortByName = (items) => [...items].sort((a, b) => a.name.localeCompare(b.name, 'en'));
@@ -55,7 +56,7 @@ export function initEndPanel(doc = document) {
     return wrap;
   }
 
-  const countries = (n) => `${n} ${n === 1 ? 'country' : 'countries'}`;
+  const countries = (n) => plural(n, 'country', 'countries');
 
   return {
     // showFlags + flagUrl(id): a small flag before each missed or shaky country's name. Without them the lists are plain text.
@@ -98,7 +99,5 @@ export function initEndPanel(doc = document) {
       root.hidden = true;
       doc.body.classList.remove('end-open');
     },
-    get open() { return !root.hidden; },
-    get width() { return root.hidden ? 0 : root.offsetWidth; },
   };
 }

@@ -3,6 +3,7 @@
 
 import { normaliseSettings } from './settings.js';
 import { emptyStats, parseStats, hasAnyStats } from './stats.js';
+import { isObject } from './util.js';
 
 export const KEY = 'geogame.v1.game';
 export const PREFS_KEY = 'geogame.v1.prefs';
@@ -15,13 +16,33 @@ function defaultStorage() {
   try { return globalThis.localStorage ?? null; } catch { return null; } // access itself can throw
 }
 
-const isObject = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
-
 function removeKey(storage, key) {
   try { storage?.removeItem(key); } catch { /* ignore */ }
 }
 
-const remove = (storage) => removeKey(storage, KEY);
+// Reads `key` as JSON and checks it with parse(data) → the value, or null when it isn't valid. Nothing stored (or storage that
+// can't be read) gives fallback(); bad JSON or a value parse rejects is also dropped from storage.
+function readKey(storage, key, parse, fallback) {
+  let raw;
+  try { raw = storage?.getItem(key); } catch { return fallback(); }
+  if (raw == null) return fallback();
+  let value = null;
+  try { value = parse(JSON.parse(raw)); } catch { /* bad JSON */ }
+  if (value == null) { removeKey(storage, key); return fallback(); }
+  return value;
+}
+
+// → true, or false when storage refused the write (full or blocked).
+function writeKey(storage, key, value) {
+  try {
+    storage?.setItem(key, JSON.stringify(value));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+const prefsValue = (settings) => ({ v: VERSION, settings: normaliseSettings(settings) });
 
 // Pure: any parsed value → a checked save { v, savedAt, seed, settings, elapsedMs, game, kind, round }, or null when it isn't one.
 // `kind` is 'game' unless the save says 'review' with a valid `round` (an integer >= 1, the review's number) or 'practice'
@@ -45,14 +66,7 @@ export function normaliseSave(data) {
 
 // → the checked save (see normaliseSave) or null. A save that isn't one is dropped from storage.
 export function loadGame(storage = defaultStorage()) {
-  let raw;
-  try { raw = storage?.getItem(KEY); } catch { return null; }
-  if (raw == null) return null;
-  let data;
-  try { data = JSON.parse(raw); } catch { remove(storage); return null; }
-  const save = normaliseSave(data);
-  if (!save) remove(storage);
-  return save;
+  return readKey(storage, KEY, normaliseSave, () => null);
 }
 
 // A review is saved with kind: 'review' and its round number, a practice game with kind: 'practice'; a normal game without either field.
@@ -61,57 +75,31 @@ export function saveGame({ seed = null, settings = {}, elapsedMs = 0, game, kind
   if (Number.isFinite(countdownMs) && countdownMs >= 0) value.countdownMs = Math.round(countdownMs); // the time left for the current country
   if (kind === 'review') Object.assign(value, { kind, round: Number.isInteger(round) && round >= 1 ? round : 1 });
   else if (kind === 'practice') value.kind = kind;
-  try {
-    storage?.setItem(KEY, JSON.stringify(value));
-    return true;
-  } catch {
-    return false;
-  }
+  return writeKey(storage, KEY, value);
 }
 
 export function clearGame(storage = defaultStorage()) {
-  remove(storage);
+  removeKey(storage, KEY);
 }
 
 // The last-chosen game options, kept apart from the game save. Always a complete, valid settings object.
 export function loadPrefs(storage = defaultStorage()) {
-  let raw;
-  try { raw = storage?.getItem(PREFS_KEY); } catch { return normaliseSettings(null); }
-  if (raw == null) return normaliseSettings(null);
-  let data;
-  try { data = JSON.parse(raw); } catch { removeKey(storage, PREFS_KEY); return normaliseSettings(null); }
-  if (!isObject(data) || data.v !== VERSION) { removeKey(storage, PREFS_KEY); return normaliseSettings(null); }
-  return normaliseSettings(data.settings);
+  const parse = (data) => (isObject(data) && data.v === VERSION ? normaliseSettings(data.settings) : null);
+  return readKey(storage, PREFS_KEY, parse, () => normaliseSettings(null));
 }
 
 export function savePrefs(settings, storage = defaultStorage()) {
-  try {
-    storage?.setItem(PREFS_KEY, JSON.stringify({ v: VERSION, settings: normaliseSettings(settings) }));
-    return true;
-  } catch {
-    return false;
-  }
+  return writeKey(storage, PREFS_KEY, prefsValue(settings));
 }
 
 // Bests, history and the per-country record (see stats.js), in their own key; written only when a game ends. Always a valid
 // stats object: missing data is empty, and bad JSON, a wrong version or a bad shape is dropped and starts fresh.
 export function loadStats(storage = defaultStorage()) {
-  let raw;
-  try { raw = storage?.getItem(STATS_KEY); } catch { return emptyStats(); }
-  if (raw == null) return emptyStats();
-  let data = null;
-  try { data = parseStats(JSON.parse(raw)); } catch { /* bad JSON */ }
-  if (!data) { removeKey(storage, STATS_KEY); return emptyStats(); }
-  return data;
+  return readKey(storage, STATS_KEY, parseStats, emptyStats);
 }
 
 export function saveStats(stats, storage = defaultStorage()) {
-  try {
-    storage?.setItem(STATS_KEY, JSON.stringify(stats));
-    return true;
-  } catch {
-    return false;
-  }
+  return writeKey(storage, STATS_KEY, stats);
 }
 
 export function clearStats(storage = defaultStorage()) {
@@ -133,7 +121,7 @@ export function applyImport({ game = null, settings = null, stats = null } = {},
   try { before = keys.map((k) => storage.getItem(k)); } catch { return false; }
   try {
     if (stats) storage.setItem(STATS_KEY, JSON.stringify(stats));
-    if (settings) storage.setItem(PREFS_KEY, JSON.stringify({ v: VERSION, settings: normaliseSettings(settings) }));
+    if (settings) storage.setItem(PREFS_KEY, JSON.stringify(prefsValue(settings)));
     if (game) storage.setItem(KEY, JSON.stringify(game));
     return true;
   } catch {
