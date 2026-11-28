@@ -42,7 +42,7 @@ export function resolveRequest(pathname, { root, base = '/' }) {
   if (rest.includes('\0')) return { status: 404 };
   const file = normalize(join(root, rest));
   if (file !== root && !file.startsWith(root + sep)) return { status: 403 };
-  // No hidden files (.git, .nojekyll…) and no raw map sources.
+  // No hidden files (.git, .env…) and no raw map sources.
   const rel = file.slice(root.length + 1);
   if (rel.split(sep).some((p) => p.startsWith('.')) || rel.startsWith(`tools${sep}source`)) return { status: 404 };
   return { status: 200, file };

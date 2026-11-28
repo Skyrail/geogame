@@ -44,7 +44,7 @@ test('zipDir: every file comes back byte for byte with a matching CRC, paths rel
   mkdirSync(join(src, 'v1', 'flags'), { recursive: true });
   const files = {
     'index.html': '<!doctype html><title>Hi</title>',
-    '.nojekyll': '',
+    '.hidden': '',
     'v1/flags/ml.svg': '<svg>'.repeat(500),
     'v1/data.bin': Buffer.from(Array.from({ length: 4096 }, (_, i) => (i * 7919) % 256)),
     'v1/café.txt': 'unicode name',

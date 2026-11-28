@@ -2,7 +2,6 @@
 //   node tools/build-site.mjs [--out <dir>] [--version <v>]
 // Layout of the output (default dist/):
 //   index.html       the page, its three tags pointed at <version>/
-//   .nojekyll        so GitHub Pages serves the files as they are
 //   version.txt      the version, shown in the ?debug panel
 //   <version>/       css/, js/, data/, flags/: every other file, in a folder named per release, so a new
 //                    release busts every cached file at once (data and flags resolve against the module).
@@ -65,7 +64,6 @@ export function build({ root = REPO_ROOT, out = join(root, 'dist'), version = gi
     cpSync(join(root, dir), join(out, version, dir), { recursive: true, filter: (src) => !skip(src) });
   }
   writeFileSync(join(out, 'index.html'), html);
-  writeFileSync(join(out, '.nojekyll'), '');
   writeFileSync(join(out, 'version.txt'), `${version}\n`);
 
   const files = listFiles(out);

@@ -2,7 +2,7 @@
 
 Build brief for an LLM coding agent. Read `design/first-steps.md` for the overall design. M1–M15 are ✅ Done (387 unit tests, 184 Playwright specs).
 
-**Status: ✅ Done** (as-built notes: `design/milestone-16-notes.md`).
+**Status: ✅ Done** (as-built notes: `design/milestone-16-notes.md`). As built, `dist/` has no `.nojekyll`: a Pages deploy through Actions doesn't run Jekyll, so it was dropped (see the notes).
 
 ## Goal
 One command turns the repo into a host-ready static site, and every push to `main` deploys it to GitHub Pages after the tests pass against the built copy.
@@ -66,7 +66,7 @@ README.md                      // CHANGED: Building and deploying
 7. **Docs.** README "Building and deploying": `npm run build`, `npm run release`, what's in `dist/` and why it's versioned, the GitHub Pages setup steps, uploading the zip elsewhere, and the shared-origin note on saves. Update `first-steps.md`: the M16 row, the constraints (CI uses GitHub's own actions) and the file layout. Write `design/milestone-16-notes.md`.
 
 ## Acceptance checklist
-- [x] `npm run build` makes `dist/` with only runtime files under `dist/<version>/`, plus `index.html`, `.nojekyll` and `version.txt` (unit)
+- [x] `npm run build` makes `dist/` with only runtime files under `dist/<version>/`, plus `index.html` and `version.txt` (unit; no `.nojekyll`, see the notes)
 - [x] No root-absolute URLs anywhere in the site (unit)
 - [x] The full Playwright suite passes against `dist/` served at `/geogame/` (e2e:dist)
 - [x] The source tree still runs and passes as before with `node tools/serve.mjs` and `npm run e2e`

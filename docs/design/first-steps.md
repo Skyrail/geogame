@@ -35,6 +35,8 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 | 14 | Timed rounds: an optional per-country countdown (Off / 10 / 20 / 30 / 60 s); time's up reveals the country as missed; pauses with the game, saved and resumed; separate bests per countdown | ✅ Done | `design/milestone-14.md` |
 | 15 | Touch support (pinch, drag, tap in `js/map/input-touch.js`) and small-screen layout | ✅ Done | `design/milestone-15.md` |
 | 16 | Packaging and hosting: `npm run build` → `dist/` with a versioned asset folder, `npm run release` (tests + full specs against `dist/` under `/geogame/` + zip), GitHub Pages workflow | ✅ Done | `design/milestone-16.md`, `design/milestone-16-notes.md` |
+| 17 | More projections: Equal Earth (default), Mercator and Winkel Tripel, plus a centre country; chosen on the start card or from a map button mid-game; prefs only (not in saves or bests) | 📝 Planned (brief written, questions settled) | `design/milestone-17.md` |
+| 18 | Name and flag extras: guessed countries named on the map, more alt names, "Match the flags" (seventh mode: drag flags onto the map), opt-in flag hint in Find with its own bests | 📝 Planned (brief written, questions settled) | `design/milestone-18.md` |
 
 **M1 extras** (beyond its brief): dependencies and territories are drawn as non-interactive scenery, so the map looks complete. `tools/serve.mjs` replaces `python3 -m http.server`.
 
@@ -131,7 +133,7 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 - Tests share `tests/helpers/data.mjs` (the data files) and `tests/helpers/util.mjs` (`near`, `roundTrip`, `fakeClock`). Now 387 unit tests, 184 Playwright specs.
 
 **M16 changes** (from its brief): packaging and hosting, built in the brief's seven steps (commits `7084d8b`, `0df5007`, `9aab0e6`, `dae0604`, `e295dee`, `7a065a9`, then the docs). Details and the ticked checklist are in `design/milestone-16-notes.md`.
-- `npm run build` (`tools/build-site.mjs`) → `dist/`: `index.html` (tags pointed at `<version>/`), `.nojekyll`, `version.txt`, and `css/`, `js/`, `data/`, `flags/` under `dist/<version>/`. Data and flag URLs resolve against the module, so they follow the code. The version (short hash, `-dirty`) shows in `?debug`.
+- `npm run build` (`tools/build-site.mjs`) → `dist/`: `index.html` (tags pointed at `<version>/`), `version.txt`, and `css/`, `js/`, `data/`, `flags/` under `dist/<version>/`. Data and flag URLs resolve against the module, so they follow the code. The version (short hash, `-dirty`) shows in `?debug`.
 - `tools/serve.mjs` gained `--root` and `--base`; `npm run e2e:dist` (`E2E_DIST=1`) runs every spec against `dist/` at `localhost:8081/geogame/`. Specs open `./?seed=…` and load the country list next to `js/`.
 - `npm run release`: unit tests → build → dist specs → `release/geogame-<version>.zip` (`tools/zip.mjs`, a zip writer on `node:zlib`).
 - `.github/workflows/pages.yml` deploys `dist/` to Pages after the unit tests and dist specs pass. Not run for real yet: the repo has no remote.

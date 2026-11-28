@@ -13,13 +13,12 @@ const filesIn = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true
   .filter((d) => d.isFile()).map((d) => relative(dir, join(d.parentPath, d.name)).split(sep).join('/')).sort();
 const runtimeFiles = () => RUNTIME_DIRS.flatMap((d) => filesIn(join(REPO_ROOT, d)).filter((f) => !f.split('/').some((p) => p.startsWith('.'))).map((f) => `${d}/${f}`)).sort();
 
-test('build: index.html, .nojekyll and version.txt on top, everything else under <version>/', () => {
+test('build: index.html and version.txt on top, everything else under <version>/', () => {
   const r = build({ out, version: 'test' });
   assert.equal(r.version, 'test');
-  assert.deepEqual(readdirSync(out).sort(), ['.nojekyll', 'index.html', 'test', 'version.txt']);
+  assert.deepEqual(readdirSync(out).sort(), ['index.html', 'test', 'version.txt']);
   assert.deepEqual(readdirSync(join(out, 'test')).sort(), ['css', 'data', 'flags', 'js']);
   assert.equal(readFileSync(join(out, 'version.txt'), 'utf8'), 'test\n');
-  assert.equal(readFileSync(join(out, '.nojekyll'), 'utf8'), '');
   assert.equal(r.files, filesIn(out).length);
 });
 
@@ -40,14 +39,14 @@ test('build: every runtime file is copied byte for byte, and nothing else', () =
   }
   const all = filesIn(out);
   for (const bad of ['tools/', 'tests/', 'e2e/', 'docs/', 'node_modules/', 'package', 'README.md', 'playwright', '.DS_Store', '.git']) {
-    assert.ok(!all.some((f) => f.includes(bad) && f !== '.nojekyll'), `no ${bad} in dist`);
+    assert.ok(!all.some((f) => f.includes(bad)), `no ${bad} in dist`);
   }
 });
 
 test('build: a rerun leaves no stale files', () => {
   writeFileSync(join(out, 'stale.txt'), 'old');
   build({ out, version: 'test2' });
-  assert.deepEqual(readdirSync(out).sort(), ['.nojekyll', 'index.html', 'test2', 'version.txt']);
+  assert.deepEqual(readdirSync(out).sort(), ['index.html', 'test2', 'version.txt']);
   assert.ok(!existsSync(join(out, 'stale.txt')));
 });
 

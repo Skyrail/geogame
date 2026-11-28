@@ -47,7 +47,7 @@ test('no escaping the root, plain or encoded', () => {
 
 test('hidden files, raw sources, bad escapes and NUL bytes get 404', () => {
   assert.equal(resolveRequest('/.git/config', { root }).status, 404);
-  assert.equal(resolveRequest('/.nojekyll', { root }).status, 404);
+  assert.equal(resolveRequest('/.env', { root }).status, 404);
   assert.equal(resolveRequest('/tools/source/x.json', { root }).status, 404);
   assert.equal(resolveRequest('/%E0%A4%A', { root }).status, 404);
   assert.equal(resolveRequest('/a%00.js', { root }).status, 404);

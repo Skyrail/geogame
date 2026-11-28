@@ -13,7 +13,7 @@ const UTF8 = 0x0800;                               // general-purpose flag bit 1
 const MADE_BY = (3 << 8) | 20;                     // Unix, zip spec 2.0, so unzip keeps the file mode
 const FILE_MODE = 0o100644 << 16;                  // regular file, rw-r--r--
 
-// Every file under dir (dotfiles included: dist/ needs .nojekyll), as sorted '/'-separated paths.
+// Every file under dir (dotfiles included), as sorted '/'-separated paths.
 export function listFiles(dir) {
   return readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((d) => d.isFile())
