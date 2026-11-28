@@ -39,7 +39,7 @@ missed (and not reached) countries. Click a name to fly the map there and outlin
 
   A wrong guess at any level costs a try, flashes the guessed country red and says `That's Mali, 1,240 km away` (or `a neighbour`). On the last try (never with 1 try) a hint shows the first letter. Region, Countries, Tries and Timer work in both modes.
 
-- **Name the flag**: the map shows a flag (true proportions) and you name the country, with the same Easy / Medium / Hard levels as Name the country. The map isn't highlighted and the camera stays put, since that would give the answer away. A wrong guess says `That's Mali, 1,240 km away` with Mali's flag beside it; the reveal shows the right flag.
+- **Name the flag**: the panel shows a flag (true proportions) and the map is overlaid with country names. Click the country that has that flag, as in Find (tries, km-out message with the clicked country's flag, subregion hint, Skip and the reveal all work the same). Labels keep a constant size, and where they'd overlap the bigger country's name wins, so zoom in to see more of them. The map isn't highlighted or reframed. No difficulty levels.
 - **Pick the flag**: the map highlights a country (like Name the country) and you pick its flag, in a wider panel. **Easy**: four flags (keys **1–4**), the answer plus 3 of its 6 nearest countries in the region. **Medium**: four flags, the answer plus up to 3 lookalikes (Romania/Chad, Indonesia/Monaco/Poland, the Nordic crosses, …) topped up with random countries. **Hard**: 8 flags in a 4×2 grid (keys **1–8**), with up to 4 lookalikes. A wrong pick dims and crosses out that flag and says which country it belongs to.
 
 A game keeps its mode (and level) for life: **Continue** resumes the saved mode whatever tile is selected, and the tiles only apply to **New game**.
@@ -52,7 +52,7 @@ Hard and Medium also accept alternative names (`Ivory Coast`, `Czech Republic`, 
 
 The start card has a collapsed **Options** section (its summary line shows the current choice):
 
-- **Difficulty** (every mode except Find, with a line under it describing the choice): Easy, Medium (default) or Hard.
+- **Difficulty** (Name the country and Pick the flag, with a line under it describing the choice): Easy, Medium (default) or Hard.
 - **Flags beside answers** (Find and Name the country only): On (default) or Off. On shows the flag of a guessed or revealed country beside the message (and in the end screen's missed list), after the answer, never before. It is always on in the flag modes, where the flag is the question or the answer.
 - **Region**: World (default), one of 5 continents or one of 17 regions, each shown with its country count (e.g. `Western Africa (16)`). Countries outside the region are greyed out and can't be clicked (no try is used), their microstate rings are hidden, and the camera frames the region at the start and after each answer. You can still pan and zoom anywhere, and the reset button goes to the whole world. The subregion hint is hidden when every country in the region shares one subregion (Caribbean, Western Asia), because it would be the same for all of them.
 - **Countries**: All, or a short game of 50, 20 or 10 random countries (`?seed` + the same region and count gives the same countries in the same order). In a region the count is capped at the region's size, so 50 in a small region means all of it.
