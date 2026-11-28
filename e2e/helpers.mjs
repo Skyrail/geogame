@@ -21,7 +21,7 @@ export const SAVE_KEY = 'geogame.v1.game';
 
 // Loads /?seed=…&debug and waits for the map, the start card and the debug hook.
 export async function openGame(page, { seed = 42 } = {}) {
-  await page.goto(`/?seed=${seed}&debug`);
+  await page.goto(`./?seed=${seed}&debug`);
   await page.waitForFunction(() => window.__geogame);
   await expect(page.locator('#start-overlay')).toBeVisible();
   await expect(page.locator('#map .countries [data-id]').first()).toBeAttached();
@@ -151,7 +151,7 @@ export async function injectSave(page, { settings, game, seed = 42, elapsedMs = 
   await page.evaluate(([key, value]) => localStorage.setItem(key, JSON.stringify(value)), [
     SAVE_KEY, { v: 1, savedAt: new Date().toISOString(), seed, settings, elapsedMs, game },
   ]);
-  await page.goto(`/?seed=${seed}&debug`);
+  await page.goto(`./?seed=${seed}&debug`);
   await page.waitForFunction(() => window.__geogame);
 }
 

@@ -1,8 +1,9 @@
 // Flag helpers: where a flag file lives, and which flags look alike. Pure, no DOM.
 
-// 'flags/ml.svg' for Mali. Relative, so the site works from any folder.
+// …/flags/ml.svg for Mali. Resolved against this module, not the page, so the flags follow the code
+// into a release build's versioned folder (M16) and the site still works from any folder.
 export function flagUrl(country) {
-  return `flags/${country.iso2.toLowerCase()}.svg`;
+  return new URL(`../flags/${country.iso2.toLowerCase()}.svg`, import.meta.url).href;
 }
 
 // Groups of flags that are easy to mix up. Hand-written and starter-sized: add freely, and

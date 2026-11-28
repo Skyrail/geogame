@@ -5,9 +5,10 @@ import { countries } from './helpers/data.mjs';
 
 const ids = new Set(countries.map((c) => c.id));
 
-test('flagUrl uses the lower-case iso2', () => {
-  assert.equal(flagUrl({ iso2: 'ML' }), 'flags/ml.svg');
-  assert.equal(flagUrl(countries.find((c) => c.id === 'KOS')), 'flags/xk.svg');
+test('flagUrl uses the lower-case iso2, resolved next to js/ (module-relative)', () => {
+  const flagsDir = new URL('../flags/', import.meta.url).href;
+  assert.equal(flagUrl({ iso2: 'ML' }), `${flagsDir}ml.svg`);
+  assert.equal(flagUrl(countries.find((c) => c.id === 'KOS')), `${flagsDir}xk.svg`);
 });
 
 test('every key and every listed id in SIMILAR_FLAGS is a country id', () => {
