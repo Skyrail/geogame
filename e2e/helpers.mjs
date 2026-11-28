@@ -38,8 +38,8 @@ async function pickOption(page, legend, text) {
 }
 
 // Sets the start card: mode ('find' | 'name' | 'flag-name' | 'flag-pick'), level ('easy' | 'medium' | 'hard'), region (id such as 'europe'),
-// count (null = all, 50, 20, 10), tries (1–5), timer (bool), showFlags (bool). Only the keys you pass are changed.
-export async function chooseSettings(page, { mode, level, region, count, tries, timer, showFlags } = {}) {
+// count (null = all, 50, 20, 10), tries (1–5), timer (bool), showFlags (bool), showNames (bool, flag modes only). Only the keys you pass are changed.
+export async function chooseSettings(page, { mode, level, region, count, tries, timer, showFlags, showNames } = {}) {
   if (mode) await page.locator('#start-modes label.tile', { has: page.locator(`#opt-mode-${mode}`) }).click();
   await openOptions(page);
   if (level) await pickOption(page, 'Difficulty', level[0].toUpperCase() + level.slice(1));
@@ -48,6 +48,7 @@ export async function chooseSettings(page, { mode, level, region, count, tries, 
   if (tries !== undefined) await pickOption(page, 'Tries', String(tries));
   if (timer !== undefined) await pickOption(page, 'Timer', timer ? 'On' : 'Off');
   if (showFlags !== undefined) await pickOption(page, 'Flags beside answers', showFlags ? 'On' : 'Off');
+  if (showNames !== undefined) await pickOption(page, 'Country names on map', showNames ? 'On' : 'Off');
 }
 
 // Presses Play, or New game when a save exists.

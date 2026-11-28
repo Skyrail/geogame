@@ -8,6 +8,18 @@ test('the panel is wide', async ({ page }) => {
   expect((await page.locator('#game-panel').boundingBox()).width).toBeGreaterThanOrEqual(400);
 });
 
+test('the map shows country names unless Country names on map is Off', async ({ page }) => {
+  await startGame(page, { mode: 'flag-pick', level: 'easy' });
+  await expect(page.locator('#map .labels text:visible').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.locator('#pause-end').click();
+  await page.locator('#pause-end').click();
+  await page.getByRole('button', { name: 'Play again' }).click();
+  await chooseSettings(page, { showNames: false });
+  await play(page);
+  await expect(page.locator('#map .labels text:visible')).toHaveCount(0);
+});
+
 test('Easy: four flags labelled Flag 1–4; keys pick; a wrong flag is disabled and its country flashes', async ({ page }) => {
   await startGame(page, { mode: 'flag-pick', level: 'easy' });
   await expect(flags(page)).toHaveCount(4);

@@ -91,10 +91,10 @@ test('every mode has a tile blurb', () => {
 });
 
 test('option rows: Difficulty everywhere but Find; Flags beside answers only in Find and Name', () => {
-  assert.deepEqual(settingsRows('find'), { level: false, flags: true });
-  assert.deepEqual(settingsRows('name'), { level: true, flags: true });
-  assert.deepEqual(settingsRows('flag-name'), { level: false, flags: false });
-  assert.deepEqual(settingsRows('flag-pick'), { level: true, flags: false });
+  assert.deepEqual(settingsRows('find'), { level: false, flags: true, names: false });
+  assert.deepEqual(settingsRows('name'), { level: true, flags: true, names: false });
+  assert.deepEqual(settingsRows('flag-name'), { level: false, flags: false, names: true });
+  assert.deepEqual(settingsRows('flag-pick'), { level: true, flags: false, names: true });
 });
 
 test('modeUi: what each mode shows in the game panel', () => {

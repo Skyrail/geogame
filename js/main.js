@@ -263,7 +263,7 @@ function presentFlag() {
 // Builds the answer controls for the game's mode and level (once per game). Pick the flag builds its grid for each country.
 function setupAnswerUi() {
   panel.setMode(settings.mode, settings.level);
-  setLabelsActive(svg, settings.mode === 'flag-name'); // the country-name overlay is Name the flag's map
+  setLabelsActive(svg, FLAG_MODES.includes(settings.mode) && settings.showNames); // the country-name overlay: the flag modes' map, unless turned off
   if (isClickGame() || settings.mode === 'flag-pick') return;
   if (settings.level === 'medium') panel.setCountryList(countries, onPick);
   if (settings.level === 'hard') panel.onGuess(onGuessText);

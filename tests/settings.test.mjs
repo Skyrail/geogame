@@ -23,7 +23,7 @@ test('invalid values fall back to the default for that key only', () => {
 
 test('unknown keys are dropped; input is not mutated', () => {
   const raw = { maxTries: 4, extra: 1 };
-  assert.deepEqual(normaliseSettings(raw), { mode: 'find', level: 'medium', maxTries: 4, timer: true, count: null, region: null, showFlags: true });
+  assert.deepEqual(normaliseSettings(raw), { mode: 'find', level: 'medium', maxTries: 4, timer: true, count: null, region: null, showFlags: true, showNames: true });
   assert.deepEqual(raw, { maxTries: 4, extra: 1 });
 });
 
@@ -125,4 +125,12 @@ test('describeSettings for a review: prefix, its own count, round number', () =>
 test('describeSettings: kind game (or no options) is unchanged and ignores total', () => {
   assert.equal(describeSettings(DEFAULT_SETTINGS, 198, 198, { kind: 'game', total: 7 }), 'Find the country · All 198 countries · 3 tries · timer on');
   assert.equal(describeSettings(DEFAULT_SETTINGS, 198, 198, { total: 7 }), 'Find the country · All 198 countries · 3 tries · timer on');
+});
+
+test('showNames: default on; booleans kept; anything else is on', () => {
+  assert.equal(DEFAULT_SETTINGS.showNames, true);
+  assert.equal(normaliseSettings({ showNames: false }).showNames, false);
+  assert.equal(normaliseSettings({ showNames: true }).showNames, true);
+  for (const showNames of ['no', 0, 1, null, undefined, [], {}]) assert.equal(normaliseSettings({ showNames }).showNames, true);
+  assert.equal(normaliseSettings({ showNames: false, showFlags: 'x' }).showNames, false); // each key falls back alone
 });

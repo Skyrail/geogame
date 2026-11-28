@@ -36,22 +36,24 @@ test('arrow keys move the selection; the selected tile sets the title, intro and
   }
 });
 
-test('Difficulty shows for Name and Pick the flag (with its description); Flags beside answers only for Find and Name', async ({ page }) => {
+test('Difficulty shows for Name and Pick the flag (with its description); Flags beside answers only for Find and Name; Country names on map only for the flag modes', async ({ page }) => {
   await openGame(page);
   const difficulty = page.locator('#opt-groups fieldset', { has: page.getByText('Difficulty', { exact: true }) });
   const flags = page.locator('#opt-groups fieldset', { has: page.getByText('Flags beside answers', { exact: true }) });
+  const names = page.locator('#opt-groups fieldset', { has: page.getByText('Country names on map', { exact: true }) });
   const desc = page.locator('#opt-groups .opt-desc');
   const expected = {
-    find: { level: false, flags: true },
-    name: { level: true, flags: true, desc: 'Pick from a list of all countries' },
-    'flag-name': { level: false, flags: false },
-    'flag-pick': { level: true, flags: false, desc: 'Pick from 4 look-alike flags' },
+    find: { level: false, flags: true, names: false },
+    name: { level: true, flags: true, names: false, desc: 'Pick from a list of all countries' },
+    'flag-name': { level: false, flags: false, names: true },
+    'flag-pick': { level: true, flags: false, names: true, desc: 'Pick from 4 look-alike flags' },
   };
   for (const m of MODES) {
     await chooseSettings(page, { mode: m.id });
     const e = expected[m.id];
     await expect(difficulty).toBeVisible({ visible: e.level });
     await expect(flags).toBeVisible({ visible: e.flags });
+    await expect(names).toBeVisible({ visible: e.names });
     if (e.desc) await expect(desc).toHaveText(e.desc);
   }
 });

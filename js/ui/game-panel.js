@@ -40,7 +40,7 @@ export const MODE_BLURBS = {
 };
 
 // Which option rows the start card shows for a mode: Difficulty everywhere but Find; Flags beside answers only in Find and Name.
-export const settingsRows = (mode) => ({ level: LEVEL_MODES.includes(mode), flags: mode === 'find' || mode === 'name' });
+export const settingsRows = (mode) => ({ level: LEVEL_MODES.includes(mode), flags: mode === 'find' || mode === 'name', names: mode === 'flag-name' || mode === 'flag-pick' });
 
 // Which parts of the game panel a mode shows. Pure, so it can be tested; setMode applies it.
 export function modeUi(mode, level = 'medium') {
@@ -115,6 +115,7 @@ const OPTION_GROUPS = [
   { key: 'maxTries', legend: 'Tries', choices: TRIES_OPTIONS.map((v) => [String(v), String(v)]), parse: Number, value: String },
   { key: 'timer', legend: 'Timer', choices: [['on', 'On'], ['off', 'Off']], parse: (v) => v === 'on', value: (v) => (v ? 'on' : 'off') },
   { key: 'showFlags', legend: 'Flags beside answers', choices: [['on', 'On'], ['off', 'Off']], parse: (v) => v === 'on', value: (v) => (v ? 'on' : 'off') },
+  { key: 'showNames', legend: 'Country names on map', choices: [['on', 'On'], ['off', 'Off']], parse: (v) => v === 'on', value: (v) => (v ? 'on' : 'off') },
 ];
 
 export function initGamePanel(doc = document) {
@@ -188,6 +189,7 @@ export function initGamePanel(doc = document) {
   const radios = {};
   let levelRow = null, levelDesc = null; // the Difficulty row (not in Find) and the line under it
   let flagsRow = null;                   // the Flags beside answers row (Find and Name only)
+  let namesRow = null;                   // the Country names on map row (the flag modes only)
   let uid = 0;
   for (const g of OPTION_GROUPS) {
     const set = doc.createElement('fieldset');
@@ -211,6 +213,7 @@ export function initGamePanel(doc = document) {
     }
     set.append(legend, seg);
     if (g.key === 'showFlags') flagsRow = set;
+    if (g.key === 'showNames') namesRow = set;
     if (g.key === 'level') {
       levelRow = doc.createElement('div');
       levelDesc = doc.createElement('p');
@@ -237,6 +240,7 @@ export function initGamePanel(doc = document) {
     const rows = settingsRows(settings.mode);
     levelRow.hidden = !rows.level;
     flagsRow.hidden = !rows.flags;
+    namesRow.hidden = !rows.names;
     levelDesc.textContent = LEVEL_DESCRIPTIONS[settings.mode]?.[settings.level] ?? LEVEL_DESCRIPTIONS.name[settings.level];
     for (const g of OPTION_GROUPS) for (const r of radios[g.key]) r.checked = r.value === g.value(settings[g.key]);
     regionSelect.value = settings.region ?? '';

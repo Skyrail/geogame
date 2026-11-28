@@ -4,7 +4,8 @@ import { REGION_IDS, regionLabel } from './regions.js';
 
 // region: null = World, else a continent or region id. level only matters in LEVEL_MODES.
 // showFlags: a flag beside the answer in Find and Name games (the flag modes always show flags).
-export const DEFAULT_SETTINGS = { mode: 'find', level: 'medium', maxTries: 3, timer: true, count: null, region: null, showFlags: true };
+// showNames: country-name labels on the map in the flag modes (Name the flag and Pick the flag); the other modes never have them.
+export const DEFAULT_SETTINGS = { mode: 'find', level: 'medium', maxTries: 3, timer: true, count: null, region: null, showFlags: true, showNames: true };
 export const MODE_OPTIONS = ['find', 'name', 'flag-name', 'flag-pick'];
 export const LEVEL_MODES = ['name', 'flag-pick']; // the modes that have a difficulty level (Name the flag is played by clicking the labelled map)
 export const FLAG_MODES = ['flag-name', 'flag-pick'];
@@ -31,12 +32,13 @@ export function normaliseSettings(raw) {
     count: COUNT_OPTIONS.includes(r.count) ? r.count : d.count,
     region: REGION_IDS.includes(r.region) ? r.region : d.region, // an id that no longer exists falls back to World
     showFlags: typeof r.showFlags === 'boolean' ? r.showFlags : d.showFlags, // a save from before flags has them on
+    showNames: typeof r.showNames === 'boolean' ? r.showNames : d.showNames, // a save from before this option has the labels on
   };
 }
 
 // 'Find the country · All 198 countries · 3 tries · timer on'; modes with a level show it:
 // 'Name the country (medium) · Western Africa: 10 of 16 countries · 3 tries · timer on'.
-// showFlags isn't part of the line.
+// showFlags and showNames aren't part of the line.
 // `poolSize` is how many countries the chosen region has (totalCountries for World).
 // A review round (`kind: 'review'`) gets a prefix, 'Review · ' or 'Review 2 · ' for the second, and counts its own `total`
 // (the set, ignoring the count option): 'Review · Find the country · Europe: 7 countries · 3 tries · timer on'.

@@ -29,6 +29,14 @@ test('the map carries country-name labels', async ({ page }) => {
   await expect(page.locator('#map .labels').first()).toBeVisible();
 });
 
+test('Country names on map Off: the labels are gone', async ({ page }) => {
+  await startGame(page, { mode: 'flag-name', showNames: false });
+  await expect(page.locator('#map .labels text:visible')).toHaveCount(0);
+  const t = await target(page);
+  await clickCountry(page, t.id); // still playable without the labels
+  await expect(countryEl(page, t.id)).toHaveAttribute('data-state', 'correct');
+});
+
 test('a correct click turns green and shows ✓ with the country\'s flag', async ({ page }) => {
   await startGame(page, { mode: 'flag-name' });
   const t = await target(page);
