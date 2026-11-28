@@ -64,8 +64,10 @@ export function initTouchInput(svg, view) {
       }
     }
   };
-  svg.addEventListener('pointerup', lift);
-  svg.addEventListener('pointercancel', lift);
+  // On the window, not the svg: if the finger's target element is replaced or moved mid-touch the up event lands elsewhere, and a
+  // stale finger would turn the next tap into a pinch.
+  window.addEventListener('pointerup', lift, true);
+  window.addEventListener('pointercancel', lift, true);
 
   // Capture phase, so nothing else sees the click that ends a gesture.
   svg.addEventListener('click', (e) => {

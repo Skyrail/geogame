@@ -13,6 +13,7 @@ import { flagUrl } from './flags.js';
 import { mulberry32 } from './rng.js';
 import { createTimer } from './timer.js';
 import { createCountdown } from './countdown.js';
+import { isNarrow, coverInset, watchSheet } from './layout.js';
 import { loadGame, saveGame, clearGame, loadPrefs, savePrefs, loadStats, saveStats, clearStats, readExportParts, applyImport } from './store.js';
 import { buildExport, exportFileName, parseImport, mergeStats, describeImport, describeGame } from './transfer.js';
 import { downloadText } from './ui/download.js';
@@ -77,6 +78,7 @@ initMouseInput(svg, view, {
 });
 
 initTouchInput(svg, view);
+watchSheet([document.getElementById('game-panel'), document.getElementById('end-panel')]); // --sheet-h: where the zoom buttons sit on a narrow screen
 
 // A tap/click (not the end of a drag: input-mouse.js swallows those) becomes a 'countryclick'.
 // An ocean click has id: null; a click outside the Equal Earth outline has lonLat: null.
@@ -344,17 +346,21 @@ function showPrompt() {
   debug?.refresh();
 }
 
-// A camera that fits `box` into the part of the map not covered by a panel `panelWidth` px wide at the right.
-function fitBeside(box, panelWidth, opts) {
-  const [cw, ch] = size();
-  const pw = Math.min(panelWidth, cw - 1);
-  const st = vp.fitBox(box, cw - pw, ch, opts);
-  return vp.normalise({ ...st, cx: st.cx + (pw / 2) * vp.unitsPerPx(st, cw, ch) }, cw, ch);
-}
+// How much of the map a panel covers, for the camera: beside it on a wide screen (a docked side panel; the top-centre card of the
+// click games covers nothing), above it on a narrow one (a bottom sheet). See layout.js.
+const gamePanelEl = document.getElementById('game-panel'), endPanelEl = document.getElementById('end-panel');
+const coverOf = (el) => coverInset({ narrow: isNarrow(), side: el.classList.contains('gp-side') || el === endPanelEl, width: el.hidden ? 0 : el.offsetWidth, height: el.hidden ? 0 : el.offsetHeight });
+const gameCover = () => coverOf(gamePanelEl);
+// Only a narrow screen's bottom sheet changes how the click games and the home view are framed; on a wide screen they use the whole map
+// as before (Name the flag's side panel is not allowed for).
+const wholeMapUnlessNarrow = () => (isNarrow() ? gameCover() : { right: 0, bottom: 0 });
+
+// A camera that fits `box` into the part of the map the game panel leaves free.
+const fitFree = (box, opts, cover = gameCover()) => vp.fitClear(box, ...size(), cover, opts);
 
 // Games with the side panel: the camera frames the target with its neighbours, beside the panel at its current width
-// (Pick the flag's is wider than the others').
-const nameView = (country) => fitBeside(countryBox(country, equalEarth), panel.width ? panel.width + 16 : 0, { pad: 1.5, maxZoom: 6 });
+// (Pick the flag's is wider than the others'), or above the sheet on a narrow screen.
+const nameView = (country) => fitFree(countryBox(country, equalEarth), { pad: 1.5, maxZoom: 6 });
 
 // The current country of a Name or Pick the flag game: fill and outline it (only while it is being asked), fly to it, and set up the answer controls.
 function presentTarget(asking) {
@@ -429,7 +435,7 @@ function showEnd() {
         setCountryHighlight(svg, id);
         showCapitalDot(id, results.find((r) => r.id === id)?.outcome === 'missed' ? 'missed' : 'correct'); // the capital modes show its dot
         cancelFly();
-        cancelFly = flyTo(view, fitBeside(countryBox(byId.get(id), equalEarth), endPanel.width));
+        cancelFly = flyTo(view, fitFree(countryBox(byId.get(id), equalEarth), undefined, coverOf(endPanelEl)));
       },
       onPlayAgain: exitToStart,
       onReview: () => startReview(toReview, gameKind === 'review' ? reviewRound + 1 : 1),
@@ -447,12 +453,18 @@ function reveal(id, timedOut = false) {
   panel.setStats(game.stats);
   if (!isClickGame()) panel.lockAnswer();
   cancelFly();
-  cancelFly = flyTo(view, isClickGame() ? vp.fitBox(countryBox(country, equalEarth), ...view.size()) : nameView(country));
+  cancelFly = flyTo(view, isClickGame() ? fitFree(countryBox(country, equalEarth), undefined, wholeMapUnlessNarrow()) : nameView(country));
   panel.showNext(onNext);
 }
 
 // The game's home view: the region's frame, or the whole world. (The manual reset control always goes to the whole world.)
-const homeView = () => (homeBox ? vp.fitBox(homeBox, ...size()) : vp.reset(...size()));
+// On a narrow screen the sheet covers the lower part of the map, so the home view is framed in what is left above it.
+const WORLD_BOX = [-vp.W / 2, -vp.H / 2, vp.W / 2, vp.H / 2];
+const homeView = () => {
+  const cover = wholeMapUnlessNarrow();
+  if (cover.right === 0 && cover.bottom === 0) return homeBox ? vp.fitBox(homeBox, ...size()) : vp.reset(...size());
+  return vp.fitClear(homeBox ?? WORLD_BOX, ...size(), cover, { pad: homeBox ? 0.25 : 0 });
+};
 
 // Sets up the region for a game that is starting or continuing: its countries, the grey-out, the home frame and the camera.
 // `extraIds` are countries that must stay playable even if the region table has changed since (the saved game's own order).
@@ -523,6 +535,12 @@ function exitToStart() {
   syncTimer();
 }
 
+// On a narrow screen the sheet's height depends on its content, so once a game's first question is up the home view is framed again
+// above it (a wide screen's home view doesn't depend on the panel).
+function reframe() {
+  if (isNarrow() && !(game && !isClickGame())) view.set(homeView());
+}
+
 function newGame() {
   clearGame();
   resetBoard();
@@ -537,6 +555,7 @@ function newGame() {
   panel.setTimerVisible(settings.timer);
   timer = createTimer();
   showPrompt();
+  reframe();
   persist();
   syncTimer();
 }
@@ -558,6 +577,7 @@ function startFixedSet(ids, kind, round = null) {
   panel.setTimerVisible(settings.timer);
   timer = createTimer();
   showPrompt();
+  reframe();
   persist();
   syncTimer();
 }
@@ -592,6 +612,7 @@ function continueGame(restored, saved) {
   savedAtElapsed = saved.elapsedMs;
   for (const { id, outcome } of game.results) setCountryState(svg, id, outcome === 'found' ? 'correct' : 'missed');
   showPrompt();
+  reframe();
   if (game.phase === 'revealed') {
     showCapitalDot(game.current.id, 'missed');
     say('reveal', game.current.id); // Find: no fly, the camera starts at the home view

@@ -189,8 +189,13 @@ export async function playRound(page, opts, count, plan = () => 'ok') {
         out.shaky.push(t.id);
         await answerWrongly(page, opts, t, out.asked);
       }
-      // After a skip the camera is still flying back, so a country may not be clickable for a moment.
-      await expect(() => answerCorrectly(page, opts)).toPass();
+      // After a skip the camera is still flying back, so a country may not be clickable for a moment; and a click can land before the
+      // page is ready for it, so check that it counted (the next country is up, or the game is over) and try again if not.
+      await expect(async () => {
+        if ((await target(page))?.id === t.id) await answerCorrectly(page, opts);
+        const now = await target(page);
+        expect(now === null || now.id !== t.id, `${t.id} was not answered`).toBe(true);
+      }).toPass();
     }
   }
   await expect(page.locator('#end-panel')).toBeVisible();

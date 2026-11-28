@@ -96,6 +96,22 @@ export function fitBox([x0, y0, x1, y1], clientW, clientH, { pad = 0.25, maxZoom
   return normalise({ cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, zoom }, clientW, clientH);
 }
 
+// Like fitBox, but the box is framed in the part of the view a panel leaves free: `right` px covered at the right (a docked side
+// panel) and `bottom` px at the bottom (a bottom sheet). With bottom 0 it is the same as fitBox on the narrower width, shifted so
+// the box sits in the free part.
+export function fitClear([x0, y0, x1, y1], clientW, clientH, { right = 0, bottom = 0 } = {}, { pad = 0.25, maxZoom = 10 } = {}) {
+  const r = clamp(right, 0, clientW - 1), b = clamp(bottom, 0, clientH - 1);
+  const f = 1 + 2 * pad;
+  const bw = (x1 - x0) * f, bh = (y1 - y0) * f;
+  // The visible height is H / zoom map units and the free part is a fraction of it; the box must fit that part.
+  const fitH = bh > 0 ? (H * (clientH - b)) / (clientH * bh) : Infinity;
+  const fitW = bw > 0 ? (H * (clientW - r)) / (clientH * bw) : Infinity;
+  const zoom = clamp(Math.min(fitH, fitW), MIN_ZOOM, Math.min(maxZoom, MAX_ZOOM));
+  const u = H / zoom / clientH; // map units per px
+  // The free part's centre is right/2 px left of and bottom/2 px above the view's: put the box there.
+  return normalise({ cx: (x0 + x1) / 2 + (r / 2) * u, cy: (y0 + y1) / 2 + (b / 2) * u, zoom }, clientW, clientH);
+}
+
 // Interpolate between two views: cx the short way round the world, zoom in log space.
 export function lerpView(a, b, t) {
   const dx = wrapX(b.cx - a.cx);
