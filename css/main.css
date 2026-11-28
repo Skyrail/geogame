@@ -4,6 +4,9 @@
   --land-hover: #f2c46d;
   --border: #7a7568;
   --territory: #dcd8ca;
+  --correct: #8fd19e;
+  --missed: #f2c46d;
+  --wrong: #e88c8c;
 }
 
 html, body {
@@ -27,15 +30,17 @@ html, body {
   vector-effect: non-scaling-stroke;
 }
 
-#countries path:hover {
-  fill: var(--land-hover);
-}
-
 /* Dependencies and territories: scenery only, so the map looks complete. */
-#territories {
+.territories {
   pointer-events: none;
 }
 
-#territories path {
+.territories path {
   fill: var(--territory);
 }
+
+/* State is set from JS via setCountryState(), so a hovered microstate circle lights its outline too. */
+.countries path[data-state="hover"] { fill: var(--land-hover); }
+.countries path[data-state="correct"] { fill: var(--correct); }
+.countries path[data-state="missed"] { fill: var(--missed); }
+.countries path[data-state="wrong"] { fill: var(--wrong); }

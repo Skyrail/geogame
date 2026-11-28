@@ -18,37 +18,46 @@ function pathData(polygons, project) {
   return parts.join('');
 }
 
+function makeGroup(className, items, project) {
+  const group = document.createElementNS(SVG_NS, 'g');
+  group.setAttribute('class', className);
+  for (const item of items) {
+    const path = document.createElementNS(SVG_NS, 'path');
+    path.setAttribute('data-id', item.id);
+    path.setAttribute('fill-rule', 'evenodd');
+    path.setAttribute('d', pathData(item.polygons, project));
+    group.append(path); // no <title>: a tooltip would give the answer away
+  }
+  return group;
+}
+
 // `territories` (optional) are decorative: drawn underneath, never interactive.
+// Classes, not ids, because the world group gets cloned for the east–west wrap.
 export function renderMap(svg, countries, projection, territories = []) {
-  // viewBox from the projected extent of the whole world
   const [maxX] = projection.project([180, 0]);
   const [, maxY] = projection.project([0, 90]);
   const w = maxX * SCALE, h = maxY * SCALE;
   svg.setAttribute('viewBox', `${r2(-w)} ${r2(-h)} ${r2(2 * w)} ${r2(2 * h)}`);
-  svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   svg.replaceChildren();
 
-  const makeGroup = (id, items, withTitle) => {
-    const group = document.createElementNS(SVG_NS, 'g');
-    group.setAttribute('id', id);
-    for (const item of items) {
-      const path = document.createElementNS(SVG_NS, 'path');
-      path.setAttribute('data-id', item.id);
-      path.setAttribute('fill-rule', 'evenodd');
-      path.setAttribute('d', pathData(item.polygons, projection.project));
-      if (withTitle) {
-        const title = document.createElementNS(SVG_NS, 'title');
-        title.textContent = item.name;
-        path.append(title);
-      }
-      group.append(path);
-    }
-    return group;
-  };
-
-  svg.append(makeGroup('territories', territories, false));
-  const group = makeGroup('countries', countries, true);
-  svg.append(group);
+  const world = document.createElementNS(SVG_NS, 'g');
+  world.setAttribute('class', 'world');
+  world.append(
+    makeGroup('territories', territories, projection.project),
+    makeGroup('countries', countries, projection.project),
+    makeGroup('microstates', [], projection.project),
+  );
+  svg.append(world);
   console.log(`Rendered ${countries.length} countries (+ ${territories.length} decorative territories)`);
-  return group;
+  return { world, worldWidth: 2 * w, worldHeight: 2 * h };
+}
+
+// state: 'hover' | 'correct' | 'missed' | 'wrong' | null.
+// Sets data-state on every country path and microstate circle with this id, in every world copy.
+export function setCountryState(svg, id, state) {
+  for (const el of svg.querySelectorAll('.countries [data-id], .microstates [data-id]')) {
+    if (el.dataset.id !== id) continue;
+    if (state) el.setAttribute('data-state', state);
+    else el.removeAttribute('data-state');
+  }
 }
