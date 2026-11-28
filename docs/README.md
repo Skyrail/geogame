@@ -26,7 +26,7 @@ A copy of the project's design docs, kept in the repo so they can be read outsid
 | 14 | Timed rounds | Done |
 | 15 | Touch support | Done |
 | 16 | Packaging and hosting (dist/, release zip, GitHub Pages) | Done |
-| 17 | More projections (Equal Earth, Mercator, Winkel Tripel) and a centre country | Planned |
+| 17 | More projections (Equal Earth, Mercator, Winkel Tripel) and a centre country | Built (see notes; docs and some specs outstanding) |
 | 18 | Name and flag extras (guessed names on the map, more alt names, Match the flags, flag hint in Find) | Planned |
 
 All milestone briefs and the table in `design/first-steps.md` now agree on status. Tests now: 410 unit (`node --test`) and 185 Playwright specs (`npm run e2e`, both projects; `npm run e2e:dist` runs the same specs against the build).
