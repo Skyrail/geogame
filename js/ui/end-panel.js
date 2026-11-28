@@ -58,7 +58,7 @@ export function initEndPanel(doc = document) {
         ...row('First try', String(stats.firstTry)),
         ...row('Missed', String(stats.missed)),
       );
-      const parts = [section('Missed', missed, 'None. Perfect game!', onSelect)];
+      const parts = [section('Missed', missed, endedEarly ? 'None.' : 'None. Perfect game!', onSelect)];
       if (endedEarly) parts.push(section('Not reached', unreached, 'None.', onSelect));
       lists.replaceChildren(...parts);
       again.onclick = () => onPlayAgain?.();
