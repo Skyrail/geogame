@@ -134,3 +134,9 @@ test('showNames: default on; booleans kept; anything else is on', () => {
   for (const showNames of ['no', 0, 1, null, undefined, [], {}]) assert.equal(normaliseSettings({ showNames }).showNames, true);
   assert.equal(normaliseSettings({ showNames: false, showFlags: 'x' }).showNames, false); // each key falls back alone
 });
+
+test('describeSettings: a practice game says Practice and counts its own countries', () => {
+  const eu = { ...DEFAULT_SETTINGS, region: 'europe', count: 10 };
+  assert.equal(describeSettings(eu, 49, 198, { kind: 'practice', total: 3 }), 'Practice · Find the country · Europe: 3 countries · 3 tries · timer on');
+  assert.equal(describeSettings(DEFAULT_SETTINGS, 198, 198, { kind: 'practice', total: 1 }), 'Practice · Find the country · 1 country · 3 tries · timer on');
+});

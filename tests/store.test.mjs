@@ -175,7 +175,6 @@ test('saving a review without a valid round saves round 1', () => {
 
 test('a bad kind or round loads as a normal game', () => {
   const bad = [
-    { kind: 'practice', round: 1 },          // not (yet) a kind
     { kind: 'bogus' }, { kind: 5 }, { kind: null }, { kind: ['review'], round: 1 },
     { kind: 'review' },                       // a review needs its round
     { kind: 'review', round: 0 }, { kind: 'review', round: -2 }, { kind: 'review', round: 1.5 }, { kind: 'review', round: '2' },
@@ -222,4 +221,16 @@ test('stats: storage that throws never throws', () => {
   assert.equal(saveStats(emptyStats(), boom), false);
   clearStats(boom);
   assert.deepEqual(loadStats(null), emptyStats());
+});
+
+test('a practice save has kind practice and no round; practice is saved without one', () => {
+  const s = fakeStorage();
+  saveGame({ seed: 1, settings: {}, game, kind: 'practice', round: 3 }, s);
+  assert.equal(JSON.parse(s.map.get(KEY)).kind, 'practice');
+  assert.equal('round' in JSON.parse(s.map.get(KEY)), false);
+  const d = loadGame(s);
+  assert.equal(d.kind, 'practice');
+  assert.equal(d.round, null);
+  s.setItem(KEY, JSON.stringify({ v: 1, settings: {}, elapsedMs: 0, game, kind: 'practice', round: 2 }));
+  assert.deepEqual([loadGame(s).kind, loadGame(s).round], ['practice', null]);
 });

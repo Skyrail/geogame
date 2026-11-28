@@ -60,14 +60,15 @@ export function initEndPanel(doc = document) {
   return {
     // showFlags + flagUrl(id): a small flag before each missed or shaky country's name. Without them the lists are plain text.
     // newBest: the game set a personal best (a badge by the title). bestText: the standing best, as text, for a Best row (null: none).
-    // kind: 'game' | 'review' (titles, and "All cleared!"). shaky: the countries found after a wrong try, listed only when
+    // kind: 'game' | 'review' | 'practice' (titles, and "All cleared!"). shaky: the countries found after a wrong try, listed only when
     // showShaky (more than one try per country). reviewCount: how many countries a review would ask; 0 hides the button.
     showEnd({
       stats, timeMs, endedEarly = false, kind = 'game', missed = [], shaky = [], showShaky = false, unreached = [], reviewCount = 0,
       settingsLine = '', showTime = true, newBest = false, bestText = null, showFlags = false, flagUrl = null,
     }, { onSelect, onPlayAgain, onReview } = {}) {
       const isReview = kind === 'review';
-      title.textContent = isReview ? (endedEarly ? 'Review ended' : 'Review done!') : (endedEarly ? 'Game ended' : 'All done!');
+      const name = isReview ? 'Review' : kind === 'practice' ? 'Practice' : null;
+      title.textContent = name ? (endedEarly ? `${name} ended` : `${name} done!`) : (endedEarly ? 'Game ended' : 'All done!');
       settingsEl.textContent = settingsLine;
       settingsEl.hidden = !settingsLine;
       badge.hidden = !newBest;

@@ -148,3 +148,8 @@ test('bestLine: the best for the selected options, or none yet; count at or abov
   assert.equal(bestLine(bests, { mode: 'find', region: null, count: 20, maxTries: 1 }, 198), 'Best: 20 / 20 · 20 first try');
   assert.equal(bestLine({}, s, 49), 'No best yet for these options');
 });
+
+test('formatSavedLine: a practice game says practice', () => {
+  const s = { found: 2, missed: 1, total: 7, elapsedMs: 41000 };
+  assert.equal(formatSavedLine({ ...s, mode: 'find', kind: 'practice' }), 'Game in progress (Find the country, practice): 2 / 7 found · 1 missed · 0:41');
+});

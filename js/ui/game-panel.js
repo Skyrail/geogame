@@ -81,9 +81,9 @@ export function formatAnswer(result, { name = null, flagUrl = null, showFlag = f
 }
 
 // 'Game in progress (Name the country): 12 / 49 found · 1 missed · 3:10' (no time when the saved game had its timer off).
-// A saved review says so: 'Game in progress (Find the country, review): 2 / 7 found · 1 missed · 0:41'.
+// A saved review or practice game says so: 'Game in progress (Find the country, review): 2 / 7 found · 1 missed · 0:41'.
 export function formatSavedLine({ mode = 'find', kind = 'game', found, missed, total, elapsedMs, timer }) {
-  return `Game in progress (${MODE_LABELS[mode] ?? MODE_LABELS.find}${kind === 'review' ? ', review' : ''}): ${formatStats({ found, missed, total }, timer === false ? undefined : elapsedMs)}`;
+  return `Game in progress (${MODE_LABELS[mode] ?? MODE_LABELS.find}${kind === 'review' ? ', review' : kind === 'practice' ? ', practice' : ''}): ${formatStats({ found, missed, total }, timer === false ? undefined : elapsedMs)}`;
 }
 
 // Messages for Name the country.
@@ -132,7 +132,7 @@ export function initGamePanel(doc = document) {
   const prompt = $('gp-prompt'), tries = $('gp-tries'), hint = $('gp-hint'), message = $('gp-message');
   const counts = $('gp-counts'), time = $('gp-time'), timeWrap = $('gp-time-wrap');
   const skip = $('gp-skip'), next = $('gp-next');
-  const play = $('start-play'), cont = $('start-continue'), fresh = $('start-new');
+  const play = $('start-play'), cont = $('start-continue'), fresh = $('start-new'), practice = $('start-practice');
   const intro = $('start-intro'), savedLine = $('start-saved'), bestEl = $('start-best');
   const options = $('start-options'), optSummary = $('opt-summary'), optGroups = $('opt-groups');
   const title = $('start-title'), modeBox = $('start-modes'), label = $('gp-label');
@@ -142,6 +142,7 @@ export function initGamePanel(doc = document) {
   let onSettingsChange = null;
   let totalCountries = 0;
   let bests = {}; // stats.bests, for the best line
+  let weakCount = () => 0; // settings → how many countries "Practise your weakest" would ask
   let regionCounts = new Map(); // region id → how many countries it has (for the summary)
 
   // Region row: a labelled native <select>, filled by showStart from regionOptions.
@@ -256,6 +257,9 @@ export function initGamePanel(doc = document) {
     optSummary.textContent = `Options: ${describeSettings(settings, regionCounts.get(settings.region) ?? totalCountries, totalCountries)}`;
     intro.textContent = introText(settings.mode, settings.maxTries);
     bestEl.textContent = bestLine(bests, settings, regionCounts.get(settings.region) ?? totalCountries);
+    const weak = weakCount(settings);
+    practice.hidden = weak < 1;
+    practice.textContent = `Practise your weakest ${weak}`;
   }
 
   const onOptionChange = () => {
@@ -399,11 +403,12 @@ export function initGamePanel(doc = document) {
     // saved: { mode, found, missed, total, elapsedMs, timer } shows Continue / New game instead of Play (timer false hides the time).
     // settings / onSettingsChange drive the Options disclosure, which applies to Play and New game only.
     // regionOptions: regionOptions(countries), the choices for the Region select.
-    showStart({ settings = DEFAULT_SETTINGS, totalCountries: total = 0, regionOptions = [], onSettingsChange: onChange, bests: standing = {}, onPlay, saved = null, onContinue, onNewGame } = {}) {
+    showStart({ settings = DEFAULT_SETTINGS, totalCountries: total = 0, regionOptions = [], onSettingsChange: onChange, bests: standing = {}, practiceCount: countWeak = () => 0, onPractice, onPlay, saved = null, onContinue, onNewGame } = {}) {
       totalCountries = total;
       onSettingsChange = onChange ?? null;
       options.open = false;
       bests = standing;
+      weakCount = countWeak;
       fillRegionSelect(regionOptions);
       renderSettings(normaliseSettings(settings));
       panel.hidden = true;
@@ -416,6 +421,7 @@ export function initGamePanel(doc = document) {
       play.onclick = closeOverlay(onPlay);
       cont.onclick = closeOverlay(onContinue);
       fresh.onclick = closeOverlay(onNewGame);
+      practice.onclick = closeOverlay(onPractice);
       if (saved) {
         savedLine.textContent = formatSavedLine(saved);
         cont.focus();

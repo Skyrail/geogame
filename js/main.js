@@ -12,7 +12,7 @@ import { flagUrl } from './flags.js';
 import { mulberry32 } from './rng.js';
 import { createTimer } from './timer.js';
 import { loadGame, saveGame, clearGame, loadPrefs, savePrefs, loadStats, saveStats } from './store.js';
-import { bestKey, recordGame, formatBest } from './stats.js';
+import { bestKey, recordGame, formatBest, weakest } from './stats.js';
 import { normaliseSettings, describeSettings, FLAG_MODES } from './settings.js';
 import { regionOptions, countriesInRegion, restorePool, hasMixedSubregions } from './regions.js';
 import { regionFrame } from './map/region-view.js';
@@ -122,7 +122,7 @@ const pauseMenu = initPauseMenu({
 const FLASH_MS = 1000;
 const SAVE_EVERY_MS = 10000; // of running time
 let game = null;
-let gameKind = 'game'; // 'game', or 'review' (a round of the countries missed or shaky in the game before)
+let gameKind = 'game'; // 'game', 'review' (a round of the countries missed or shaky in the game before) or 'practice' (the weakest on record)
 let reviewRound = null; // a review's number: 1 for the first, 2 for a review of that review, …
 let gameSeed = null;   // the seed this game was shuffled with (null = random)
 let stats = loadStats();                // bests, history and the per-country record (written when a game ends)
@@ -413,16 +413,15 @@ function newGame() {
   syncTimer();
 }
 
-// A review round after a game: the same mode, level, tries, timer, flags and region as the game that just ended (`settings` is
-// still its own), asking only `ids` (shuffled with the game's rng). The distractors still come from the region's pool.
-// The start card's prefs are untouched, and the timer starts from 0.
-function startReview(ids, round) {
+// A game of just `ids` (shuffled with the seed's rng), with the current `settings`; the distractors still come from the region's
+// pool. The timer starts from 0 and the start card's prefs are untouched. kind: 'review' (with its round number) or 'practice'.
+function startFixedSet(ids, kind, round = null) {
   if (!ids.length) return;
   clearGame();
   resetBoard();
   gameSeed = seed;
   applyRegion(settings.region);
-  gameKind = 'review';
+  gameKind = kind;
   reviewRound = round;
   game = MODES[settings.mode].create(pool, settings, seed === null ? Math.random : mulberry32(seed), ids);
   setupAnswerUi();
@@ -432,6 +431,19 @@ function startReview(ids, round) {
   showPrompt();
   persist();
   syncTimer();
+}
+
+// A review round after a game: the same mode, level, tries, timer, flags and region as the game that just ended (`settings` is
+// still its own).
+const startReview = (ids, round) => startFixedSet(ids, 'review', round);
+
+// The weakest countries on record for the card's mode and region, worst first (see stats.js).
+const weakestFor = (s) => weakest(stats, s.mode, countriesInRegion(countries, s.region).map((c) => c.id), undefined, (id) => byId.get(id).name);
+
+// "Practise your weakest": those countries with the card's options (the count is ignored). Replaces any saved game, like New game.
+function startPractice() {
+  settings = { ...prefs };
+  startFixedSet(weakestFor(settings).map((w) => w.id), 'practice');
 }
 
 function continueGame(restored, saved) {
@@ -516,6 +528,8 @@ function showStartCard() {
     totalCountries: countries.length,
     bests: stats.bests,
     regionOptions: regionOptions(countries),
+    practiceCount: (s) => weakestFor(s).length,
+    onPractice: startPractice,
     onSettingsChange(s) { prefs = s; savePrefs(s); },
   };
   if (restored) {

@@ -99,6 +99,8 @@ test('titles: game and review, finished and ended early', () => {
   assert.equal(title({ endedEarly: true }), 'Game ended');
   assert.equal(title({ kind: 'review', endedEarly: false }), 'Review done!');
   assert.equal(title({ kind: 'review', endedEarly: true }), 'Review ended');
+  assert.equal(title({ kind: 'practice', endedEarly: false }), 'Practice done!');
+  assert.equal(title({ kind: 'practice', endedEarly: true }), 'Practice ended');
 });
 
 test('Review again button: names the count; a clean finished review says "All cleared!" and has no button', () => {

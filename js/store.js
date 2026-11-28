@@ -9,7 +9,7 @@ export const PREFS_KEY = 'geogame.v1.prefs';
 export const STATS_KEY = 'geogame.v1.stats';
 const VERSION = 1;
 // What a saved game is. Optional in the save (a save without it is a 'game'); a small list, not a boolean: M11 adds 'practice'.
-export const KINDS = ['game', 'review'];
+export const KINDS = ['game', 'review', 'practice'];
 
 function defaultStorage() {
   try { return globalThis.localStorage ?? null; } catch { return null; } // access itself can throw
@@ -24,7 +24,7 @@ function removeKey(storage, key) {
 const remove = (storage) => removeKey(storage, KEY);
 
 // → { v, savedAt, seed, settings, elapsedMs, game, kind, round } or null. `kind` is 'game' unless the save says 'review' with a
-// valid `round` (an integer >= 1, the review's number); anything else is a normal game, and `round` is then null.
+// valid `round` (an integer >= 1, the review's number) or 'practice' (no round); anything else is a normal game, and `round` is then null.
 export function loadGame(storage = defaultStorage()) {
   let raw;
   try { raw = storage?.getItem(KEY); } catch { return null; }
@@ -35,17 +35,18 @@ export function loadGame(storage = defaultStorage()) {
   const review = data.kind === 'review' && Number.isInteger(data.round) && data.round >= 1;
   return {
     ...data,
-    kind: review ? 'review' : 'game',
+    kind: review ? 'review' : data.kind === 'practice' ? 'practice' : 'game',
     round: review ? data.round : null,
     settings: isObject(data.settings) ? data.settings : {},
     elapsedMs: Number.isFinite(data.elapsedMs) && data.elapsedMs >= 0 ? data.elapsedMs : 0,
   };
 }
 
-// A review is saved with kind: 'review' and its round number; a normal game is saved without either field.
+// A review is saved with kind: 'review' and its round number, a practice game with kind: 'practice'; a normal game without either field.
 export function saveGame({ seed = null, settings = {}, elapsedMs = 0, game, kind = 'game', round = null }, storage = defaultStorage()) {
   const value = { v: VERSION, savedAt: new Date().toISOString(), seed, settings, elapsedMs, game };
   if (kind === 'review') Object.assign(value, { kind, round: Number.isInteger(round) && round >= 1 ? round : 1 });
+  else if (kind === 'practice') value.kind = kind;
   try {
     storage?.setItem(KEY, JSON.stringify(value));
     return true;
