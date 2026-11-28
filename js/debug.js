@@ -2,7 +2,7 @@
 
 import { distanceToBorderKm } from './geo/distance.js';
 
-export function initDebug({ svg, countries, view, microstateCount, seed = null, getTarget = () => null, getTimer = () => null, getSettings = () => null, onClearSave = () => {} }) {
+export function initDebug({ svg, countries, view, microstateCount, seed = null, getTarget = () => null, getTimer = () => null, getSettings = () => null, getChoices = () => null, onClearSave = () => {} }) {
   const byId = new Map(countries.map((c) => [c.id, c]));
 
   const panel = document.createElement('div');
@@ -17,6 +17,7 @@ export function initDebug({ svg, countries, view, microstateCount, seed = null, 
     </label>
     <div data-f="distance">Target – · click to measure</div>
     <div>Settings: <b data-f="settings">no game</b></div>
+    <div data-row="choices" hidden>Choices: <b data-f="choices">–</b></div>
     <div>Timer: <b data-f="timer">–</b> <button type="button" data-f="clear">Clear save</button></div>`;
   document.body.append(panel);
 
@@ -59,6 +60,9 @@ export function initDebug({ svg, countries, view, microstateCount, seed = null, 
     const t = getTarget();
     f('playing').textContent = t ? `${t.name} (${t.id})` : '–';
     f('settings').textContent = getSettings() ?? 'no game';
+    const choices = getChoices(); // Easy only: the four buttons, in order
+    panel.querySelector('[data-row="choices"]').hidden = !choices;
+    if (choices) f('choices').textContent = choices.map((c) => `${c.name} (${c.id})`).join(' · ');
     const timer = getTimer();
     f('timer').textContent = timer ? `${timer.running ? 'running' : 'paused'} · ${Math.round(timer.elapsed())} ms` : '–';
   };

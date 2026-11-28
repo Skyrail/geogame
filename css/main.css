@@ -318,6 +318,9 @@ body.end-open .zoom-controls { right: calc(320px + 16px); }
 .overlay .pause-actions button.link:hover { background: var(--btn-hover); }
 #pause-status { font-variant-numeric: tabular-nums; }
 
+/* Start card: a fixed width, so the card doesn't resize when the Difficulty line changes. */
+#start-overlay .card { box-sizing: border-box; width: 560px; max-width: calc(100vw - 24px); }
+
 /* Start card: the two mode tiles (radios styled as cards) */
 .mode-tiles { display: flex; gap: 12px; margin: 0 0 16px; padding: 0; border: 0; min-width: 0; }
 .mode-tiles legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* visually hidden */
@@ -331,7 +334,7 @@ body.end-open .zoom-controls { right: calc(320px + 16px); }
 .tile input:checked + .tile-body strong::before { content: '◉ '; color: var(--accent); }
 .tile input:not(:checked):hover + .tile-body { background: var(--btn-hover); }
 .tile input:focus-visible + .tile-body { outline: 2px solid var(--focus); outline-offset: 2px; }
-.overlay .opt-desc { margin: 2px 0 0 96px; font-size: 13px; color: var(--text-muted); }
+.overlay .opt-desc { margin: 2px 0 0 192px; /* lines up with the segmented controls */ font-size: 13px; color: var(--text-muted); }
 
 /* Name the country: the panel docks at the top right (clear of the zoom buttons and the ?debug box), with the answer controls inside. */
 .game-panel.gp-side { top: 12px; left: auto; right: 16px; transform: none; width: 300px; min-width: 0; max-width: calc(100vw - 32px); }

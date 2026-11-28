@@ -14,7 +14,9 @@ Then open http://localhost:8000/. Any other static server works too.
 
 ## Play
 
-Press **Play**, then click each country as its name appears. With the default 3 tries per country, after the 2nd miss a subregion
+Pick a mode with the two tiles at the top of the start card, then press **Play**. See **Modes** below.
+
+In **Find the country**, click each country as its name appears. With the default 3 tries per country, after the 2nd miss a subregion
 hint appears (on the last try, never with 1 try), and after the last miss (or **Skip**) the country turns red (and stays red) and the camera flies to it; press **Next** or Enter to
 continue. The status line shows `found / total · missed · time`. The timer only runs while you're answering: it pauses
 while a revealed country waits for Next, when the tab is hidden or the window loses focus, and on the start card.
@@ -27,10 +29,27 @@ missed, stay uncoloured and are listed as not reached).
 When the game ends, a panel on the right shows your time, found / total with a percentage, first-try finds and the
 missed (and not reached) countries. Click a name to fly the map there and outline it. **Play again** goes back to the start screen.
 
+### Modes
+
+- **Find the country** (default): the game names a country and you click it. A wrong click flashes the country you clicked red and says how far it was from the right one.
+- **Name the country**: the map highlights a country (filled yellow, thick blue outline, camera flying to it with its neighbours; map clicks do nothing) and you name it, at one of three **Difficulty** levels:
+  - **Easy**: four buttons (keys **1–4**), the answer plus 3 of its 6 nearest countries in the region.
+  - **Medium**: a filter box above a list of **all** countries, so the list doesn't give the region away. Typing narrows it (accents and case ignored; alternative names count, so `ivory` finds Côte d'Ivoire); Up/Down and Enter, or a click, pick.
+  - **Hard**: type the name and press Enter or **Guess**. Case, accents, punctuation, `&`/`and`, `St`/`Saint` and a leading "The" are ignored, and alternative names work. Small typos are accepted when only one country is the closest match (none for names under 5 letters, 1 for 5–9, 2 for 10+); an exact name always wins, so `Niger` is never read as `Nigeria`. Text that matches no country says "Not a country I know" and `Congo` or `Korea` asks "Which one?"; neither costs a try, and the text stays so you can fix it. Guessing the same wrong country twice costs nothing.
+
+  A wrong guess at any level costs a try, flashes the guessed country red and says `That's Mali, 1,240 km away` (or `a neighbour`). On the last try (never with 1 try) a hint shows the first letter. Region, Countries, Tries and Timer work in both modes.
+
+A game keeps its mode (and level) for life: **Continue** resumes the saved mode whatever tile is selected, and the tiles only apply to **New game**.
+
+### Alternative names
+
+Hard and Medium also accept alternative names (`Ivory Coast`, `Czech Republic`, `UK`, …). They live in `ALT_NAMES` in `js/names.js` (country id → names), together with `AMBIGUOUS` (names that fit several countries). It is a starter set meant to be tweaked: add what you like. `altNames` in `data/countries.json` stays empty and is not rebuilt. A missing alternative name is never unfair: Hard says "Not a country I know" without costing a try, and Medium still lists the display name.
+
 ### Options
 
 The start card has a collapsed **Options** section (its summary line shows the current choice):
 
+- **Difficulty** (Name the country only, with a line under it describing the choice): Easy, Medium (default) or Hard.
 - **Region**: World (default), one of 5 continents or one of 17 regions, each shown with its country count (e.g. `Western Africa (16)`). Countries outside the region are greyed out and can't be clicked (no try is used), their microstate rings are hidden, and the camera frames the region at the start and after each answer. You can still pan and zoom anywhere, and the reset button goes to the whole world. The subregion hint is hidden when every country in the region shares one subregion (Caribbean, Western Asia), because it would be the same for all of them.
 - **Countries**: All, or a short game of 50, 20 or 10 random countries (`?seed` + the same region and count gives the same countries in the same order). In a region the count is capped at the region's size, so 50 in a small region means all of it.
 - **Tries**: 1 to 5 per country (default 3).
@@ -38,7 +57,7 @@ The start card has a collapsed **Options** section (its summary line shows the c
 
 The last choices are remembered in `localStorage` (key `geogame.v1.prefs`) and shown again on the next visit. A game keeps the
 settings it started with, so changing Options never affects a game in progress or a saved one; they apply to the next
-**Play** / **New game**. The end screen shows the settings under its heading, e.g. `Western Africa: 10 of 16 countries · 3 tries · timer on`.
+**Play** / **New game**. The end screen shows the settings under its heading, e.g. `Name the country (medium) · Western Africa: 10 of 16 countries · 3 tries · timer on` (Find games start `Find the country · `).
 
 ### Changing the regions
 
@@ -57,8 +76,8 @@ closed, and every 10 s while the timer runs. After a reload the start card offer
 country, tries, hint, time and the game's region come back; the camera starts at the region's frame) or **New game**. A save that no
 longer fits the country data is dropped quietly. Finishing or ending a game clears the save.
 
-The save's `settings` holds `{ maxTries, timer, count, region }` (`count` is `null` for all countries, `region` is `null` for World or a continent/region id). Missing or invalid values fall back to the
-defaults, so an older save with `settings: {}` continues with 3 tries, the timer on and the whole world, and a region id that no longer exists also becomes World. The `order` may be trimmed to a subset of
+The save's `settings` holds `{ mode, level, maxTries, timer, count, region }` (`mode` is `'find'` or `'name'`, `level` is `'easy'`, `'medium'` or `'hard'` and only matters in Name games, `count` is `null` for all countries, `region` is `null` for World or a continent/region id). Missing or invalid values fall back to the
+defaults, so an older save with `settings: {}` continues as a Find game with 3 tries, the timer on and the whole world, and a region id that no longer exists also becomes World. A Name game's save also holds the countries guessed wrongly so far (`tried`) and, on Easy, its four `choices`. The `order` may be trimmed to a subset of
 countries (with a matching `log`) for a shorter game; the saved `order` wins over `count`.
 
 `/?seed=42` plays the countries in a fixed order (handy for testing). Combine with debug: `/?debug&seed=42`.
@@ -71,13 +90,13 @@ All colours live as CSS variables in `css/theme.css`: edit the defaults there, o
 ### Debug mode
 
 Open `/?debug` for a small panel showing the hovered country, the last click (country · lon, lat), the zoom level and
-the microstate count, the country currently being asked, the seed, the current game's settings and the timer (running / paused, elapsed ms), with a
+the microstate count, the country currently being asked, the seed, the current game's settings (mode and level; on Easy also the four current choices) and the timer (running / paused, elapsed ms), with a
 **Clear save** button. Pick a target country to see the distance from each click to its border (km, or `inside`).
 
 ### Controls
 
 Mouse wheel / trackpad pinch or the `+` / `−` buttons to zoom (1×–40×), drag to pan, `⟲` or `0` to reset.
-Keys: `+`/`=`, `-`, `0`, arrow keys. The map wraps endlessly east–west.
+Keys: `+`/`=`, `-`, `0`, arrow keys (they are ignored while you type in the Name the country text boxes). Esc pauses. The map wraps endlessly east–west.
 
 ## Test
 
