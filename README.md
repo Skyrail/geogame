@@ -12,10 +12,18 @@ node tools/serve.mjs        # or: node tools/serve.mjs 3000
 
 Then open http://localhost:8000/. Any other static server works too.
 
+## Play
+
+Press **Play**, then click each country as its name appears. You get 3 tries per country: after the 2nd miss a subregion
+hint appears, and after the 3rd (or **Skip**) the country turns amber and the camera flies to it; press **Next** or Enter to
+continue. The counter shows `found / total · missed`. Reloading starts a new game (no saving yet).
+
+`/?seed=42` plays the countries in a fixed order (handy for testing). Combine with debug: `/?debug&seed=42`.
+
 ### Debug mode
 
 Open `/?debug` for a small panel showing the hovered country, the last click (country · lon, lat), the zoom level and
-the microstate count. Pick a target country to see the distance from each click to its border (km, or `inside`).
+the microstate count, the country currently being asked and the seed. Pick a target country to see the distance from each click to its border (km, or `inside`).
 
 ### Controls
 
