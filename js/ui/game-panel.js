@@ -1,6 +1,7 @@
 // Game panel and start overlay. Plain DOM setters, no game or map logic.
 
 import { formatTime } from '../timer.js';
+import { DEFAULT_SETTINGS, TRIES_OPTIONS, COUNT_OPTIONS, normaliseSettings, describeSettings } from '../settings.js';
 
 export function formatKm(km) {
   if (km == null) return 'Not that one';
@@ -14,15 +15,72 @@ export function formatStats({ found, missed, total }, ms) {
   return ms == null ? counts : `${counts} · ${formatTime(ms)}`;
 }
 
+// 'Click each country as its name appears. 3 tries each.' ('1 try each.' for 1)
+export const introText = (maxTries) => `Click each country as its name appears. ${maxTries === 1 ? '1 try' : `${maxTries} tries`} each.`;
+
+// The option rows. Radio values are strings; `parse` turns one back into a settings value.
+const OPTION_GROUPS = [
+  { key: 'count', legend: 'Countries', choices: COUNT_OPTIONS.map((v) => [v === null ? 'all' : String(v), v === null ? 'All' : String(v)]), parse: (v) => (v === 'all' ? null : Number(v)), value: (v) => (v === null ? 'all' : String(v)) },
+  { key: 'maxTries', legend: 'Tries', choices: TRIES_OPTIONS.map((v) => [String(v), String(v)]), parse: Number, value: String },
+  { key: 'timer', legend: 'Timer', choices: [['on', 'On'], ['off', 'Off']], parse: (v) => v === 'on', value: (v) => (v ? 'on' : 'off') },
+];
+
 export function initGamePanel(doc = document) {
   const $ = (id) => doc.getElementById(id);
   const panel = $('game-panel'), overlay = $('start-overlay');
   const prompt = $('gp-prompt'), tries = $('gp-tries'), hint = $('gp-hint'), message = $('gp-message');
-  const counts = $('gp-counts'), time = $('gp-time');
+  const counts = $('gp-counts'), time = $('gp-time'), timeWrap = $('gp-time-wrap');
   const skip = $('gp-skip'), next = $('gp-next');
   const play = $('start-play'), cont = $('start-continue'), fresh = $('start-new');
   const intro = $('start-intro'), savedLine = $('start-saved');
+  const options = $('start-options'), optSummary = $('opt-summary'), optGroups = $('opt-groups');
   let onNext = null;
+  let onSettingsChange = null;
+  let totalCountries = 0;
+
+  // Segmented controls: a fieldset per option, native radios (arrow keys, focus) with the label as the visible button.
+  const radios = {};
+  let uid = 0;
+  for (const g of OPTION_GROUPS) {
+    const set = doc.createElement('fieldset');
+    const legend = doc.createElement('legend');
+    legend.textContent = g.legend;
+    const seg = doc.createElement('div');
+    seg.className = 'seg';
+    radios[g.key] = [];
+    for (const [value, text] of g.choices) {
+      const label = doc.createElement('label');
+      const input = doc.createElement('input');
+      input.type = 'radio';
+      input.name = `opt-${g.key}`;
+      input.value = value;
+      input.id = `opt-${g.key}-${uid++}`;
+      const span = doc.createElement('span');
+      span.textContent = text;
+      label.append(input, span);
+      seg.append(label);
+      radios[g.key].push(input);
+    }
+    set.append(legend, seg);
+    optGroups.append(set);
+  }
+
+  const readSettings = () => normaliseSettings(Object.fromEntries(OPTION_GROUPS.map((g) => {
+    const checked = radios[g.key].find((r) => r.checked);
+    return [g.key, checked ? g.parse(checked.value) : DEFAULT_SETTINGS[g.key]];
+  })));
+
+  function renderSettings(settings) {
+    for (const g of OPTION_GROUPS) for (const r of radios[g.key]) r.checked = r.value === g.value(settings[g.key]);
+    optSummary.textContent = `Options: ${describeSettings(settings, totalCountries)}`;
+    intro.textContent = introText(settings.maxTries);
+  }
+
+  optGroups.addEventListener('change', () => {
+    const settings = readSettings();
+    renderSettings(settings);
+    onSettingsChange?.(settings);
+  });
 
   // Enter triggers Next from anywhere (a focused Next button already does it natively).
   doc.addEventListener('keydown', (e) => {
@@ -42,8 +100,13 @@ export function initGamePanel(doc = document) {
   }
 
   return {
-    // saved: { found, missed, total, elapsedMs } shows Continue / New game instead of Play.
-    showStart({ onPlay, saved = null, onContinue, onNewGame } = {}) {
+    // saved: { found, missed, total, elapsedMs, timer } shows Continue / New game instead of Play (timer false hides the time).
+    // settings / onSettingsChange drive the Options disclosure, which applies to Play and New game only.
+    showStart({ settings = DEFAULT_SETTINGS, totalCountries: total = 0, onSettingsChange: onChange, onPlay, saved = null, onContinue, onNewGame } = {}) {
+      totalCountries = total;
+      onSettingsChange = onChange ?? null;
+      options.open = false;
+      renderSettings(normaliseSettings(settings));
       panel.hidden = true;
       overlay.hidden = false;
       intro.hidden = !!saved;
@@ -55,7 +118,7 @@ export function initGamePanel(doc = document) {
       cont.onclick = closeOverlay(onContinue);
       fresh.onclick = closeOverlay(onNewGame);
       if (saved) {
-        savedLine.textContent = `Game in progress: ${formatStats(saved, saved.elapsedMs)}`;
+        savedLine.textContent = `Game in progress: ${formatStats(saved, saved.timer === false ? undefined : saved.elapsedMs)}`;
         cont.focus();
       } else {
         play.focus();
@@ -94,6 +157,7 @@ export function initGamePanel(doc = document) {
       if (time.textContent !== t) time.textContent = t;
     },
     setPaused(paused) { time.classList.toggle('paused', paused); },
+    setTimerVisible(visible) { timeWrap.hidden = !visible; },
     showNext(fn) {
       onNext = fn;
       skip.hidden = true;

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatKm, formatStats } from '../js/ui/game-panel.js';
+import { formatKm, formatStats, introText } from '../js/ui/game-panel.js';
 
 test('formatKm: rounded, grouped, under 1 km, null guard', () => {
   assert.equal(formatKm(412.4), '412 km out');
@@ -24,4 +24,10 @@ test('end panel: percentage rounds down; lists sort by English name', async () =
   assert.equal(percent(180, 198), 90);
   assert.equal(percent(0, 0), 0);
   assert.deepEqual(sortByName([{ name: 'Eswatini' }, { name: 'Åland' }, { name: 'burundi' }]).map((x) => x.name), ['Åland', 'burundi', 'Eswatini']);
+});
+
+test('introText follows the tries setting', () => {
+  assert.equal(introText(3), 'Click each country as its name appears. 3 tries each.');
+  assert.equal(introText(1), 'Click each country as its name appears. 1 try each.');
+  assert.equal(introText(5), 'Click each country as its name appears. 5 tries each.');
 });

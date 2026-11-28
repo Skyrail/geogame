@@ -209,6 +209,24 @@ html, body {
 .overlay button.secondary:hover { background: var(--btn-hover); }
 #start-saved { font-variant-numeric: tabular-nums; }
 
+/* Options disclosure on the start card */
+.options { margin: 0 0 18px; text-align: left; color: var(--text-soft); }
+.options summary { cursor: pointer; text-align: center; padding: 4px 8px; border-radius: 6px; }
+.options summary:hover { background: var(--btn-hover); }
+.options summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.opt-groups { display: grid; gap: 6px; margin-top: 8px; }
+.opt-groups fieldset { display: flex; align-items: center; gap: 12px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.opt-groups legend { float: left; width: 84px; padding: 0; color: var(--text-muted); } /* legend floats so it shares the row */
+.opt-groups fieldset > .seg { margin-left: 96px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.seg label { position: relative; display: block; }
+.seg label + label { border-left: 1px solid var(--border); }
+.seg input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; } /* still focusable: arrow keys work */
+.seg span { display: block; min-width: 34px; padding: 4px 12px; text-align: center; background: var(--btn-bg); color: var(--panel-text); pointer-events: none; }
+.seg input:checked + span { background: var(--accent); color: var(--accent-text); }
+.seg input:not(:checked):hover + span { background: var(--btn-hover); }
+.seg input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: -2px; }
+
 /* End screen: docked right, full height, scrolls on its own. The map to its left stays usable. */
 .end-panel {
   position: fixed;
