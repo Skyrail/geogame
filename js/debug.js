@@ -3,6 +3,18 @@
 import { distanceToBorderKm } from './geo/distance.js';
 import { countryIdAt } from './map/render.js';
 
+// The release version from version.txt (written next to index.html by tools/build-site.mjs), or 'dev' when it's
+// missing (running from source) or unreadable. Resolved against the page, since the build puts it beside index.html.
+export async function loadVersion(fetchFn = globalThis.fetch) {
+  try {
+    const res = await fetchFn('version.txt', { cache: 'no-cache' });
+    const text = res.ok ? (await res.text()).trim() : '';
+    return /^[\w.-]{1,64}$/.test(text) ? text : 'dev';
+  } catch {
+    return 'dev';
+  }
+}
+
 export function initDebug({ svg, countries, view, microstateCount, seed = null, getTarget = () => null, getTimer = () => null, getSettings = () => null, getChoices = () => null, getCapital = () => null, getCountdown = () => null, onClearSave = () => {}, onClearStats = () => {} }) {
   const byId = new Map(countries.map((c) => [c.id, c]));
 
@@ -13,6 +25,7 @@ export function initDebug({ svg, countries, view, microstateCount, seed = null, 
     <div>Click: <b data-f="click">–</b></div>
     <div>Zoom: <b data-f="zoom">1.0×</b> · microstates: <b>${microstateCount}</b></div>
     <div>Playing: <b data-f="playing">–</b> · seed: <b>${seed ?? 'random'}</b></div>
+    <div>Version: <b data-f="version">…</b></div>
     <label>Target
       <select data-f="target"></select>
     </label>
@@ -73,6 +86,7 @@ export function initDebug({ svg, countries, view, microstateCount, seed = null, 
     f('timer').textContent = timer ? `${timer.running ? 'running' : 'paused'} · ${Math.round(timer.elapsed())} ms` : '–';
   };
   setInterval(refresh, 500);
+  loadVersion().then((v) => { f('version').textContent = v; });
 
   view.onChange((state) => { f('zoom').textContent = `${state.zoom.toFixed(1)}×`; });
   select.value = 'FRA';

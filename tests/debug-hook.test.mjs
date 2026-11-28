@@ -61,3 +61,13 @@ test('countdown() gives the ms left from getCountdown, or null', () => {
   make({});
   assert.equal(globalThis.__geogame.countdown(), null);
 });
+
+test('loadVersion reads version.txt, else falls back to dev', async () => {
+  const { loadVersion } = await import('../js/debug.js');
+  const ok = (text) => async () => ({ ok: true, text: async () => text });
+  assert.equal(await loadVersion(ok('abc1234\n')), 'abc1234');
+  assert.equal(await loadVersion(ok('abc1234-dirty')), 'abc1234-dirty');
+  assert.equal(await loadVersion(async () => ({ ok: false, text: async () => 'Not found' })), 'dev');
+  assert.equal(await loadVersion(ok('<!doctype html><p>404</p>')), 'dev'); // a host's HTML error page served as 200
+  assert.equal(await loadVersion(async () => { throw new Error('offline'); }), 'dev');
+});
