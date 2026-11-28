@@ -11,7 +11,7 @@ import { createFlagPick, restoreFlagPick } from './modes/flag-pick.js';
 import { flagUrl } from './flags.js';
 import { mulberry32 } from './rng.js';
 import { createTimer } from './timer.js';
-import { loadGame, saveGame, clearGame, loadPrefs, savePrefs, loadStats, saveStats } from './store.js';
+import { loadGame, saveGame, clearGame, loadPrefs, savePrefs, loadStats, saveStats, clearStats } from './store.js';
 import { bestKey, recordGame, formatBest, weakest } from './stats.js';
 import { normaliseSettings, describeSettings, FLAG_MODES } from './settings.js';
 import { regionOptions, countriesInRegion, restorePool, hasMixedSubregions } from './regions.js';
@@ -19,6 +19,7 @@ import { regionFrame } from './map/region-view.js';
 import { initGamePanel, formatStats, formatAnswer, formatTried, formatAmbiguous, MSG_UNKNOWN } from './ui/game-panel.js';
 import { preloadFlags } from './ui/flag-img.js';
 import { initEndPanel } from './ui/end-panel.js';
+import { initStatsPanel } from './ui/stats-panel.js';
 import { reviewIds, isShaky } from './modes/round.js';
 import { initPauseMenu } from './ui/pause-menu.js';
 
@@ -111,6 +112,15 @@ function preloadUpcoming() {
   const { order, index } = game.toJSON();
   preloadFlags([order[index], order[index + 1]].filter(Boolean).map((id) => flagUrl(byId.get(id))));
 }
+const statsPanel = initStatsPanel({
+  onClose: () => panel.focusStart(),
+  onReset() { // clears the stats key only: the saved game and prefs stay
+    clearStats();
+    stats = loadStats();
+    panel.refreshStart({ bests: stats.bests, practiceCount: (s) => weakestFor(s).length, hasStats: false });
+    return stats;
+  },
+});
 const pauseMenu = initPauseMenu({
   onPause: pause,
   onResume: resume,
@@ -530,6 +540,8 @@ function showStartCard() {
     regionOptions: regionOptions(countries),
     practiceCount: (s) => weakestFor(s).length,
     onPractice: startPractice,
+    hasStats: stats.history.length > 0,
+    onStats: () => statsPanel.open({ stats, mode: prefs.mode, nameOf: (id) => byId.get(id).name, flagUrl: (id) => flagUrl(byId.get(id)) }),
     onSettingsChange(s) { prefs = s; savePrefs(s); },
   };
   if (restored) {

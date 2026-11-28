@@ -212,7 +212,7 @@ html, body {
 .overlay p { margin: 0 0 18px; color: var(--text-soft); }
 .overlay button { font-size: 18px; padding: 8px 28px; background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 .overlay button:hover { background: var(--accent-hover); }
-.overlay .start-actions { display: flex; gap: 10px; justify-content: center; }
+.overlay .start-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 .overlay button.secondary { background: var(--btn-bg); border-color: var(--border); color: var(--panel-text); }
 .overlay button.secondary:hover { background: var(--btn-hover); }
 #start-saved { font-variant-numeric: tabular-nums; }
@@ -402,3 +402,23 @@ body.end-open .zoom-controls { right: calc(320px + 16px); }
 
 /* Country-name overlay (Name the flag). Text never takes clicks: they fall through to the country underneath. */
 .labels { pointer-events: none; font-family: inherit; font-weight: 600; text-anchor: middle; dominant-baseline: central; fill: var(--text-soft); stroke: var(--btn-bg); stroke-opacity: .85; stroke-linejoin: round; paint-order: stroke; }
+
+/* Stats panel (over the start card): the body scrolls, the title and buttons stay put. */
+#stats-overlay .card { box-sizing: border-box; display: flex; flex-direction: column; width: 720px; max-width: calc(100vw - 24px); max-height: calc(100vh - 32px); text-align: left; }
+#stats-overlay h1 { text-align: center; }
+.stats-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0 -12px 16px; padding: 0 12px; }
+.stats-body h2 { margin: 14px 0 6px; font-size: 16px; }
+.stats-body section:first-child h2 { margin-top: 0; }
+.stats-list { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+.stats-row { display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--border); }
+.stats-line { flex: 1 1 220px; }
+.stats-result { font-variant-numeric: tabular-nums; font-weight: 600; }
+.stats-date { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.stats-badges { display: flex; gap: 6px; flex-basis: 100%; }
+.stats-badges:empty { display: none; }
+.stats-badge { padding: 0 8px; border-radius: 999px; border: 1px solid var(--border); font-size: 12px; color: var(--text-soft); }
+.stats-empty { padding: 5px 0; color: var(--text-muted); }
+.stats-mode { display: block; margin: 0 0 6px; font-size: 14px; color: var(--text-soft); }
+.stats-mode select { font: inherit; margin-left: 6px; }
+.stats-list img.ep-flag { vertical-align: -3px; margin-right: 6px; }
+.overlay .start-actions button.confirm { color: var(--msg-wrong); border-color: var(--msg-wrong); background: var(--btn-bg); }

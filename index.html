@@ -74,6 +74,25 @@
         <button type="button" id="start-continue" hidden>Continue</button>
         <button type="button" id="start-new" class="secondary" hidden>New game</button>
         <button type="button" id="start-practice" class="secondary" hidden></button>
+        <button type="button" id="start-stats" class="secondary" hidden>Stats</button>
+      </div>
+    </div>
+  </div>
+  <div id="stats-overlay" class="overlay" hidden>
+    <div class="card stats-card" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+      <h1 id="stats-title">Stats</h1>
+      <div class="stats-body">
+        <section><h2>Bests</h2><ul id="stats-bests" class="stats-list"></ul></section>
+        <section><h2>Recent games</h2><ul id="stats-recent" class="stats-list"></ul></section>
+        <section>
+          <h2>Most missed</h2>
+          <label class="stats-mode">Mode <select id="stats-mode"></select></label>
+          <ul id="stats-missed" class="stats-list"></ul>
+        </section>
+      </div>
+      <div class="start-actions">
+        <button type="button" id="stats-close">Close</button>
+        <button type="button" id="stats-reset" class="secondary">Reset stats</button>
       </div>
     </div>
   </div>

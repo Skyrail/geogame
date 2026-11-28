@@ -132,7 +132,7 @@ export function initGamePanel(doc = document) {
   const prompt = $('gp-prompt'), tries = $('gp-tries'), hint = $('gp-hint'), message = $('gp-message');
   const counts = $('gp-counts'), time = $('gp-time'), timeWrap = $('gp-time-wrap');
   const skip = $('gp-skip'), next = $('gp-next');
-  const play = $('start-play'), cont = $('start-continue'), fresh = $('start-new'), practice = $('start-practice');
+  const play = $('start-play'), cont = $('start-continue'), fresh = $('start-new'), practice = $('start-practice'), statsBtn = $('start-stats');
   const intro = $('start-intro'), savedLine = $('start-saved'), bestEl = $('start-best');
   const options = $('start-options'), optSummary = $('opt-summary'), optGroups = $('opt-groups');
   const title = $('start-title'), modeBox = $('start-modes'), label = $('gp-label');
@@ -142,6 +142,7 @@ export function initGamePanel(doc = document) {
   let onSettingsChange = null;
   let totalCountries = 0;
   let bests = {}; // stats.bests, for the best line
+  let current = null; // the settings last rendered on the card
   let weakCount = () => 0; // settings → how many countries "Practise your weakest" would ask
   let regionCounts = new Map(); // region id → how many countries it has (for the summary)
 
@@ -245,6 +246,7 @@ export function initGamePanel(doc = document) {
   });
 
   function renderSettings(settings) {
+    current = settings;
     for (const r of modeRadios) r.checked = r.value === settings.mode;
     title.textContent = MODE_LABELS[settings.mode];
     const rows = settingsRows(settings.mode);
@@ -403,7 +405,7 @@ export function initGamePanel(doc = document) {
     // saved: { mode, found, missed, total, elapsedMs, timer } shows Continue / New game instead of Play (timer false hides the time).
     // settings / onSettingsChange drive the Options disclosure, which applies to Play and New game only.
     // regionOptions: regionOptions(countries), the choices for the Region select.
-    showStart({ settings = DEFAULT_SETTINGS, totalCountries: total = 0, regionOptions = [], onSettingsChange: onChange, bests: standing = {}, practiceCount: countWeak = () => 0, onPractice, onPlay, saved = null, onContinue, onNewGame } = {}) {
+    showStart({ settings = DEFAULT_SETTINGS, totalCountries: total = 0, regionOptions = [], onSettingsChange: onChange, bests: standing = {}, practiceCount: countWeak = () => 0, onPractice, hasStats = false, onStats, onPlay, saved = null, onContinue, onNewGame } = {}) {
       totalCountries = total;
       onSettingsChange = onChange ?? null;
       options.open = false;
@@ -422,12 +424,25 @@ export function initGamePanel(doc = document) {
       cont.onclick = closeOverlay(onContinue);
       fresh.onclick = closeOverlay(onNewGame);
       practice.onclick = closeOverlay(onPractice);
+      statsBtn.hidden = !hasStats;
+      statsBtn.onclick = () => onStats?.();
       if (saved) {
         savedLine.textContent = formatSavedLine(saved);
         cont.focus();
       } else {
         play.focus();
       }
+    },
+    // The stats changed under an open card (a reset): the best line, the Practise count and the Stats button follow.
+    refreshStart({ bests: standing, practiceCount: countWeak, hasStats: any }) {
+      bests = standing;
+      weakCount = countWeak;
+      statsBtn.hidden = !any;
+      if (current) renderSettings(current);
+    },
+    // Focus goes back to the card's Stats button (or its main button when that is hidden), e.g. after the Stats panel closes.
+    focusStart() {
+      (statsBtn.hidden ? [cont, play].find((b) => !b.hidden) : statsBtn)?.focus();
     },
     get overlayOpen() { return !overlay.hidden; },
     // Shows the game panel without the start card (a review starts from the end screen). The start overlay is already closed then.
