@@ -7,7 +7,7 @@ import { ALLOWLIST, MERGES, NAME_OVERRIDES } from './country-list.mjs';
 
 const SOURCE_LABEL =
   'Natural Earth 1:50m admin-0 countries, natural-earth-vector VERSION 5.2.0-pre (public domain)';
-const TOLERANCE = 0.02; // Douglas–Peucker tolerance, degrees
+const TOLERANCE = 0.005; // Douglas–Peucker tolerance, degrees
 const MIN_RING_AREA = 0.005; // drop island rings smaller than this (deg²), except a country's largest
 const DECIMALS = 3;
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'data', 'countries.json');
