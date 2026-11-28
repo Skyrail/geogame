@@ -36,24 +36,23 @@ function centroid(pts, b) {
   return [cx / (3 * a), cy / (3 * a)];
 }
 
-// → [{ id, cx, cy, size }] in projected (×100, y-down) units, for countries under maxSize.
-// Uses each country's largest outer ring (by bounding-box area), so island groups such as Kiribati use their biggest island.
-export function selectMicrostates(countries, projection, maxSize = MICRO_MAX) {
-  const out = [];
-  for (const country of countries) {
-    let best = null;
-    for (const polygon of country.polygons) {
-      const pts = projectRing(polygon[0], projection.project);
-      const b = bbox(pts);
-      if (!best || b.w * b.h > best.b.w * best.b.h) best = { pts, b };
-    }
-    if (!best) continue;
-    const size = Math.max(best.b.w, best.b.h);
-    if (size >= maxSize) continue;
-    const [cx, cy] = centroid(best.pts, best.b);
-    out.push({ id: country.id, cx, cy, size });
+// A country's largest outer ring (by bounding-box area), projected: { pts, b }, or null with no polygons.
+// Island groups such as Kiribati use their biggest island, and split countries (Russia, Fiji) don't span the world.
+function largestRing(country, project) {
+  let best = null;
+  for (const polygon of country.polygons) {
+    const pts = projectRing(polygon[0], project);
+    const b = bbox(pts);
+    if (!best || b.w * b.h > best.b.w * best.b.h) best = { pts, b };
   }
-  return out;
+  return best;
+}
+
+// → [{ id, cx, cy, size }] in projected (×100, y-down) units, for countries whose largest ring is under maxSize.
+export function selectMicrostates(countries, projection, maxSize = MICRO_MAX) {
+  return labelAnchors(countries, projection)
+    .filter((a) => a.size < maxSize)
+    .map(({ id, x, y, size }) => ({ id, cx: x, cy: y, size }));
 }
 
 // → [{ id, x, y, size }] in projected (×100, y-down) units, for every country: the centroid of its largest ring (the label
@@ -61,12 +60,7 @@ export function selectMicrostates(countries, projection, maxSize = MICRO_MAX) {
 export function labelAnchors(countries, projection) {
   const out = [];
   for (const country of countries) {
-    let best = null;
-    for (const polygon of country.polygons) {
-      const pts = projectRing(polygon[0], projection.project);
-      const b = bbox(pts);
-      if (!best || b.w * b.h > best.b.w * best.b.h) best = { pts, b };
-    }
+    const best = largestRing(country, projection.project);
     if (!best) continue;
     const [x, y] = centroid(best.pts, best.b);
     out.push({ id: country.id, x, y, size: Math.max(best.b.w, best.b.h) });
@@ -74,17 +68,13 @@ export function labelAnchors(countries, projection) {
   return out;
 }
 
-// → [x0, y0, x1, y1] in projected (×100, y-down) units: the bounding box of the country's largest ring,
-// the same measure selectMicrostates uses. Stops split countries (Russia, Fiji) giving a world-wide box.
+// → [x0, y0, x1, y1] in projected (×100, y-down) units: the bounding box of the country's largest ring.
 export function countryBox(country, projection) {
-  let best = null;
-  for (const polygon of country.polygons) {
-    const b = bbox(projectRing(polygon[0], projection.project));
-    if (!best || b.w * b.h > best.w * best.h) best = b;
-  }
-  return best ? [best.x0, best.y0, best.x1, best.y1] : null;
+  const b = largestRing(country, projection.project)?.b;
+  return b ? [b.x0, b.y0, b.x1, b.y1] : null;
 }
 
+const COUNTRY_ELS = '.countries [data-id], .microstates [data-id]'; // every clickable country element
 const microCache = new WeakMap(); // svg → [{ el, size }]
 
 function pathData(polygons, project) {
@@ -178,43 +168,36 @@ export function updateMicrostates(svg, unitsPerPx) {
 // state: 'hover' | 'correct' | 'missed' | 'wrong' | null.
 // Sets data-state on every country path and microstate circle with this id, in every world copy.
 export function setCountryState(svg, id, state) {
-  for (const el of svg.querySelectorAll('.countries [data-id], .microstates [data-id]')) {
+  for (const el of svg.querySelectorAll(COUNTRY_ELS)) {
     if (el.dataset.id !== id) continue;
     if (state) el.setAttribute('data-state', state);
     else el.removeAttribute('data-state');
   }
 }
 
-// Outlines one country (paths and microstate rings, in every world copy) with data-highlight, or none with null.
-// A separate attribute from data-state, so it never clobbers green/red and also works on uncoloured countries.
-// Highlighted elements move to the end of their group so the thick outline draws above the neighbours.
-export function setCountryHighlight(svg, id) {
-  for (const el of svg.querySelectorAll('[data-highlight]')) el.removeAttribute('data-highlight');
+// Puts boolean attribute `attr` on one country's paths and microstate circles (in every world copy), or on none with null.
+// They move to the end of their group so the thick outline draws above the neighbours.
+function markOnly(svg, attr, id) {
+  for (const el of svg.querySelectorAll(`[${attr}]`)) el.removeAttribute(attr);
   if (!id) return;
-  for (const el of svg.querySelectorAll('.countries [data-id], .microstates [data-id]')) {
+  for (const el of svg.querySelectorAll(COUNTRY_ELS)) {
     if (el.dataset.id !== id) continue;
-    el.setAttribute('data-highlight', '');
+    el.setAttribute(attr, '');
     el.parentNode.append(el);
   }
 }
 
-// Marks the country being asked in Name the country (data-target on its paths and microstate circles, in every world copy), or none with null.
-// CSS fills it with --target and draws the thick --highlight outline; a microstate's ring stays bold at every zoom.
-// data-state (green/red) wins over the target fill once the country is answered. Target elements move to the end of their group so the outline draws on top.
-export function setCountryTarget(svg, id) {
-  for (const el of svg.querySelectorAll('[data-target]')) el.removeAttribute('data-target');
-  if (!id) return;
-  for (const el of svg.querySelectorAll('.countries [data-id], .microstates [data-id]')) {
-    if (el.dataset.id !== id) continue;
-    el.setAttribute('data-target', '');
-    el.parentNode.append(el);
-  }
-}
+// Outlines one country with data-highlight (end screen). A separate attribute from data-state, so it never clobbers green/red.
+export const setCountryHighlight = (svg, id) => markOnly(svg, 'data-highlight', id);
+
+// Marks the country being asked (Name, Pick the flag) with data-target: CSS fills it with --target and draws the thick
+// --highlight outline; a microstate's ring stays bold at every zoom. data-state (green/red) wins once it is answered.
+export const setCountryTarget = (svg, id) => markOnly(svg, 'data-target', id);
 
 // Greys out every country that is not in `ids` (a Set of country ids): paths and microstate circles, in every world copy.
 // data-outside is a separate attribute from data-state, so it never fights with green/red. `null` clears it.
 export function setOutsideRegion(svg, ids) {
-  for (const el of svg.querySelectorAll('.countries [data-id], .microstates [data-id]')) {
+  for (const el of svg.querySelectorAll(COUNTRY_ELS)) {
     if (ids && !ids.has(el.dataset.id)) el.setAttribute('data-outside', '');
     else el.removeAttribute('data-outside');
   }

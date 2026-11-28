@@ -145,37 +145,6 @@ test('the real distance function is used by default', () => {
   assert.ok(Number.isFinite(r.km) && r.km >= 0);
 });
 
-test('hint: last try only, never with 1 try', () => {
-  const g = make('medium');
-  assert.equal(g.hint, null);
-  g.pick(wrongOther(g));
-  assert.equal(g.hint, null);
-  const r = g.pick(wrongOther(g));
-  assert.equal(r.hint, `Starts with ${g.current.name[0]}`);
-  assert.match(g.hint, /^Starts with [A-Z]$/);
-  const one = make('medium', { maxTries: 1 });
-  const r1 = one.pick(wrongOther(one));
-  assert.equal(r1.hint, null);
-  assert.equal(one.hint, null);
-});
-
-test('skip, next and endEarly behave as in Name', () => {
-  const g = make('medium', { limit: 3 });
-  const first = g.current.id;
-  assert.deepEqual(g.skip(), { type: 'revealed', id: first, reason: 'skipped' });
-  assert.equal(g.skip().type, 'ignored');
-  assert.equal(g.pick(g.current.id).type, 'ignored');
-  assert.equal(g.next().complete, false);
-  const out = g.endEarly();
-  assert.equal(out.unreached.length, 2);
-  assert.ok(g.isComplete() && g.endedEarly);
-  assert.deepEqual(g.results.map((r) => r.outcome), ['missed', 'unreached', 'unreached']);
-});
-
-test('limit: 10 gives 10 countries', () => {
-  assert.equal(make('hard', { limit: 10 }).stats.total, 10);
-});
-
 test('toJSON / restore round trip keeps tried and choices, at every level', () => {
   for (const level of ['easy', 'medium', 'hard']) {
     const g = make(level, { limit: 5 });

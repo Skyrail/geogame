@@ -1,7 +1,17 @@
-// Shared round core: tries, log, reveal, skip, next, endEarly and saving. Pure, no DOM, no map.
-// A mode (Find, Name) adds how an answer is given on top of this.
+// Shared round core: tries, hint, log, reveal, skip, next, endEarly and saving. Pure, no DOM, no map.
+// A mode (Find, Name, Pick the flag) adds how an answer is given on top of this.
+
+import { shuffle } from '../rng.js';
 
 export const DEFAULT_MAX_TRIES = 3;
+
+// A new game: the countries shuffled, cut to `limit` when that is a positive integer below their number (short mode).
+// → { order, init }, the same shape validateRoundData gives for a saved game.
+export function newRoundData(countries, { rng = Math.random, limit = null } = {}) {
+  let order = shuffle(countries, rng);
+  if (Number.isInteger(limit) && limit > 0 && limit < order.length) order = order.slice(0, limit);
+  return { order, init: { index: 0, misses: 0, phase: null, log: [] } };
+}
 
 // Checks saved round data against `countries`. Returns { order, init } (order as country objects) or null.
 export function validateRoundData(countries, data, maxTries = DEFAULT_MAX_TRIES) {
@@ -27,7 +37,8 @@ export function validateRoundData(countries, data, maxTries = DEFAULT_MAX_TRIES)
 }
 
 // order: country objects in play order. init: { index, misses, phase, log }.
-export function createRound(order, init, { maxTries = DEFAULT_MAX_TRIES, onAdvance = null } = {}) {
+// hintFor(target) → the hint text shown on the last try (never when there is only one try), or null for none.
+export function createRound(order, init, { maxTries = DEFAULT_MAX_TRIES, onAdvance = null, hintFor = () => null } = {}) {
   let { index, misses } = init;
   let phase = init.phase ?? (order.length ? 'asking' : 'complete');
   let endedEarly = false;
@@ -53,6 +64,8 @@ export function createRound(order, init, { maxTries = DEFAULT_MAX_TRIES, onAdvan
     phase = 'revealed';
   }
 
+  const onLastTry = () => maxTries > 1 && misses >= maxTries - 1;
+
   return {
     get current() { return phase === 'complete' ? null : order[index]; },
     get maxTries() { return maxTries; },
@@ -60,6 +73,7 @@ export function createRound(order, init, { maxTries = DEFAULT_MAX_TRIES, onAdvan
     get triesLeft() { return phase === 'complete' ? 0 : maxTries - misses; },
     get phase() { return phase; },
     get endedEarly() { return endedEarly; },
+    get hint() { return phase !== 'complete' && onLastTry() ? hintFor(order[index]) : null; },
     get stats() {
       const found = count((e) => e[1] === 'found');
       const missed = log.length - found;
@@ -78,14 +92,17 @@ export function createRound(order, init, { maxTries = DEFAULT_MAX_TRIES, onAdvan
       advance();
     },
 
-    // For modes: a wrong answer. Returns true if that used the last try (the country is now revealed).
-    miss() {
+    // For modes: a wrong answer `id`, `km` from the target. Uses a try; on the last one the target is revealed.
+    // → { type: 'wrong', id, km, triesLeft, hint } plus { revealed: true, targetId } when it was the last try.
+    miss(id, km) {
+      const target = order[index];
       misses++;
+      const result = { type: 'wrong', id, km, triesLeft: maxTries - misses, hint: onLastTry() ? hintFor(target) : null };
       if (misses >= maxTries) {
         reveal();
-        return true;
+        Object.assign(result, { revealed: true, targetId: target.id });
       }
-      return false;
+      return result;
     },
 
     skip() {

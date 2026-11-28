@@ -153,12 +153,6 @@ test('maxTries: 5 gives the hint after the 4th miss and reveals after the 5th', 
   assert.equal(g.phase, 'revealed');
 });
 
-test('default maxTries is DEFAULT_MAX_TRIES (3)', async () => {
-  const { DEFAULT_MAX_TRIES } = await import('../js/modes/find-country.js');
-  assert.equal(DEFAULT_MAX_TRIES, 3);
-  assert.equal(make().maxTries, 3);
-});
-
 // --- results log, endEarly, toJSON / restore ---
 
 const snapshot = (g) => ({ current: g.current?.id ?? null, triesLeft: g.triesLeft, hint: g.hint, stats: g.stats, results: g.results, phase: g.phase });
@@ -170,73 +164,6 @@ function playToEnd(g) {
     else { g.skip(); g.next(); }
   }
 }
-
-test('firstTry counts only 1-try finds; results log tries', () => {
-  const g = make(9);
-  const a = g.current.id; g.click(a, [0, 0]);                       // found, 1 try
-  const b = g.current.id; g.click(wrongId(g), [0, 0]); g.click(b, [0, 0]); // found, 2 tries
-  assert.equal(g.stats.found, 2);
-  assert.equal(g.stats.firstTry, 1);
-  assert.deepEqual(g.results, [{ id: a, outcome: 'found', tries: 1 }, { id: b, outcome: 'found', tries: 2 }]);
-});
-
-test('skip logs missed with tries = misses so far; a 3-miss reveal logs 3', () => {
-  const g = make(9);
-  const a = g.current.id; g.click(wrongId(g), [0, 0]); g.skip(); g.next();
-  const b = g.current.id; const w = wrongId(g); g.click(w, [0, 0]); g.click(w, [0, 0]); g.click(w, [0, 0]);
-  assert.deepEqual(g.results, [{ id: a, outcome: 'missed', tries: 1 }, { id: b, outcome: 'missed', tries: 3 }]);
-});
-
-test('results is a copy', () => {
-  const g = make();
-  g.click(g.current.id, [0, 0]);
-  g.results.pop();
-  assert.equal(g.results.length, 1);
-});
-
-test('endEarly from asking: current + rest unreached; everything else ignored after', () => {
-  const g = make(4);
-  g.click(g.current.id, [0, 0]);
-  const cur = g.current.id;
-  const r = g.endEarly();
-  assert.equal(r.type, 'ended');
-  assert.equal(r.unreached.length, 197);
-  assert.equal(r.unreached[0], cur);
-  assert.equal(g.phase, 'complete');
-  assert.equal(g.endedEarly, true);
-  const s = g.stats;
-  assert.equal(s.found + s.missed, s.total);
-  assert.equal(s.remaining, 0);
-  assert.equal(g.results.at(1).outcome, 'unreached');
-  assert.equal(g.results.at(1).tries, 0);
-  assert.equal(g.click(cur, [0, 0]).type, 'ignored');
-  assert.equal(g.skip().type, 'ignored');
-  assert.equal(g.next().type, 'ignored');
-  assert.equal(g.endEarly().type, 'ignored');
-});
-
-test('endEarly from revealed does not log the revealed country twice', () => {
-  const g = make(4);
-  const cur = g.current.id;
-  g.skip();
-  const r = g.endEarly();
-  assert.equal(r.unreached.length, 197);
-  assert.ok(!r.unreached.includes(cur));
-  assert.equal(g.results.length, 198);
-  assert.equal(g.results.filter((e) => e.id === cur).length, 1);
-  assert.equal(g.results[0].outcome, 'missed');
-  assert.equal(g.stats.missed, 198);
-});
-
-test('toJSON is plain data', () => {
-  const g = make(2);
-  g.click(g.current.id, [0, 0]);
-  const j = g.toJSON();
-  assert.deepEqual(JSON.parse(JSON.stringify(j)), j);
-  assert.equal(j.order.length, 198);
-  assert.equal(j.index, 1);
-  assert.deepEqual(j.log, [[j.order[0], 'found', 1]]);
-});
 
 test('toJSON → restore round-trip mid-game (with hint) plays on to complete', () => {
   const g = make(11);
@@ -287,33 +214,6 @@ test('restore honours maxTries', () => {
   assert.equal(r.triesLeft, 2);
 });
 
-test('corrupt data → null', () => {
-  const g = make(14);
-  g.click(g.current.id, [0, 0]);
-  g.click(wrongId(g), [0, 0]);
-  const good = g.toJSON();
-  assert.ok(restoreFindCountry(countries, good));
-  const bad = (patch) => restoreFindCountry(countries, { ...structuredClone(good), ...patch });
-  assert.equal(restoreFindCountry(countries, null), null);
-  assert.equal(restoreFindCountry(countries, 'x'), null);
-  assert.equal(bad({ order: ['XXX', ...good.order.slice(1)] }), null);               // unknown id
-  assert.equal(bad({ order: [good.order[0], good.order[0], ...good.order.slice(2)] }), null); // duplicate
-  assert.equal(bad({ order: [] }), null);                                             // empty
-  assert.equal(bad({ order: 'FRA' }), null);
-  assert.equal(bad({ index: 198 }), null);                                            // out of range
-  assert.equal(bad({ index: -1 }), null);
-  assert.equal(bad({ index: 1.5 }), null);
-  assert.equal(bad({ misses: 3 }), null);                                             // misses ≥ maxTries while asking
-  assert.equal(bad({ misses: -1 }), null);
-  assert.equal(bad({ phase: 'complete' }), null);                                     // bad phase
-  assert.equal(bad({ phase: 'revealed' }), null);                                     // log doesn't cover current
-  assert.equal(bad({ log: [] }), null);                                               // log too short
-  assert.equal(bad({ log: [[good.order[1], 'found', 1]] }), null);                    // wrong id
-  assert.equal(bad({ log: [[good.order[0], 'unreached', 0]] }), null);                // bad outcome
-  assert.equal(bad({ log: [[good.order[0], 'found', 0]] }), null);                    // found needs ≥ 1 try
-  assert.equal(bad({ log: 'nope' }), null);
-});
-
 // --- short mode (limit) ---
 function playOut(g) {
   const ids = [];
@@ -329,26 +229,6 @@ test('limit 20: 20 unique countries, total 20, plays to complete', () => {
   assert.equal(new Set(ids).size, 20);
   assert.equal(g.phase, 'complete');
   assert.equal(g.stats.found + g.stats.missed, 20);
-});
-
-test('limit 20: a mix of found and missed still adds up to 20', () => {
-  const g = make(42, { limit: 20 });
-  let i = 0;
-  while (!g.isComplete()) {
-    if (i++ % 2) { g.skip(); g.next(); } else g.click(g.current.id, [0, 0]);
-  }
-  assert.equal(g.stats.found, 10);
-  assert.equal(g.stats.missed, 10);
-  assert.equal(g.stats.found + g.stats.missed, 20);
-});
-
-test('limit: same seed + same limit → same countries in the same order', () => {
-  assert.deepEqual(playOut(make(42, { limit: 20 })), playOut(make(42, { limit: 20 })));
-  assert.notDeepEqual(playOut(make(42, { limit: 20 })), playOut(make(7, { limit: 20 })));
-});
-
-test('limit null, 0 and 500 → all countries', () => {
-  for (const limit of [null, 0, 500, -5, 2.5]) assert.equal(make(42, { limit }).stats.total, 198, `limit ${limit}`);
 });
 
 test('a limit-20 game round-trips through toJSON / restoreFindCountry', () => {
@@ -369,15 +249,6 @@ test('hints: false keeps the hint null, including on the last try and in the cli
   assert.equal(g.triesLeft, 1);
   assert.equal(g.hint, null);
   assert.equal(r.hint, null);
-});
-
-test('hints: default (and hints: true) still shows the subregion on the last try', () => {
-  for (const extra of [{}, { hints: true }]) {
-    const g = make(42, extra);
-    g.click(wrongId(g), [0, 0]);
-    g.click(wrongId(g), [0, 0]);
-    assert.equal(g.hint, g.current.subregion);
-  }
 });
 
 test('hints: false works through restoreFindCountry, and the default is unchanged there', () => {

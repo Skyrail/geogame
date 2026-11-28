@@ -335,6 +335,25 @@ export function initGamePanel(doc = document) {
     if (level === 'medium') { applyFilter(); list.scrollTop = 0; }
   }
 
+  // An answer button numbered from 1 (keys 1–8 press it), holding `content`.
+  function numberedButton(i, id, content) {
+    const b = doc.createElement('button');
+    b.type = 'button';
+    b.dataset.id = id;
+    const k = doc.createElement('kbd');
+    k.textContent = String(i + 1);
+    b.append(k, content);
+    b.onclick = () => { if (!locked && !b.disabled) pickFn?.(id); };
+    return b;
+  }
+
+  // Forgets the wrong picks of the last country.
+  function clearTried() {
+    tried.clear();
+    for (const li of rows.values()) { li.classList.remove('tried'); li.removeAttribute('aria-disabled'); }
+    for (const b of [...easyBox.children, ...flagsBox.children]) b.classList.remove('tried');
+  }
+
   const setLocked = (value) => {
     locked = value;
     filter.disabled = value;
@@ -424,23 +443,16 @@ export function initGamePanel(doc = document) {
       flagQuestion.hidden = !url;
       flagQuestion.replaceChildren(...(url ? [buildFlagImg(doc, questionFlagProps(url))] : []));
     },
-    setWide(wide) { panel.classList.toggle('gp-wide', wide); },
     // Pick the flag: [{ id, url }] in display order, in a 2 × 2 grid (4 flags) or 4 × 2 (more). Buttons are numbered, never named.
     setFlagChoices(choices, onPick) {
       pickFn = onPick;
       flagsBox.classList.toggle('gp-flags-many', choices.length > 4);
       flagsBox.replaceChildren(...choices.map(({ id, url }, i) => {
-        const b = doc.createElement('button');
-        b.type = 'button';
-        b.dataset.id = id;
-        b.setAttribute('aria-label', `Flag ${i + 1}`);
-        const k = doc.createElement('kbd');
-        k.textContent = String(i + 1);
         const box = doc.createElement('span');
         box.className = 'gp-flag-box';
         box.append(buildFlagImg(doc, { url }));
-        b.append(k, box);
-        b.onclick = () => { if (!locked && !b.disabled) onPick?.(id); };
+        const b = numberedButton(i, id, box);
+        b.setAttribute('aria-label', `Flag ${i + 1}`);
         return b;
       }));
       setLocked(false);
@@ -450,16 +462,9 @@ export function initGamePanel(doc = document) {
     setChoices(choices, onPick) {
       pickFn = onPick;
       easyBox.replaceChildren(...choices.map(({ id, name }, i) => {
-        const b = doc.createElement('button');
-        b.type = 'button';
-        b.dataset.id = id;
-        const k = doc.createElement('kbd');
-        k.textContent = String(i + 1);
         const text = doc.createElement('span');
         text.textContent = name;
-        b.append(k, text);
-        b.onclick = () => { if (!locked && !b.disabled) onPick?.(id); };
-        return b;
+        return numberedButton(i, id, text);
       }));
       setLocked(false);
     },
@@ -481,11 +486,8 @@ export function initGamePanel(doc = document) {
           return li;
         }));
       }
-      tried.clear();
-      for (const li of rows.values()) { li.classList.remove('tried'); li.removeAttribute('aria-disabled'); }
-      filter.value = '';
-      applyFilter();
-      list.scrollTop = 0;
+      clearTried();
+      clearAnswer();
     },
     // Hard: fn(text) when the player presses Enter or Guess.
     onGuess(fn) { guessFn = fn; },
@@ -501,14 +503,12 @@ export function initGamePanel(doc = document) {
     clearAnswer,
     // A new country: forget the wrong picks, unlock and clear.
     resetAnswer() {
-      tried.clear();
-      for (const li of rows.values()) { li.classList.remove('tried'); li.removeAttribute('aria-disabled'); }
-      for (const b of [...easyBox.children, ...flagsBox.children]) b.classList.remove('tried');
+      clearTried();
       setLocked(false);
       clearAnswer();
     },
     // Locks every answer control (a revealed country waiting for Next).
-    lockAnswer(value = true) { setLocked(value); },
+    lockAnswer() { setLocked(true); },
     focusAnswer() {
       if (locked || panel.hidden) return;
       if (flagGrid) [...flagsBox.children].find((b) => !b.disabled)?.focus();

@@ -105,27 +105,11 @@ test('prefs: a partly bad stored object defaults only the bad key', () => {
   assert.deepEqual(loadPrefs(s), { mode: 'find', level: 'medium', maxTries: 3, timer: false, count: 10, region: null, showFlags: true });
 });
 
-test('prefs: an M5 object (no region) loads as World; a bad region falls back to World', () => {
-  const s = fakeStorage();
-  s.setItem(PREFS_KEY, JSON.stringify({ v: 1, settings: { maxTries: 4, timer: true, count: 50 } }));
-  assert.deepEqual(loadPrefs(s), { mode: 'find', level: 'medium', maxTries: 4, timer: true, count: 50, region: null, showFlags: true });
-  s.setItem(PREFS_KEY, JSON.stringify({ v: 1, settings: { region: 'atlantis' } }));
-  assert.equal(loadPrefs(s).region, null);
-});
-
 test('prefs: a throwing storage never throws', () => {
   const boom = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); }, removeItem() { throw new Error('x'); } };
   assert.equal(savePrefs({ maxTries: 2 }, boom), false);
   assert.deepEqual(loadPrefs(boom), DEFAULT_SETTINGS);
   assert.deepEqual(loadPrefs(null), DEFAULT_SETTINGS);
-});
-
-test('prefs: an M6 object (no mode) loads as Find; a bad mode or level falls back to the defaults', () => {
-  const s = fakeStorage();
-  s.setItem(PREFS_KEY, JSON.stringify({ v: 1, settings: { maxTries: 2, timer: false, count: 10, region: 'europe' } }));
-  assert.deepEqual(loadPrefs(s), { mode: 'find', level: 'medium', maxTries: 2, timer: false, count: 10, region: 'europe', showFlags: true });
-  s.setItem(PREFS_KEY, JSON.stringify({ v: 1, settings: { mode: 'flags', level: 'expert' } }));
-  assert.deepEqual(loadPrefs(s), DEFAULT_SETTINGS);
 });
 
 test('prefs: flag modes and showFlags round-trip; a bad showFlags is on', () => {

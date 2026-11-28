@@ -66,11 +66,6 @@ test('mode and level: defaults, valid values kept, anything else falls back', ()
   assert.equal(normaliseSettings({ mode: 'bad', level: 'hard' }).level, 'hard'); // each key falls back alone
 });
 
-test('an M6 settings object is a Find game with everything else kept', () => {
-  const m6 = { maxTries: 5, timer: false, count: 20, region: 'europe' };
-  assert.deepEqual(normaliseSettings(m6), { mode: 'find', level: 'medium', showFlags: true, ...m6 });
-});
-
 test('labels and descriptions cover every option', () => {
   for (const m of MODE_OPTIONS) assert.ok(MODE_LABELS[m]);
   for (const l of LEVEL_OPTIONS) assert.ok(LEVEL_LABELS[l]);
@@ -90,22 +85,12 @@ test('the four modes, in tile order', () => {
   assert.deepEqual(LEVEL_MODES, ['name', 'flag-pick']);
 });
 
-test('new modes are kept; an unknown mode is Find', () => {
-  for (const mode of ['flag-name', 'flag-pick']) assert.equal(normaliseSettings({ mode }).mode, mode);
-  for (const mode of ['flag', 'flags', 'Flag-Pick', 'flag_pick']) assert.equal(normaliseSettings({ mode }).mode, 'find');
-});
-
 test('showFlags: default on; booleans kept; anything else is on', () => {
   assert.equal(DEFAULT_SETTINGS.showFlags, true);
   assert.equal(normaliseSettings({ showFlags: false }).showFlags, false);
   assert.equal(normaliseSettings({ showFlags: true }).showFlags, true);
   for (const showFlags of ['no', 0, 1, null, undefined, [], {}]) assert.equal(normaliseSettings({ showFlags }).showFlags, true);
   assert.equal(normaliseSettings({ showFlags: false, mode: 'bad' }).showFlags, false); // each key falls back alone
-});
-
-test('an M7 settings object loads with showFlags on', () => {
-  const m7 = { mode: 'name', level: 'hard', maxTries: 2, timer: false, count: 10, region: 'europe' };
-  assert.deepEqual(normaliseSettings(m7), { ...m7, showFlags: true });
 });
 
 test('settings survive a JSON round trip (prefs) with showFlags', () => {

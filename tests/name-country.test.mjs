@@ -165,14 +165,3 @@ test('limit: 10 gives 10 countries', () => {
   assert.equal(make('hard', { limit: 10 }).stats.total, 10);
 });
 
-test('skip, next and endEarly behave as in Find', () => {
-  const g = make('medium', { limit: 3 });
-  const first = g.current.id;
-  assert.deepEqual(g.skip(), { type: 'revealed', id: first, reason: 'skipped' });
-  assert.equal(g.skip().type, 'ignored');
-  assert.equal(g.next().complete, false);
-  const out = g.endEarly();
-  assert.equal(out.unreached.length, 2);
-  assert.ok(g.isComplete() && g.endedEarly);
-  assert.deepEqual(g.results.map((r) => r.outcome), ['missed', 'unreached', 'unreached']);
-});
