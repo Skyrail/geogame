@@ -128,7 +128,7 @@ let timer = createTimer();
 let savedAtElapsed = 0;
 let cancelFly = () => {};
 let debug = null;
-const flashTimers = new Map(); // id → timeout, one per country
+const flashTimers = new Map(); // id → { before, timer }, one per country
 
 // A user pan/zoom cancels a running fly-to. input-mouse.js stays free of game knowledge.
 const CANCEL_KEYS = new Set(['+', '=', '-', '0', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
@@ -194,14 +194,19 @@ window.addEventListener('focus', syncTimer);
 window.addEventListener('blur', syncTimer);
 window.addEventListener('pagehide', persist);
 
+// A wrong guess flashes the country red, then puts back whatever colour it had (green if it was found earlier, red if missed, else none).
 function flash(id) {
+  const els = () => svg.querySelectorAll(`.countries [data-id="${CSS.escape(id)}"]`);
+  const running = flashTimers.get(id);
+  let before;
+  if (running) { clearTimeout(running.timer); before = running.before; } // flashing again: keep the colour from before the first flash
+  else before = els()[0]?.dataset.state ?? null;
   setCountryState(svg, id, 'wrong');
-  clearTimeout(flashTimers.get(id));
-  flashTimers.set(id, setTimeout(() => {
+  flashTimers.set(id, { before, timer: setTimeout(() => {
     flashTimers.delete(id);
-    // Only clear our own red: the country may have turned green or red since.
-    if (svg.querySelector(`.countries [data-id="${CSS.escape(id)}"]`)?.dataset.state === 'wrong') setCountryState(svg, id, null);
-  }, FLASH_MS));
+    // Only undo our own red: the country may have turned green or red since.
+    if (els()[0]?.dataset.state === 'wrong') setCountryState(svg, id, before);
+  }, FLASH_MS) });
 }
 
 // Each time a country comes up (and when a saved game resumes).
@@ -347,7 +352,7 @@ function onNext() {
 // Clears colours, highlight, flashes and the end panel, and resets the camera.
 function resetBoard() {
   cancelFly();
-  for (const t of flashTimers.values()) clearTimeout(t);
+  for (const f of flashTimers.values()) clearTimeout(f.timer);
   flashTimers.clear();
   for (const el of svg.querySelectorAll('[data-state]')) el.removeAttribute('data-state');
   setCountryHighlight(svg, null);
