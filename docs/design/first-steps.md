@@ -29,7 +29,7 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 | 9 | Automated browser tests: Playwright (dev-only, the one npm exception) driving Chromium against the static site; 48 deterministic specs for the start card, all four modes, save/Continue and the end screen; `npm run e2e` | ✅ Done | `design/milestone-9.md`, `design/milestone-9-notes.md` |
 | 10 | Review round: from the end screen, replay the missed and "took more than one try" countries in the same mode and settings; Review again; new end-screen list; fixes Continue's choice pool in regional Easy games | ✅ Done | `design/milestone-10.md` |
 | 11 | Personal bests per option set (New best! on the end screen, best on the start card), Stats panel (bests, last 20 games, most missed, reset), per-country record per mode, "Practise your weakest" games | ✅ Done | `design/milestone-11.md` |
-| 12 | Capitals: two new modes, "Name the capital" (Easy / Medium / Hard) and "Find the capital" (click the country); vendored capital data with an overrides table; the capital's dot shown after the answer; six mode tiles | 🚧 In progress | `design/milestone-12.md` |
+| 12 | Capitals: two new modes, "Name the capital" (Easy / Medium / Hard) and "Find the capital" (click the country); vendored capital data with an overrides table; the capital's dot shown after the answer; six mode tiles | ✅ Done | `design/milestone-12.md` |
 | 13 | Export / import: download everything (game, settings, stats) or just the saved game as a JSON file, and load it back from the Stats panel with a summary, Replace / Merge for stats, and the same validation as `localStorage` | 📝 Planned (brief written, questions settled) | `design/milestone-13.md` |
 | 14 | Timed rounds: an optional per-country countdown (Off / 10 / 20 / 30 / 60 s); time's up reveals the country as missed; pauses with the game, saved and resumed; separate bests per countdown | 📝 Planned (brief written, questions settled) | `design/milestone-14.md` |
 | 15 | Touch support (pinch, drag, tap in `js/map/input-touch.js`) and small-screen layout | 📝 Planned (stub) | `design/milestone-15.md` |
@@ -121,6 +121,13 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 
 **After M10:** a **Country names on map** option (`showNames`, default On, flag modes only) turns the map's country-name labels on or off in Name the flag and Pick the flag. It is a settings key like `showFlags` (not part of the settings line, missing in a save = On), with its own row on the start card; Pick the flag now shows the labels when it is On. A small fix landed alongside (`91962e7`): a wrong guess on a country the pointer was over no longer leaves it stuck in the hover colour (`flash()` treats hover as no colour).
 
+**M12 changes** (from its brief): capitals, built in the brief's eight steps (commits `bd5d132`, `49cb14b`, `5300646`, `44f568b`, `c104f28`, `dbf7b94`, `5dc66f0`, then the docs). Details, the capital rulings and the ticked checklist are in `design/milestone-12-notes.md`.
+- Two modes, `'capital-name'` and `'capital-find'`; six tiles in a 2 × 3 grid (shorter blurbs and a tighter card so Options still fit 1280 × 720). `LEVEL_MODES += 'capital-name'`; `LABEL_MODES` (flag and capital modes) turns the map labels on; Flags beside answers and Country names on map rows cover both capital modes.
+- `data/capitals.json` + `tools/build-capitals.mjs` + `tools/capital-overrides.mjs`; `js/capitals.js` (pure) turns capitals into stand-ins that go through `matchCountry` / `filterCountries`.
+- `name-country.js` takes an optional `answer` source, so Name the capital is Name's game; Find the capital is Find's game with a capital prompt. `setCapitalMarker` / `updateCapitalMarkers` draw the dot.
+- Stats, bests, review, practice and saves work through the existing paths (per-mode keys; Most missed shows capital names).
+- Tests: 313 unit, 97 Playwright specs.
+
 **M11 changes** (from its brief): bests, history and practice, built in the brief's six steps (commits `de3dfa1`, `5056f2b`, `f811073`, `69041d4`, `fb8ac9c`, then the debug button and docs). The ticked checklist is in `design/milestone-11-notes.md`.
 - `js/stats.js` (pure) and `loadStats`/`saveStats`/`clearStats` in `store.js`, key `geogame.v1.stats`: `{ v, bests, history (20, newest first), countries: { mode: { id: [seen, missed, shaky] } } }`. Recorded once per game in `showEnd()`.
 - **End screen:** `#ep-badge` (New best!) beside the title, and a Best row. **Start card:** `#start-best`, `#start-practice`, `#start-stats`.
@@ -136,7 +143,7 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 - Tests: 259 unit, 59 Playwright specs (`e2e/review.spec.mjs` is new; `end-screen.spec.mjs` finds lists by heading).
 
 ## Game summary: v1 "Find the country" (named → click), plus M7 "Name the country", M8 flag modes, M10 review and M11 stats
-- A start screen opens the game. Four **mode tiles** at the top choose Find the country, Name the country (M7), Name the flag or Pick the flag (M8); see the M7 and M8 summaries above. A collapsed **Options** section on the card sets **difficulty** (Name the country and Pick the flag: Easy / Medium / Hard), **flags beside answers** (Find and Name only), **country names on map** (Name the flag and Pick the flag only), **region** (World / a continent / a region), **countries** (All / 50 / 20 / 10), **tries** (1–5) and **timer** (on/off); choices are remembered, and each game keeps its own. Everything below describes Find unless it says otherwise (Name the flag plays the same way, with a flag as the question and a labelled map).
+- A start screen opens the game. Six **mode tiles** at the top choose Find the country, Name the country (M7), Name the flag or Pick the flag (M8), Name the capital or Find the capital (M12); see the M7, M8 and M12 summaries. A collapsed **Options** section on the card sets **difficulty** (Name the country and Pick the flag: Easy / Medium / Hard), **flags beside answers** (Find and Name only), **country names on map** (Name the flag and Pick the flag only), **region** (World / a continent / a region), **countries** (All / 50 / 20 / 10), **tries** (1–5) and **timer** (on/off); choices are remembered, and each game keeps its own. Everything below describes Find unless it says otherwise (Name the flag plays the same way, with a flag as the question and a labelled map).
 - The map is blank: outlines only, no labels (except in Name the flag and Pick the flag, where Country names on map is On by default), **no hover tooltips** (they would give the answer away).
 - The game shows a country's name, and the player clicks it.
 - Only clicks on a country cost a try. Ocean clicks, clicks on already-coloured countries and clicks on greyed-out countries outside the chosen region are ignored.
@@ -194,7 +201,8 @@ Modes are pure logic (no DOM): they take input and return result objects, and th
 | Name the country | Country highlighted | Easy: pick from 4 nearby. Medium: pick from a list of all countries. Hard: type it (alt names, typo tolerance) | M7 ✅ |
 | Name the flag | Country names overlaid; a flag is the question | Click the country that has the flag | M8 ✅ |
 | Pick the flag | Country highlighted | Pick its flag: Easy 4 nearby, Medium 4 with lookalikes, Hard 8 | M8 ✅ |
-| Capitals | Blank / with labels | Match a capital to a country | v2 |
+| Name the capital | Country highlighted; its dot after the answer | Easy 4 nearby capitals, Medium list of all capitals, Hard typed (also names, typo tolerance) | M12 ✅ |
+| Find the capital | A capital is named; its dot after the answer | Click the country | M12 ✅ |
 
 ## Flags (M8)
 - **Source:** SVGs from hjnilsson/country-flags (itself sourced from Wikimedia Commons), pinned to a commit in `tools/fetch-flags.mjs`. `node tools/fetch-flags.mjs` re-fetches them (with `NODE_USE_ENV_PROXY=1` behind a proxy); `node tools/check-flags.mjs` validates them (an `<svg>` with a viewBox or size, no scripts, no external links, under 300 KB each, all listed in `CREDITS.md`, no strays).
@@ -240,6 +248,9 @@ js/ui/flag-img.js                  // flag <img> props and builders, preloading 
 js/ui/pause-menu.js                // pause button + menu (M4)
 js/ui/end-panel.js                 // end-screen side panel (M4), missed-list flags (M8)
 data/countries.json                // generated, committed
+data/capitals.json                 // generated from Natural Earth + hand rulings, committed (M12)
+js/capitals.js                     // pure: capital names, accepted answers, matcher stand-ins (M12)
+tools/build-capitals.mjs, tools/capital-overrides.mjs // M12
 flags/<iso2>.svg, flags/CREDITS.md // M8
 tools/build-map.mjs, tools/country-list.mjs, tools/serve.mjs
 tools/fetch-flags.mjs, tools/check-flags.mjs // M8
@@ -261,4 +272,4 @@ e2e/*.spec.mjs, e2e/helpers.mjs    // Playwright specs, npm run e2e (M9)
   - **Natural Earth first:** a compromise projection with a softer, atlas-like look and more room in the far north. Its forward maths is a polynomial with a Newton inverse, much like `equal-earth.js`, so it's the cheapest to add. Sizes are close to true but not exact.
   - **Winkel Tripel next, despite the extra work:** the best all-round compromise (National Geographic's world map). It has no closed-form inverse, so `invert()` needs a 2D Newton solve (a good starting guess, plus round-trip tests near the edges and poles), which hit-testing depends on.
   - Both have curved sides, like Equal Earth, so check per projection: the wrap gaps, microstate selection (by projected size) and the manual `REGION_FRAMES` boxes.
-- Capitals (planned as M12) and then languages.
+- Languages.

@@ -21,9 +21,9 @@ A copy of the project's design docs, kept in the repo so they can be read outsid
 | 9 | Playwright browser tests | Done |
 | 10 | Review round | Done |
 | 11 | Personal bests, history, practice | Done |
-| 12 | Capitals (Name the capital, Find the capital) | In progress (steps 1–2 of 8 done: data and `js/capitals.js`) |
+| 12 | Capitals (Name the capital, Find the capital) | Done |
 | 13 | Export / import | Planned (brief written, questions settled) |
 | 14 | Timed rounds | Planned (brief written, questions settled) |
 | 15 | Touch support | Planned (stub) |
 
-All milestone briefs and the table in `design/first-steps.md` now agree on status. Tests at M11: 285 unit (`node --test`) and 79 Playwright specs (`npm run e2e`).
+All milestone briefs and the table in `design/first-steps.md` now agree on status. Tests at M12: 313 unit (`node --test`) and 97 Playwright specs (`npm run e2e`).

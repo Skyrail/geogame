@@ -14,7 +14,7 @@ Then open http://localhost:8000/. Any other static server works too.
 
 ## Play
 
-Pick a mode with the four tiles at the top of the start card, then press **Play**. See **Modes** below.
+Pick a mode with the six tiles at the top of the start card, then press **Play**. See **Modes** below.
 
 In **Find the country**, click each country as its name appears. With the default 3 tries per country, after the 2nd miss a subregion
 hint appears (on the last try, never with 1 try), and after the last miss (or **Skip**) the country turns red (and stays red) and the camera flies to it; press **Next** or Enter to
@@ -46,6 +46,11 @@ If anything was missed or found only after a wrong try, the end screen offers **
 - **Name the flag**: the panel shows a flag (true proportions) and the map is overlaid with country names. Click the country that has that flag, as in Find (tries, km-out message with the clicked country's flag, subregion hint, Skip and the reveal all work the same). Labels keep a constant size, and where they'd overlap the bigger country's name wins, so zoom in to see more of them. The map isn't highlighted or reframed. No difficulty levels.
 - **Pick the flag**: the map highlights a country (like Name the country) and you pick its flag, in a wider panel. **Easy**: four flags (keys **1–4**), the answer plus 3 of its 6 nearest countries in the region. **Medium**: four flags, the answer plus up to 3 lookalikes (Romania/Chad, Indonesia/Monaco/Poland, the Nordic crosses, …) topped up with random countries. **Hard**: 8 flags in a 4×2 grid (keys **1–8**), with up to 4 lookalikes. A wrong pick dims and crosses out that flag and says which country it belongs to.
 
+- **Name the capital**: the map highlights a country (like Name the country) and you give its **capital**, at the same three levels. **Easy**: four capital buttons (keys **1–4**) in a wider panel, the answer plus capitals of 3 of the 6 nearest countries in the region. **Medium**: a filter over a list of **all 198 capitals**. **Hard**: type it: case, accents, punctuation and typos are forgiven as in Name the country, and every accepted name works (`The Hague` for the Netherlands, `Cape Town` for South Africa). A wrong capital costs a try, flashes the country it belongs to and says `That's Lima, the capital of Peru, 1,240 km away`; the last-try hint is the capital's first letter.
+- **Find the capital**: the panel names a capital (`Capital: Nairobi`) and you click its country, as in Find (tries, km-out message with the clicked country's flag, subregion hint, Skip). A reveal says `It's Kenya`.
+
+In both capital modes the **capital's dot** appears on the map once the question is answered: green after a correct answer (until the next answer replaces it), red after a reveal (until Next). It is never shown before the answer. The end screen lists missed and shaky countries as `Kenya · Nairobi`, and clicking one flies there and shows its dot.
+
 A game keeps its mode (and level) for life: **Continue** resumes the saved mode whatever tile is selected, and the tiles only apply to **New game**.
 
 ### Alternative names
@@ -56,9 +61,9 @@ Hard and Medium also accept alternative names (`Ivory Coast`, `Czech Republic`, 
 
 The start card has a collapsed **Options** section (its summary line shows the current choice):
 
-- **Difficulty** (Name the country and Pick the flag, with a line under it describing the choice): Easy, Medium (default) or Hard.
-- **Flags beside answers** (Find and Name the country only): On (default) or Off. On shows the flag of a guessed or revealed country beside the message (and in the end screen's missed list), after the answer, never before. It is always on in the flag modes, where the flag is the question or the answer.
-- **Country names on map** (Name the flag and Pick the flag only): On (default) or Off. On labels the countries on the map; Off leaves the map blank, so you rely on knowing where things are. Name the flag always had the labels; Pick the flag now shows them too (note that its highlighted country's name is then visible).
+- **Difficulty** (Name the country, Pick the flag and Name the capital, with a line under it describing the choice): Easy, Medium (default) or Hard.
+- **Flags beside answers** (Find, Name the country and the capital modes): On (default) or Off. On shows the flag of a guessed or revealed country beside the message (and in the end screen's missed list), after the answer, never before. It is always on in the flag modes, where the flag is the question or the answer.
+- **Country names on map** (the flag and capital modes): On (default) or Off. On labels the countries on the map; Off leaves the map blank, so you rely on knowing where things are. In Pick the flag and Name the capital the highlighted country's own name is then visible; in Find the capital, On makes the question a matching exercise and Off is the real geography test.
 - **Region**: World (default), one of 5 continents or one of 17 regions, each shown with its country count (e.g. `Western Africa (16)`). Countries outside the region are greyed out and can't be clicked (no try is used), their microstate rings are hidden, and the camera frames the region at the start and after each answer. You can still pan and zoom anywhere, and the reset button goes to the whole world. The subregion hint is hidden when every country in the region shares one subregion (Caribbean, Western Asia), because it would be the same for all of them.
 - **Countries**: All, or a short game of 50, 20 or 10 random countries (`?seed` + the same region and count gives the same countries in the same order). In a region the count is capped at the region's size, so 50 in a small region means all of it.
 - **Tries**: 1 to 5 per country (default 3).
@@ -111,7 +116,7 @@ Open `/?debug` for a small panel showing the hovered country, the last click (co
 the microstate count, the country currently being asked, the seed, the current game's settings (mode and level; on Easy also the four current choices) and the timer (running / paused, elapsed ms), with a
 **Clear save** and **Clear stats** buttons. Pick a target country to see the distance from each click to its border (km, or `inside`).
 
-With `?debug` the page also sets a read-only `window.__geogame` with `target()` (`{ id, name }` or `null`), `choices()` (`[{ id, name }]` or `null`) and `settings()` (the settings line, or `null`). The browser tests use it to know the right answer; normal play never loads it.
+With `?debug` the page also sets a read-only `window.__geogame` with `target()` (`{ id, name }`, plus `capital` in the capital modes, or `null`), `choices()` (`[{ id, name }]` or `null`) and `settings()` (the settings line, or `null`). The browser tests use it to know the right answer; normal play never loads it.
 
 ### Controls
 
@@ -143,7 +148,7 @@ npm run e2e                         # headless, about a minute
 npm run e2e:ui                      # Playwright's UI mode
 ```
 
-Specs live in `e2e/*.spec.mjs` (helpers in `e2e/helpers.mjs`) and cover the start card, all four modes, save/Continue, the end screen, the review round, bests, practice and the Stats panel. They load `/?seed=42&debug`, so every run plays the same game, and read the right answer from `window.__geogame` (see Debug mode). `npm run e2e` starts `node tools/serve.mjs 8080` itself, or reuses a server already running there. Reduced motion is on, so the camera jumps instead of flying. Any console error fails a test. After a failure, `npx playwright show-report` opens the report; traces and screenshots are in `test-results/`.
+Specs live in `e2e/*.spec.mjs` (helpers in `e2e/helpers.mjs`) and cover the start card, all six modes, save/Continue, the end screen, the review round, bests, practice and the Stats panel. They load `/?seed=42&debug`, so every run plays the same game, and read the right answer from `window.__geogame` (see Debug mode). `npm run e2e` starts `node tools/serve.mjs 8080` itself, or reuses a server already running there. Reduced motion is on, so the camera jumps instead of flying. Any console error fails a test. After a failure, `npx playwright show-report` opens the report; traces and screenshots are in `test-results/`.
 
 ## Rebuild the map data
 
@@ -158,6 +163,18 @@ Download `ne_50m_admin_0_countries.geojson` from
 into `tools/source/` (git-ignored). The script keeps the 198 countries listed in `tools/country-list.mjs`,
 merges Somaliland into Somalia and Northern Cyprus into Cyprus, simplifies the outlines and exits non-zero
 if any of the 198 is missing.
+
+## Capitals data
+
+`data/capitals.json` (committed, about 20 KB) holds, for each of the 198 countries, its primary capital `name`, its `lonLat` and `also` (other accepted answers). It is built from Natural Earth's populated places, which tags one capital per country and gets several wrong for a quiz, so `tools/capital-overrides.mjs` decides every case that isn't a plain single capital (several legitimate capitals, contested ones, city-states, naming fixes). To regenerate:
+
+```
+curl -sSL -o tools/source/ne_10m_populated_places_simple.geojson \
+  https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_populated_places_simple.geojson
+node tools/build-capitals.mjs tools/source/ne_10m_populated_places_simple.geojson
+```
+
+The script lists any country with no capital or several and exits non-zero, so nothing is guessed. Extra spellings go in `CAPITAL_ALT_NAMES` in `js/capitals.js` (empty today: `also` covers them). `node --test` checks rules rather than lists (every country has a capital, no two share a name, every point lies in or near its country).
 
 ## Data
 

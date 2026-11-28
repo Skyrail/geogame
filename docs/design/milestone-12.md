@@ -2,7 +2,7 @@
 
 Build brief for an LLM coding agent. Read `design/first-steps.md` for the overall design, and `design/milestone-11.md` + `design/milestone-11-notes.md` for what existed before (M11 is ✅ Done).
 
-**Status: 🚧 In progress.** Decisions settled. Steps 1 and 2 are done (`bd5d132`, `49cb14b`); continue from step 3, one commit per step.
+**Status: ✅ Done** (as-built notes: `design/milestone-12-notes.md`).
 
 ## Goal
 Two new game modes for learning capital cities, on the same start card, rounds, saves, reviews, practice and stats as the other four:
@@ -85,19 +85,19 @@ README.md
 8. **Docs.** README (Modes: both capital modes, Capitals data section: source, how to regenerate, the overrides file, alt spellings), `first-steps.md` (M12 row to Done, M12 changes, game summary, modes table, file layout, remove Capitals from "Later"), `design/milestone-12-notes.md` with the ruling for each contested capital.
 
 ## Acceptance checklist
-- [ ] `data/capitals.json` covers all 198 countries, with the rule-based checks passing (unit)
-- [ ] Hard accepts primary, `also`, alt spellings and one-typo spellings; Medium's filter matches `also` and alt names (unit + spec)
-- [ ] Six tiles in a 2 × 3 grid; fits 1280 × 720 with Options open (spec)
-- [ ] Name the capital: Easy, Medium and Hard play to the end; wrong capital flashes the other country with the right message (unit + spec)
-- [ ] Find the capital plays like Find, with a capital as the prompt (spec)
-- [ ] The dot shows only after the answer, in the right place and colour, and clears on the next question (unit + spec)
-- [ ] Flags beside answers follow the setting in both capital modes (unit + spec)
-- [ ] Country names on map appears for both capital modes, defaults On, draws the labels, and Off leaves the map blank; the other four modes are unchanged (unit + spec)
-- [ ] Save and Continue, review, practice and stats all work for both modes (unit + spec)
-- [ ] End screen lists `Country · Capital` for missed and shaky; clicking flies to the country and shows its dot (spec)
-- [ ] Name the country, Find and the flag modes behave exactly as before (existing specs unchanged)
-- [ ] `node --test` and `npm run e2e` pass; no `waitForTimeout`
-- [ ] The start card and the capital panels look right at 1280 × 720 (look)
+- [x] `data/capitals.json` covers all 198 countries, with the rule-based checks passing (unit)
+- [x] Hard accepts primary, `also`, alt spellings and one-typo spellings; Medium's filter matches `also` and alt names (unit + spec)
+- [x] Six tiles in a 2 × 3 grid; fits 1280 × 720 with Options open (spec)
+- [x] Name the capital: Easy, Medium and Hard play to the end; wrong capital flashes the other country with the right message (unit + spec)
+- [x] Find the capital plays like Find, with a capital as the prompt (spec)
+- [x] The dot shows only after the answer, in the right place and colour, and clears on the next question (unit + spec)
+- [x] Flags beside answers follow the setting in both capital modes (unit + spec)
+- [x] Country names on map appears for both capital modes, defaults On, draws the labels, and Off leaves the map blank; the other four modes are unchanged (unit + spec)
+- [x] Save and Continue, review, practice and stats all work for both modes (unit + spec)
+- [x] End screen lists `Country · Capital` for missed and shaky; clicking flies to the country and shows its dot (spec)
+- [x] Name the country, Find and the flag modes behave exactly as before (existing specs unchanged)
+- [x] `node --test` and `npm run e2e` pass; no `waitForTimeout`
+- [x] The start card and the capital panels look right at 1280 × 720 (look): checked by screenshot
 
 ## Known quirks (accepted)
 - Capitals with several legitimate answers are a judgement call. Both forms are accepted in Hard, but Easy and Medium show only the primary.
