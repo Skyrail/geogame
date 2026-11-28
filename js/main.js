@@ -514,6 +514,7 @@ function showStartCard() {
   const common = {
     settings: prefs,
     totalCountries: countries.length,
+    bests: stats.bests,
     regionOptions: regionOptions(countries),
     onSettingsChange(s) { prefs = s; savePrefs(s); },
   };

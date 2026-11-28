@@ -196,3 +196,10 @@ export async function playRound(page, opts, count, plan = () => 'ok') {
   return out;
 }
 
+
+// Seeds the stats key before the page loads (call before openGame / goto). `stats` is the stored shape (see js/stats.js).
+export async function injectStats(page, stats) {
+  await page.addInitScript((value) => {
+    if (!localStorage.getItem('geogame.v1.stats')) localStorage.setItem('geogame.v1.stats', JSON.stringify(value));
+  }, { v: 1, bests: {}, history: [], countries: {}, ...stats });
+}

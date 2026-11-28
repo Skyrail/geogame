@@ -1,6 +1,7 @@
 // Game panel and start overlay. Plain DOM setters, no game or map logic.
 
 import { formatTime } from '../timer.js';
+import { bestKey, formatBest } from '../stats.js';
 import {
   DEFAULT_SETTINGS, TRIES_OPTIONS, COUNT_OPTIONS, MODE_OPTIONS, LEVEL_MODES, LEVEL_OPTIONS, MODE_LABELS, LEVEL_LABELS, LEVEL_DESCRIPTIONS,
   normaliseSettings, describeSettings,
@@ -28,6 +29,13 @@ const INTRO = {
   'flag-name': 'Click the country that has each flag.',
   'flag-pick': 'Pick the flag of each highlighted country.',
 };
+// The start card's line under the intro, for the options currently selected: 'Best: 47 / 49 · 41 first try · 12:03'.
+// `bests` is stats.bests; `poolSize` how many countries the selected region has (a count at or above it is a full game).
+export function bestLine(bests, settings, poolSize) {
+  const best = bests[bestKey(settings, poolSize)];
+  return best ? `Best: ${formatBest(best)}` : 'No best yet for these options';
+}
+
 export const introText = (mode, maxTries) =>
   `${INTRO[mode] ?? INTRO.find} ${maxTries === 1 ? '1 try' : `${maxTries} tries`} each.`;
 
@@ -125,7 +133,7 @@ export function initGamePanel(doc = document) {
   const counts = $('gp-counts'), time = $('gp-time'), timeWrap = $('gp-time-wrap');
   const skip = $('gp-skip'), next = $('gp-next');
   const play = $('start-play'), cont = $('start-continue'), fresh = $('start-new');
-  const intro = $('start-intro'), savedLine = $('start-saved');
+  const intro = $('start-intro'), savedLine = $('start-saved'), bestEl = $('start-best');
   const options = $('start-options'), optSummary = $('opt-summary'), optGroups = $('opt-groups');
   const title = $('start-title'), modeBox = $('start-modes'), label = $('gp-label');
   const answer = $('gp-answer'), flagQuestion = $('gp-flag-question'), flagsBox = $('gp-flags'), easyBox = $('gp-easy'), mediumBox = $('gp-medium'), filter = $('gp-filter'), list = $('gp-list');
@@ -133,6 +141,7 @@ export function initGamePanel(doc = document) {
   let onNext = null;
   let onSettingsChange = null;
   let totalCountries = 0;
+  let bests = {}; // stats.bests, for the best line
   let regionCounts = new Map(); // region id → how many countries it has (for the summary)
 
   // Region row: a labelled native <select>, filled by showStart from regionOptions.
@@ -246,6 +255,7 @@ export function initGamePanel(doc = document) {
     regionSelect.value = settings.region ?? '';
     optSummary.textContent = `Options: ${describeSettings(settings, regionCounts.get(settings.region) ?? totalCountries, totalCountries)}`;
     intro.textContent = introText(settings.mode, settings.maxTries);
+    bestEl.textContent = bestLine(bests, settings, regionCounts.get(settings.region) ?? totalCountries);
   }
 
   const onOptionChange = () => {
@@ -389,10 +399,11 @@ export function initGamePanel(doc = document) {
     // saved: { mode, found, missed, total, elapsedMs, timer } shows Continue / New game instead of Play (timer false hides the time).
     // settings / onSettingsChange drive the Options disclosure, which applies to Play and New game only.
     // regionOptions: regionOptions(countries), the choices for the Region select.
-    showStart({ settings = DEFAULT_SETTINGS, totalCountries: total = 0, regionOptions = [], onSettingsChange: onChange, onPlay, saved = null, onContinue, onNewGame } = {}) {
+    showStart({ settings = DEFAULT_SETTINGS, totalCountries: total = 0, regionOptions = [], onSettingsChange: onChange, bests: standing = {}, onPlay, saved = null, onContinue, onNewGame } = {}) {
       totalCountries = total;
       onSettingsChange = onChange ?? null;
       options.open = false;
+      bests = standing;
       fillRegionSelect(regionOptions);
       renderSettings(normaliseSettings(settings));
       panel.hidden = true;

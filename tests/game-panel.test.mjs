@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatKm, formatStats, introText, MODE_BLURBS, settingsRows, modeUi, formatAnswer, regionChoices, formatSavedLine, formatWrongGuess, formatTried, formatReveal, formatAmbiguous, MSG_UNKNOWN } from '../js/ui/game-panel.js';
+import { formatKm, formatStats, introText, MODE_BLURBS, settingsRows, modeUi, formatAnswer, regionChoices, formatSavedLine, bestLine, formatWrongGuess, formatTried, formatReveal, formatAmbiguous, MSG_UNKNOWN } from '../js/ui/game-panel.js';
 
 test('formatKm: rounded, grouped, under 1 km, null guard', () => {
   assert.equal(formatKm(412.4), '412 km out');
@@ -135,4 +135,16 @@ test('formatAnswer: Find wording', () => {
   assert.equal(formatAnswer({ type: 'correct' }, { ...o, name: 'Georgia', flagUrl: 'flags/ge.svg' }).text, '✓ Georgia');
   // a Find click on the ocean names no country, so there is no flag
   assert.deepEqual(formatAnswer({ type: 'wrong', km: 300 }, { find: true, showFlag: true }), { text: '300 km out', kind: 'wrong', flag: null });
+});
+
+test('bestLine: the best for the selected options, or none yet; count at or above the region is "all"; the timer is ignored', () => {
+  const bests = { 'name|hard|europe|all|3': { found: 47, total: 49, firstTry: 41, timeMs: 723000 }, 'find|-|world|20|1': { found: 20, total: 20, firstTry: 20, timeMs: null } };
+  const s = { mode: 'name', level: 'hard', region: 'europe', count: null, maxTries: 3, timer: true };
+  assert.equal(bestLine(bests, s, 49), 'Best: 47 / 49 · 41 first try · 12:03');
+  assert.equal(bestLine(bests, { ...s, timer: false, count: 50 }, 49), 'Best: 47 / 49 · 41 first try · 12:03');
+  assert.equal(bestLine(bests, { ...s, level: 'easy' }, 49), 'No best yet for these options');
+  assert.equal(bestLine(bests, { ...s, maxTries: 2 }, 49), 'No best yet for these options');
+  assert.equal(bestLine(bests, { ...s, region: 'asia' }, 49), 'No best yet for these options');
+  assert.equal(bestLine(bests, { mode: 'find', region: null, count: 20, maxTries: 1 }, 198), 'Best: 20 / 20 · 20 first try');
+  assert.equal(bestLine({}, s, 49), 'No best yet for these options');
 });

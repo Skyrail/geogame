@@ -216,6 +216,7 @@ html, body {
 .overlay button.secondary { background: var(--btn-bg); border-color: var(--border); color: var(--panel-text); }
 .overlay button.secondary:hover { background: var(--btn-hover); }
 #start-saved { font-variant-numeric: tabular-nums; }
+.start-best { margin: 0 0 10px; font-size: 14px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 
 /* Options disclosure on the start card */
 .options { margin: 0 0 18px; text-align: left; color: var(--text-soft); }
