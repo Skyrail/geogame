@@ -1,5 +1,5 @@
 import equalEarth from './map/projections/equal-earth.js';
-import { renderMap, updateMicrostates, updateCapitalMarkers, setCapitalMarker, setCountryState, setCountryHighlight, setCountryTarget, setOutsideRegion, countryBox } from './map/render.js';
+import { renderMap, updateMicrostates, updateCapitalMarkers, setCapitalMarker, setCountryState, countryState, setCountryHighlight, setCountryTarget, setOutsideRegion, countryBox } from './map/render.js';
 import { renderLabels, updateLabels, setLabelsActive, setLabelsOutside } from './map/labels.js';
 import * as vp from './map/viewport.js';
 import { hitTest } from './map/hit-test.js';
@@ -18,7 +18,7 @@ import { loadGame, saveGame, clearGame, loadPrefs, savePrefs, loadStats, saveSta
 import { buildExport, exportFileName, parseImport, mergeStats, describeImport, describeGame } from './transfer.js';
 import { downloadText } from './ui/download.js';
 import { bestKey, recordGame, formatBest, weakest, hasAnyStats } from './stats.js';
-import { normaliseSettings, describeSettings, FLAG_MODES, LABEL_MODES } from './settings.js';
+import { normaliseSettings, describeSettings, FLAG_MODES, LABEL_MODES, CAPITAL_MODES } from './settings.js';
 import { capitalName, capitalLonLat, capitalEntries, CAPITAL_ALT_NAMES } from './capitals.js';
 import { regionOptions, countriesInRegion, restorePool, hasMixedSubregions } from './regions.js';
 import { regionFrame } from './map/region-view.js';
@@ -29,13 +29,14 @@ import { initStatsPanel } from './ui/stats-panel.js';
 import { reviewIds, isShaky } from './modes/round.js';
 import { initPauseMenu } from './ui/pause-menu.js';
 
+async function loadJson(path) {
+  const res = await fetch(path);
+  if (!res.ok) throw new Error(`Failed to load ${path}: ${res.status}`);
+  return res.json();
+}
+
 const svg = document.getElementById('map');
-const res = await fetch('data/countries.json');
-if (!res.ok) throw new Error(`Failed to load countries.json: ${res.status}`);
-const { countries, territories } = await res.json();
-const capRes = await fetch('data/capitals.json');
-if (!capRes.ok) throw new Error(`Failed to load capitals.json: ${capRes.status}`);
-const { capitals } = await capRes.json(); // { [countryId]: { name, lonLat, also } }
+const [{ countries, territories }, { capitals }] = await Promise.all([loadJson('data/countries.json'), loadJson('data/capitals.json')]); // capitals: { [countryId]: { name, lonLat, also } }
 const { microstates } = renderMap(svg, countries, equalEarth, territories);
 renderLabels(svg, countries, equalEarth);
 
@@ -117,7 +118,9 @@ const MODES = {
 };
 // Games played by clicking the map: Find, Name the flag (whose map carries country-name labels) and Find the capital.
 const isClickGame = () => ['find', 'flag-name', 'capital-find'].includes(settings.mode);
-const isCapitalMode = () => settings.mode === 'capital-find' || settings.mode === 'capital-name';
+const isCapitalMode = () => CAPITAL_MODES.includes(settings.mode);
+// What a country is called as an answer in `mode`: its capital in the capital modes, else its name.
+const answerName = (id, mode = settings.mode) => (CAPITAL_MODES.includes(mode) ? capitalName(capitals, id) : byId.get(id).name);
 // A flag beside the answer: the flag modes always show it; Find and Name follow the game's own setting.
 const showFlagNow = () => settings.showFlags || FLAG_MODES.includes(settings.mode);
 // Shows the message for an answer ('correct' | 'wrong' | 'reveal') about country `id` (null: a Find click that missed every country).
@@ -223,6 +226,12 @@ let cancelFly = () => {};
 let debug = null;
 const flashTimers = new Map(); // id → { before, timer }, one per country
 
+// Animates the camera to `target`, replacing any fly-to still running.
+function fly(target) {
+  cancelFly();
+  cancelFly = flyTo(view, target);
+}
+
 // A user pan/zoom cancels a running fly-to. input-mouse.js stays free of game knowledge.
 const CANCEL_KEYS = new Set(['+', '=', '-', '0', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']);
 svg.addEventListener('pointerdown', () => cancelFly());
@@ -262,10 +271,7 @@ function showCountdown() {
 function onCountdownExpired() {
   if (!timedAsking() || !countdown.expired) return;
   const r = game.timeout();
-  if (r.type !== 'revealed') return;
-  reveal(r.id, true);
-  persist();
-  syncTimer();
+  if (r.type === 'revealed') revealAndSave(r.id, true);
 }
 
 function pause() {
@@ -320,17 +326,16 @@ window.addEventListener('pagehide', persist);
 
 // A wrong guess flashes the country red, then puts back whatever colour it had (green if it was found earlier, red if missed, else none).
 function flash(id) {
-  const els = () => svg.querySelectorAll(`.countries [data-id="${CSS.escape(id)}"]`);
   const running = flashTimers.get(id);
   let before;
   if (running) { clearTimeout(running.timer); before = running.before; } // flashing again: keep the colour from before the first flash
-  else before = els()[0]?.dataset.state ?? null;
+  else before = countryState(svg, id);
   if (before === 'hover') before = null; // hover is the pointer's, not a result: restoring it would leave the country stuck lit once the pointer moves on
   setCountryState(svg, id, 'wrong');
   flashTimers.set(id, { before, timer: setTimeout(() => {
     flashTimers.delete(id);
     // Only undo our own red: the country may have turned green or red since.
-    if (els()[0]?.dataset.state === 'wrong') setCountryState(svg, id, before);
+    if (countryState(svg, id) === 'wrong') setCountryState(svg, id, before);
   }, FLASH_MS) });
 }
 
@@ -372,8 +377,7 @@ function presentTarget(asking) {
   } else if (settings.level === 'easy') panel.setChoices(game.choices, onPick);
   for (const id of game.tried) panel.markTried(id);
   setCountryTarget(svg, asking ? target.id : null);
-  cancelFly();
-  cancelFly = flyTo(view, nameView(target));
+  fly(nameView(target));
   if (asking) panel.focusAnswer();
   else panel.lockAnswer();
 }
@@ -409,7 +413,7 @@ function showEnd() {
   panel.hide();
   const results = game.results;
   // The capital modes list "Kenya · Nairobi".
-  const label = (id) => (isCapitalMode() ? `${byId.get(id).name} · ${capitalName(capitals, id)}` : byId.get(id).name);
+  const label = (id) => (isCapitalMode() ? `${byId.get(id).name} · ${answerName(id)}` : byId.get(id).name);
   const named = (pred) => results.filter(pred).map(({ id }) => ({ id, name: label(id) }));
   const toReview = reviewIds(results);
   const { stats: updated, newBest } = recordGame(stats, {
@@ -434,8 +438,7 @@ function showEnd() {
       onSelect(id) {
         setCountryHighlight(svg, id);
         showCapitalDot(id, results.find((r) => r.id === id)?.outcome === 'missed' ? 'missed' : 'correct'); // the capital modes show its dot
-        cancelFly();
-        cancelFly = flyTo(view, fitFree(countryBox(byId.get(id), equalEarth), undefined, coverOf(endPanelEl)));
+        fly(fitFree(countryBox(byId.get(id), equalEarth), undefined, coverOf(endPanelEl)));
       },
       onPlayAgain: exitToStart,
       onReview: () => startReview(toReview, gameKind === 'review' ? reviewRound + 1 : 1),
@@ -452,9 +455,15 @@ function reveal(id, timedOut = false) {
   say('reveal', id, undefined, timedOut);
   panel.setStats(game.stats);
   if (!isClickGame()) panel.lockAnswer();
-  cancelFly();
-  cancelFly = flyTo(view, isClickGame() ? fitFree(countryBox(country, equalEarth), undefined, wholeMapUnlessNarrow()) : nameView(country));
+  fly(isClickGame() ? fitFree(countryBox(country, equalEarth), undefined, wholeMapUnlessNarrow()) : nameView(country));
   panel.showNext(onNext);
+}
+
+// A reveal that isn't the result of an answer (a skip or a time-out).
+function revealAndSave(id, timedOut = false) {
+  reveal(id, timedOut);
+  persist();
+  syncTimer();
 }
 
 // The game's home view: the region's frame, or the whole world. (The manual reset control always goes to the whole world.)
@@ -483,11 +492,6 @@ function applyRegion(region, extraIds = []) {
   view.set(homeView());
 }
 
-// Animates the camera back to the home view.
-function flyToDefaultView() {
-  cancelFly();
-  cancelFly = flyTo(view, homeView());
-}
 
 function onNext() {
   game.next();
@@ -495,7 +499,7 @@ function onNext() {
   panel.hideNext();
   panel.setMessage('');
   if (game.isComplete()) return showEnd();
-  if (isClickGame()) flyToDefaultView(); // back out from the revealed country (Name and Pick the flag fly straight to the next target)
+  if (isClickGame()) fly(homeView()); // back out from the revealed country (Name and Pick the flag fly straight to the next target)
   showPrompt();
   persist();
   syncTimer();
@@ -541,17 +545,19 @@ function reframe() {
   if (isNarrow() && !(game && !isClickGame())) view.set(homeView());
 }
 
-function newGame() {
+// Starts a game with the current `settings`, replacing any saved one; the timer starts from 0. kind: 'game', or 'review' (with its
+// round number) or 'practice', which play just `ids` (shuffled with the seed's rng; the distractors still come from the region's pool).
+function beginGame(kind = 'game', round = null, ids = null) {
   clearGame();
   resetBoard();
   gameSeed = seed;
-  settings = { ...prefs };
   applyRegion(settings.region);
-  gameKind = 'game';
-  reviewRound = null;
+  gameKind = kind;
+  reviewRound = round;
   countdownId = null; // the first country gets a full countdown
-  game = MODES[settings.mode].create(pool, settings, seed === null ? Math.random : mulberry32(seed));
+  game = MODES[settings.mode].create(pool, settings, seed === null ? Math.random : mulberry32(seed), ids);
   setupAnswerUi();
+  panel.show(); // showEnd hid it after a game; from the start card it is already shown
   panel.setTimerVisible(settings.timer);
   timer = createTimer();
   showPrompt();
@@ -560,26 +566,14 @@ function newGame() {
   syncTimer();
 }
 
-// A game of just `ids` (shuffled with the seed's rng), with the current `settings`; the distractors still come from the region's
-// pool. The timer starts from 0 and the start card's prefs are untouched. kind: 'review' (with its round number) or 'practice'.
+function newGame() {
+  settings = { ...prefs };
+  beginGame();
+}
+
+// A review or practice game of just `ids`; the start card's prefs are untouched.
 function startFixedSet(ids, kind, round = null) {
-  if (!ids.length) return;
-  clearGame();
-  resetBoard();
-  gameSeed = seed;
-  applyRegion(settings.region);
-  gameKind = kind;
-  reviewRound = round;
-  countdownId = null;
-  game = MODES[settings.mode].create(pool, settings, seed === null ? Math.random : mulberry32(seed), ids);
-  setupAnswerUi();
-  panel.show(); // showEnd hid it
-  panel.setTimerVisible(settings.timer);
-  timer = createTimer();
-  showPrompt();
-  reframe();
-  persist();
-  syncTimer();
+  if (ids.length) beginGame(kind, round, ids);
 }
 
 // A review round after a game: the same mode, level, tries, timer, flags and region as the game that just ended (`settings` is
@@ -622,10 +616,7 @@ function continueGame(restored, saved) {
 }
 
 panel.onSkip(() => {
-  if (game?.skip().type !== 'revealed') return;
-  reveal(game.current.id);
-  persist();
-  syncTimer();
+  if (game?.skip().type === 'revealed') revealAndSave(game.current.id);
 });
 
 // What the game said about an answer: a map click (Find, Name the flag), a pick (Easy, Medium, Pick the flag) or a typed guess (Hard).
@@ -634,7 +625,7 @@ function onResult(r) {
   if (r.type === 'unknown') return panel.setMessage(settings.mode === 'capital-name' ? MSG_UNKNOWN_CAPITAL : MSG_UNKNOWN, 'wrong'); // no try used, the text stays so it can be fixed
   if (r.type === 'ambiguous') return panel.setMessage(formatAmbiguous(r.ids.map((id) => byId.get(id).name)), 'wrong');
   if (r.type === 'repeat') {
-    panel.setMessage(formatTried(settings.mode === 'capital-name' ? capitalName(capitals, r.id) : byId.get(r.id).name), 'wrong');
+    panel.setMessage(formatTried(answerName(r.id)), 'wrong');
     panel.clearAnswer();
     return;
   }
@@ -645,7 +636,7 @@ function onResult(r) {
     showCapitalDot(r.id, 'correct');
     say('correct', r.id);
     if (game.isComplete()) return showEnd();
-    if (click) flyToDefaultView(); // Name and Pick the flag fly straight to the next target
+    if (click) fly(homeView()); // Name and Pick the flag fly straight to the next target
     showPrompt();
   } else if (r.type === 'wrong') {
     flash(r.id);
@@ -685,7 +676,7 @@ function showStartCard() {
     regionOptions: regionOptions(countries),
     practiceCount: (s) => weakestFor(s).length,
     onPractice: startPractice,
-    onStats: () => statsPanel.open({ stats, mode: prefs.mode, nameOf: (id, mode) => (mode === 'capital-name' || mode === 'capital-find' ? capitalName(capitals, id) : byId.get(id).name), flagUrl: (id) => flagUrl(byId.get(id)), hasSavedGame: loadGame() !== null }),
+    onStats: () => statsPanel.open({ stats, mode: prefs.mode, nameOf: answerName, flagUrl: (id) => flagUrl(byId.get(id)), hasSavedGame: loadGame() !== null }),
     onSettingsChange(s) { prefs = s; savePrefs(s); },
   };
   if (restored) {
