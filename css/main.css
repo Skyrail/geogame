@@ -224,10 +224,10 @@ html, body {
 .options summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .opt-groups { display: grid; gap: 6px; margin-top: 8px; }
 .opt-groups fieldset { display: flex; align-items: center; gap: 12px; margin: 0; padding: 0; border: 0; min-width: 0; }
-.opt-groups legend { float: left; width: 84px; padding: 0; color: var(--text-muted); } /* legend floats so it shares the row */
-.opt-groups fieldset > .seg { margin-left: 96px; }
+.opt-groups legend { float: left; width: 156px; padding: 0; color: var(--text-muted); } /* legend floats so it shares the row */
+.opt-groups fieldset > .seg { margin-left: 24px; } /* legend 156 + gap 12 + 24 = 192, where the Difficulty line starts */
 .opt-row { display: flex; align-items: center; gap: 12px; }
-.opt-row label { width: 84px; color: var(--text-muted); }
+.opt-row label { width: 156px; color: var(--text-muted); }
 .opt-row select { flex: 1; min-width: 0; padding: 4px 8px; font: inherit; border: 1px solid var(--border); border-radius: 8px; background: var(--btn-bg); color: var(--panel-text); cursor: pointer; }
 .opt-row select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
@@ -300,6 +300,27 @@ html, body {
 }
 .ep-again:hover { background: var(--accent-hover); }
 
+/* Name the flag: the flag fills the panel width above the answer control. */
+.gp-flag-question { margin-bottom: 8px; text-align: center; }
+.gp-flag { display: block; width: 100%; max-height: 160px; object-fit: contain; border: 1px solid var(--border); box-sizing: border-box; background: var(--btn-bg); }
+
+/* Flag beside an answer message, and in the missed list. */
+.gp-msg-flag { height: 16px; width: auto; max-width: 28px; margin-left: 8px; vertical-align: -3px; border: 1px solid var(--border); box-sizing: content-box; }
+.ep-flag { width: 24px; height: auto; max-height: 20px; object-fit: contain; margin-right: 8px; vertical-align: middle; border: 1px solid var(--border); box-sizing: content-box; }
+
+/* Pick the flag: a wider panel and a grid of fixed-shape cells, each with its flag letterboxed inside. */
+.game-panel.gp-side.gp-wide { width: 440px; }
+.gp-flags { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gp-flags.gp-flags-many { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.gp-flags button { position: relative; display: block; padding: 4px; min-width: 0; }
+.gp-flag-box { display: block; aspect-ratio: 3 / 2; }
+.gp-flag-box img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.gp-flags kbd { position: absolute; top: 3px; left: 3px; z-index: 1; font: 11px ui-monospace, monospace; line-height: 1.3; padding: 0 4px; color: var(--text-muted); background: var(--panel-bg); border: 1px solid var(--border); border-radius: 4px; }
+.gp-flags button.tried img { opacity: 0.3; }
+.gp-flags button.tried::after { content: '✕'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 28px; color: var(--msg-wrong); }
+.gp-flags button:disabled { cursor: default; }
+.gp-flags button:disabled:not(.tried) { opacity: 0.6; }
+
 /* Keep the zoom buttons clear of the end panel. */
 body.end-open .zoom-controls { right: calc(320px + 16px); }
 
@@ -321,8 +342,8 @@ body.end-open .zoom-controls { right: calc(320px + 16px); }
 /* Start card: a fixed width, so the card doesn't resize when the Difficulty line changes. */
 #start-overlay .card { box-sizing: border-box; width: 560px; max-width: calc(100vw - 24px); }
 
-/* Start card: the two mode tiles (radios styled as cards) */
-.mode-tiles { display: flex; gap: 12px; margin: 0 0 16px; padding: 0; border: 0; min-width: 0; }
+/* Start card: the four mode tiles (radios styled as cards), 2 × 2 */
+.mode-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin: 0 0 14px; padding: 0; border: 0; min-width: 0; }
 .mode-tiles legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* visually hidden */
 .tile { position: relative; flex: 1; display: block; }
 .tile input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; } /* still focusable: arrow keys move between tiles */

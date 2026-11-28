@@ -2,9 +2,10 @@
 
 import { formatTime } from '../timer.js';
 import {
-  DEFAULT_SETTINGS, TRIES_OPTIONS, COUNT_OPTIONS, MODE_OPTIONS, LEVEL_OPTIONS, MODE_LABELS, LEVEL_LABELS, LEVEL_DESCRIPTIONS,
+  DEFAULT_SETTINGS, TRIES_OPTIONS, COUNT_OPTIONS, MODE_OPTIONS, LEVEL_MODES, LEVEL_OPTIONS, MODE_LABELS, LEVEL_LABELS, LEVEL_DESCRIPTIONS,
   normaliseSettings, describeSettings,
 } from '../settings.js';
+import { buildFlagImg, questionFlagProps, answerFlagProps } from './flag-img.js';
 import { filterCountries } from '../names.js';
 import { isTypingTarget } from '../map/input-mouse.js';
 
@@ -20,12 +21,56 @@ export function formatStats({ found, missed, total }, ms) {
   return ms == null ? counts : `${counts} · ${formatTime(ms)}`;
 }
 
-// 'Click each country as its name appears. 3 tries each.' ('1 try each.' for 1); Name games: 'Name each highlighted country. 3 tries each.'
+// 'Click each country as its name appears. 3 tries each.' ('1 try each.' for 1); the other modes have their own first sentence.
+const INTRO = {
+  find: 'Click each country as its name appears.',
+  name: 'Name each highlighted country.',
+  'flag-name': 'Name the country from each flag.',
+  'flag-pick': 'Pick the flag of each highlighted country.',
+};
 export const introText = (mode, maxTries) =>
-  `${mode === 'name' ? 'Name each highlighted country.' : 'Click each country as its name appears.'} ${maxTries === 1 ? '1 try' : `${maxTries} tries`} each.`;
+  `${INTRO[mode] ?? INTRO.find} ${maxTries === 1 ? '1 try' : `${maxTries} tries`} each.`;
 
-// The two mode tiles on the start card.
-export const MODE_BLURBS = { find: "Click the country you're asked for", name: 'Name the highlighted country' };
+// The mode tiles on the start card.
+export const MODE_BLURBS = {
+  find: "Click the country you're asked for",
+  name: 'Name the highlighted country',
+  'flag-name': 'Name the country from its flag',
+  'flag-pick': 'Pick the flag of the highlighted country',
+};
+
+// Which option rows the start card shows for a mode: Difficulty everywhere but Find; Flags beside answers only in Find and Name.
+export const settingsRows = (mode) => ({ level: LEVEL_MODES.includes(mode), flags: mode === 'find' || mode === 'name' });
+
+// Which parts of the game panel a mode shows. Pure, so it can be tested; setMode applies it.
+export function modeUi(mode, level = 'medium') {
+  const m = MODE_OPTIONS.includes(mode) ? mode : 'find';
+  const named = m === 'name' || m === 'flag-name';
+  return {
+    label: { find: 'Find:', name: 'Name:', 'flag-name': 'Name this flag:', 'flag-pick': 'Pick the flag:' }[m],
+    prompt: m === 'find',            // only Find shows the country's name
+    side: m !== 'find',              // docked right
+    wide: m === 'flag-pick',         // bigger, so the flags are easy to tell apart
+    answer: m !== 'find',
+    flagQuestion: m === 'flag-name',
+    flagGrid: m === 'flag-pick',
+    easy: named && level === 'easy',
+    medium: named && level === 'medium',
+    hard: named && level === 'hard',
+  };
+}
+
+// The message for an answer and the flag to show beside it (null for none).
+// result.type is 'correct' | 'wrong' | 'reveal'. `name` is the country the message is about: the target for correct and
+// reveal, the guessed country for wrong (null when a Find click missed every country). `find` uses Find's wording.
+export function formatAnswer(result, { name = null, flagUrl = null, showFlag = false, find = false } = {}) {
+  let text, kind;
+  if (result.type === 'correct') { text = `✓ ${name}`; kind = 'correct'; }
+  else if (result.type === 'wrong') { text = find ? formatKm(result.km) : formatWrongGuess(name, result.km); kind = 'wrong'; }
+  else { text = find ? `Here is ${name}` : formatReveal(name); kind = 'reveal'; }
+  const flag = showFlag && flagUrl && name ? answerFlagProps(flagUrl, name) : null;
+  return { text, kind, flag };
+}
 
 // 'Game in progress (Name the country): 12 / 49 found · 1 missed · 3:10' (no time when the saved game had its timer off).
 export function formatSavedLine({ mode = 'find', found, missed, total, elapsedMs, timer }) {
@@ -68,6 +113,7 @@ const OPTION_GROUPS = [
   { key: 'count', legend: 'Countries', choices: COUNT_OPTIONS.map((v) => [v === null ? 'all' : String(v), v === null ? 'All' : String(v)]), parse: (v) => (v === 'all' ? null : Number(v)), value: (v) => (v === null ? 'all' : String(v)) },
   { key: 'maxTries', legend: 'Tries', choices: TRIES_OPTIONS.map((v) => [String(v), String(v)]), parse: Number, value: String },
   { key: 'timer', legend: 'Timer', choices: [['on', 'On'], ['off', 'Off']], parse: (v) => v === 'on', value: (v) => (v ? 'on' : 'off') },
+  { key: 'showFlags', legend: 'Flags beside answers', choices: [['on', 'On'], ['off', 'Off']], parse: (v) => v === 'on', value: (v) => (v ? 'on' : 'off') },
 ];
 
 export function initGamePanel(doc = document) {
@@ -80,7 +126,7 @@ export function initGamePanel(doc = document) {
   const intro = $('start-intro'), savedLine = $('start-saved');
   const options = $('start-options'), optSummary = $('opt-summary'), optGroups = $('opt-groups');
   const title = $('start-title'), modeBox = $('start-modes'), label = $('gp-label');
-  const answer = $('gp-answer'), easyBox = $('gp-easy'), mediumBox = $('gp-medium'), filter = $('gp-filter'), list = $('gp-list');
+  const answer = $('gp-answer'), flagQuestion = $('gp-flag-question'), flagsBox = $('gp-flags'), easyBox = $('gp-easy'), mediumBox = $('gp-medium'), filter = $('gp-filter'), list = $('gp-list');
   const emptyNote = $('gp-empty'), hardForm = $('gp-hard'), textInput = $('gp-text'), guessBtn = $('gp-guess');
   let onNext = null;
   let onSettingsChange = null;
@@ -139,7 +185,8 @@ export function initGamePanel(doc = document) {
 
   // Segmented controls: a fieldset per option, native radios (arrow keys, focus) with the label as the visible button.
   const radios = {};
-  let levelRow = null, levelDesc = null; // the Difficulty row (Name games only) and the line under it
+  let levelRow = null, levelDesc = null; // the Difficulty row (not in Find) and the line under it
+  let flagsRow = null;                   // the Flags beside answers row (Find and Name only)
   let uid = 0;
   for (const g of OPTION_GROUPS) {
     const set = doc.createElement('fieldset');
@@ -162,6 +209,7 @@ export function initGamePanel(doc = document) {
       radios[g.key].push(input);
     }
     set.append(legend, seg);
+    if (g.key === 'showFlags') flagsRow = set;
     if (g.key === 'level') {
       levelRow = doc.createElement('div');
       levelDesc = doc.createElement('p');
@@ -185,7 +233,9 @@ export function initGamePanel(doc = document) {
   function renderSettings(settings) {
     for (const r of modeRadios) r.checked = r.value === settings.mode;
     title.textContent = MODE_LABELS[settings.mode];
-    levelRow.hidden = settings.mode !== 'name';
+    const rows = settingsRows(settings.mode);
+    levelRow.hidden = !rows.level;
+    flagsRow.hidden = !rows.flags;
     levelDesc.textContent = LEVEL_DESCRIPTIONS[settings.mode]?.[settings.level] ?? LEVEL_DESCRIPTIONS.name[settings.level];
     for (const g of OPTION_GROUPS) for (const r of radios[g.key]) r.checked = r.value === g.value(settings[g.key]);
     regionSelect.value = settings.region ?? '';
@@ -202,7 +252,8 @@ export function initGamePanel(doc = document) {
   modeBox.addEventListener('change', onOptionChange);
 
   // --- Name the country: the answer controls (Easy buttons, Medium list, Hard text box) ---
-  let level = null;           // 'easy' | 'medium' | 'hard' in a Name game, else null
+  let level = null;           // 'easy' | 'medium' | 'hard' in a Name or Name the flag game, else null
+  let flagGrid = false;       // Pick the flag
   let pickFn = null;          // (id) => void, for Easy and Medium
   let guessFn = null;         // (text) => void, for Hard
   let locked = false;
@@ -268,10 +319,11 @@ export function initGamePanel(doc = document) {
     guessFn?.(textInput.value);
   });
 
-  // Keys 1–4 pick in Easy, unless focus is in a text field.
+  // Keys 1–4 pick in Easy, and 1–8 in Pick the flag, unless focus is in a text field.
   doc.addEventListener('keydown', (e) => {
-    if (level !== 'easy' || panel.hidden || answer.hidden || locked || e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return;
-    const button = easyBox.children['1234'.indexOf(e.key)];
+    const keyed = level === 'easy' ? easyBox : flagGrid ? flagsBox : null;
+    if (!keyed || panel.hidden || answer.hidden || locked || e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return;
+    const button = keyed.children['12345678'.indexOf(e.key)];
     if (!button || button.disabled) return;
     e.preventDefault();
     button.click();
@@ -289,7 +341,7 @@ export function initGamePanel(doc = document) {
     textInput.disabled = value;
     guessBtn.disabled = value;
     list.classList.toggle('locked', value);
-    for (const b of easyBox.children) b.disabled = value || b.classList.contains('tried');
+    for (const b of [...easyBox.children, ...flagsBox.children]) b.disabled = value || b.classList.contains('tried');
   };
 
   // Enter triggers Next from anywhere (a focused Next button already does it natively).
@@ -340,23 +392,57 @@ export function initGamePanel(doc = document) {
     hide() {
       onNext = null;
       panel.hidden = true;
+      panel.classList.remove('gp-wide');
     },
     onSkip(fn) { skip.onclick = fn; },
     setPrompt(name) {
       prompt.textContent = name;
     },
-    // Find shows the country's name in the prompt; Name shows the answer controls for its level (and docks the panel at the side).
+    // Find shows the country's name in the prompt; the other modes dock the panel at the side with their answer controls (see modeUi).
     setMode(mode, lvl = 'medium') {
-      level = mode === 'name' ? lvl : null;
-      label.textContent = mode === 'name' ? 'Name:' : 'Find:';
-      prompt.hidden = mode === 'name';
-      panel.classList.toggle('gp-side', mode === 'name');
-      answer.hidden = mode !== 'name';
-      easyBox.hidden = level !== 'easy';
-      mediumBox.hidden = level !== 'medium';
-      hardForm.hidden = level !== 'hard';
+      const ui = modeUi(mode, lvl);
+      level = ui.easy ? 'easy' : ui.medium ? 'medium' : ui.hard ? 'hard' : null;
+      flagGrid = ui.flagGrid;
+      label.textContent = ui.label;
+      prompt.hidden = !ui.prompt;
+      panel.classList.toggle('gp-side', ui.side);
+      panel.classList.toggle('gp-wide', ui.wide);
+      answer.hidden = !ui.answer;
+      flagQuestion.hidden = true;
+      flagQuestion.replaceChildren();
+      flagsBox.hidden = !ui.flagGrid;
+      flagsBox.replaceChildren();
+      easyBox.hidden = !ui.easy;
+      mediumBox.hidden = !ui.medium;
+      hardForm.hidden = !ui.hard;
       pickFn = null;
       guessFn = null;
+      setLocked(false);
+    },
+    // Name the flag: the flag to identify, filling the panel width. null hides it.
+    setFlagQuestion(url) {
+      flagQuestion.hidden = !url;
+      flagQuestion.replaceChildren(...(url ? [buildFlagImg(doc, questionFlagProps(url))] : []));
+    },
+    setWide(wide) { panel.classList.toggle('gp-wide', wide); },
+    // Pick the flag: [{ id, url }] in display order, in a 2 × 2 grid (4 flags) or 4 × 2 (more). Buttons are numbered, never named.
+    setFlagChoices(choices, onPick) {
+      pickFn = onPick;
+      flagsBox.classList.toggle('gp-flags-many', choices.length > 4);
+      flagsBox.replaceChildren(...choices.map(({ id, url }, i) => {
+        const b = doc.createElement('button');
+        b.type = 'button';
+        b.dataset.id = id;
+        b.setAttribute('aria-label', `Flag ${i + 1}`);
+        const k = doc.createElement('kbd');
+        k.textContent = String(i + 1);
+        const box = doc.createElement('span');
+        box.className = 'gp-flag-box';
+        box.append(buildFlagImg(doc, { url }));
+        b.append(k, box);
+        b.onclick = () => { if (!locked && !b.disabled) onPick?.(id); };
+        return b;
+      }));
       setLocked(false);
     },
     get width() { return panel.hidden ? 0 : panel.offsetWidth; },
@@ -406,7 +492,7 @@ export function initGamePanel(doc = document) {
     // A wrong country: its Easy button or Medium row is struck through and disabled.
     markTried(id) {
       tried.add(id);
-      const b = [...easyBox.children].find((x) => x.dataset.id === id);
+      const b = [...easyBox.children, ...flagsBox.children].find((x) => x.dataset.id === id);
       if (b) { b.classList.add('tried'); b.disabled = true; }
       const li = rows.get(id);
       if (li) { li.classList.add('tried'); li.setAttribute('aria-disabled', 'true'); if (activeId === id) setActive(selectableRows()[0]?.dataset.id ?? null); }
@@ -417,7 +503,7 @@ export function initGamePanel(doc = document) {
     resetAnswer() {
       tried.clear();
       for (const li of rows.values()) { li.classList.remove('tried'); li.removeAttribute('aria-disabled'); }
-      for (const b of easyBox.children) b.classList.remove('tried');
+      for (const b of [...easyBox.children, ...flagsBox.children]) b.classList.remove('tried');
       setLocked(false);
       clearAnswer();
     },
@@ -425,7 +511,8 @@ export function initGamePanel(doc = document) {
     lockAnswer(value = true) { setLocked(value); },
     focusAnswer() {
       if (locked || panel.hidden) return;
-      if (level === 'easy') [...easyBox.children].find((b) => !b.disabled)?.focus();
+      if (flagGrid) [...flagsBox.children].find((b) => !b.disabled)?.focus();
+      else if (level === 'easy') [...easyBox.children].find((b) => !b.disabled)?.focus();
       else if (level === 'medium') filter.focus();
       else if (level === 'hard') textInput.focus();
     },
@@ -435,8 +522,9 @@ export function initGamePanel(doc = document) {
       [...tries.children].forEach((dot, i) => dot.classList.toggle('on', i < left));
       tries.setAttribute('aria-label', `${left} ${left === 1 ? 'try' : 'tries'} left`);
     },
-    setMessage(text = '', kind = '') {
-      message.textContent = text;
+    // `flag` is { url, alt } (see formatAnswer): a small flag after the text.
+    setMessage(text = '', kind = '', flag = null) {
+      message.replaceChildren(text, ...(flag ? [buildFlagImg(doc, flag)] : []));
       if (kind) message.dataset.kind = kind;
       else delete message.dataset.kind;
     },

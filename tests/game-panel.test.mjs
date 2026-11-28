@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatKm, formatStats, introText, regionChoices, formatSavedLine, formatWrongGuess, formatTried, formatReveal, formatAmbiguous, MSG_UNKNOWN } from '../js/ui/game-panel.js';
+import { formatKm, formatStats, introText, MODE_BLURBS, settingsRows, modeUi, formatAnswer, regionChoices, formatSavedLine, formatWrongGuess, formatTried, formatReveal, formatAmbiguous, MSG_UNKNOWN } from '../js/ui/game-panel.js';
 
 test('formatKm: rounded, grouped, under 1 km, null guard', () => {
   assert.equal(formatKm(412.4), '412 km out');
@@ -32,6 +32,10 @@ test('introText follows the tries setting', () => {
   assert.equal(introText('find', 5), 'Click each country as its name appears. 5 tries each.');
   assert.equal(introText('name', 3), 'Name each highlighted country. 3 tries each.');
   assert.equal(introText('name', 1), 'Name each highlighted country. 1 try each.');
+  assert.equal(introText('flag-name', 3), 'Name the country from each flag. 3 tries each.');
+  assert.equal(introText('flag-pick', 3), 'Pick the flag of each highlighted country. 3 tries each.');
+  assert.equal(introText('flag-pick', 1), 'Pick the flag of each highlighted country. 1 try each.');
+  assert.equal(introText('nonsense', 2), 'Click each country as its name appears. 2 tries each.');
 });
 
 test('regionChoices: World, then Continents, then one group per continent with counts', () => {
@@ -71,4 +75,57 @@ test('formatSavedLine names the saved mode', () => {
   assert.equal(formatSavedLine({ ...s, mode: 'name' }), 'Game in progress (Name the country): 12 / 49 found · 1 missed · 3:10');
   assert.equal(formatSavedLine({ ...s, mode: 'find', timer: false }), 'Game in progress (Find the country): 12 / 49 found · 1 missed');
   assert.equal(formatSavedLine(s), 'Game in progress (Find the country): 12 / 49 found · 1 missed · 3:10');
+});
+
+test('every mode has a tile blurb', () => {
+  assert.deepEqual(Object.keys(MODE_BLURBS), ['find', 'name', 'flag-name', 'flag-pick']);
+  assert.equal(MODE_BLURBS['flag-name'], 'Name the country from its flag');
+  assert.equal(MODE_BLURBS['flag-pick'], 'Pick the flag of the highlighted country');
+});
+
+test('option rows: Difficulty everywhere but Find; Flags beside answers only in Find and Name', () => {
+  assert.deepEqual(settingsRows('find'), { level: false, flags: true });
+  assert.deepEqual(settingsRows('name'), { level: true, flags: true });
+  assert.deepEqual(settingsRows('flag-name'), { level: true, flags: false });
+  assert.deepEqual(settingsRows('flag-pick'), { level: true, flags: false });
+});
+
+test('modeUi: what each mode shows in the game panel', () => {
+  assert.deepEqual(modeUi('find'), { label: 'Find:', prompt: true, side: false, wide: false, answer: false, flagQuestion: false, flagGrid: false, easy: false, medium: false, hard: false });
+  assert.deepEqual(modeUi('name', 'easy'), { label: 'Name:', prompt: false, side: true, wide: false, answer: true, flagQuestion: false, flagGrid: false, easy: true, medium: false, hard: false });
+  assert.deepEqual(modeUi('flag-name', 'hard'), { label: 'Name this flag:', prompt: false, side: true, wide: false, answer: true, flagQuestion: true, flagGrid: false, easy: false, medium: false, hard: true });
+  assert.deepEqual(modeUi('flag-pick', 'medium'), { label: 'Pick the flag:', prompt: false, side: true, wide: true, answer: true, flagQuestion: false, flagGrid: true, easy: false, medium: false, hard: false });
+  assert.equal(modeUi('nonsense').label, 'Find:');
+});
+
+test('modeUi: only Pick the flag is wide; Name the flag keeps the 300 px panel', () => {
+  for (const m of ['find', 'name', 'flag-name']) assert.equal(modeUi(m).wide, false, m);
+  assert.equal(modeUi('flag-pick').wide, true);
+});
+
+test('formatAnswer: Name wording with the flag on', () => {
+  const o = { name: 'Mali', flagUrl: 'flags/ml.svg', showFlag: true };
+  const flag = { url: 'flags/ml.svg', alt: 'Flag of Mali', className: 'gp-msg-flag' };
+  assert.deepEqual(formatAnswer({ type: 'correct' }, o), { text: '✓ Mali', kind: 'correct', flag });
+  assert.deepEqual(formatAnswer({ type: 'wrong', km: 1240.4 }, o), { text: "That's Mali, 1,240 km away", kind: 'wrong', flag });
+  assert.deepEqual(formatAnswer({ type: 'wrong', km: 0 }, o), { text: "That's Mali, a neighbour", kind: 'wrong', flag });
+  assert.deepEqual(formatAnswer({ type: 'reveal' }, o), { text: "It's Mali", kind: 'reveal', flag });
+});
+
+test('formatAnswer: flag off gives exactly the M7 messages and no flag', () => {
+  const o = { name: 'Mali', flagUrl: 'flags/ml.svg', showFlag: false };
+  assert.deepEqual(formatAnswer({ type: 'correct' }, o), { text: '✓ Mali', kind: 'correct', flag: null });
+  assert.deepEqual(formatAnswer({ type: 'wrong', km: 1240 }, o), { text: "That's Mali, 1,240 km away", kind: 'wrong', flag: null });
+  assert.deepEqual(formatAnswer({ type: 'reveal' }, o), { text: "It's Mali", kind: 'reveal', flag: null });
+  assert.equal(formatAnswer({ type: 'correct' }, { name: 'Mali' }).flag, null);
+});
+
+test('formatAnswer: Find wording', () => {
+  const o = { find: true, flagUrl: 'flags/pl.svg', showFlag: true };
+  assert.equal(formatAnswer({ type: 'wrong', km: 1942.2 }, { ...o, name: 'Poland' }).text, '1,942 km out');
+  assert.equal(formatAnswer({ type: 'wrong', km: 1942.2 }, { ...o, name: 'Poland' }).flag.alt, 'Flag of Poland');
+  assert.equal(formatAnswer({ type: 'reveal' }, { ...o, name: 'Georgia', flagUrl: 'flags/ge.svg' }).text, 'Here is Georgia');
+  assert.equal(formatAnswer({ type: 'correct' }, { ...o, name: 'Georgia', flagUrl: 'flags/ge.svg' }).text, '✓ Georgia');
+  // a Find click on the ocean names no country, so there is no flag
+  assert.deepEqual(formatAnswer({ type: 'wrong', km: 300 }, { find: true, showFlag: true }), { text: '300 km out', kind: 'wrong', flag: null });
 });

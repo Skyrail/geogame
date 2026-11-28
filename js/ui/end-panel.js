@@ -1,6 +1,7 @@
 // End screen: a panel docked right, so the map beside it stays usable. Plain DOM, no game or map logic.
 
 import { formatTime } from '../timer.js';
+import { buildFlagImg, listFlagProps } from './flag-img.js';
 
 export const percent = (found, total) => (total ? Math.floor((found / total) * 100) : 0); // 197/198 → 99, not 100
 export const sortByName = (items) => [...items].sort((a, b) => a.name.localeCompare(b.name, 'en'));
@@ -20,7 +21,8 @@ export function initEndPanel(doc = document) {
     return [dt, dd];
   }
 
-  function section(heading, items, empty, onSelect) {
+  // flagFor(id) → a flag url, or null for no flags in this list.
+  function section(heading, items, empty, onSelect, flagFor = null) {
     const wrap = doc.createElement('section');
     const h = doc.createElement('h3');
     h.textContent = `${heading} (${items.length})`;
@@ -36,7 +38,8 @@ export function initEndPanel(doc = document) {
     for (const { id, name } of sortByName(items)) {
       const li = doc.createElement('li'), btn = doc.createElement('button');
       btn.type = 'button';
-      btn.textContent = name;
+      if (flagFor) btn.append(buildFlagImg(doc, listFlagProps(flagFor(id))));
+      btn.append(name);
       btn.dataset.id = id;
       btn.addEventListener('click', () => {
         for (const b of root.querySelectorAll('[aria-current]')) b.removeAttribute('aria-current');
@@ -51,7 +54,8 @@ export function initEndPanel(doc = document) {
   }
 
   return {
-    showEnd({ stats, timeMs, endedEarly = false, missed = [], unreached = [], settingsLine = '', showTime = true }, { onSelect, onPlayAgain } = {}) {
+    // showFlags + flagUrl(id): a small flag before each missed country's name. Without them the list is plain text.
+    showEnd({ stats, timeMs, endedEarly = false, missed = [], unreached = [], settingsLine = '', showTime = true, showFlags = false, flagUrl = null }, { onSelect, onPlayAgain } = {}) {
       title.textContent = endedEarly ? 'Game ended' : 'All done!';
       settingsEl.textContent = settingsLine;
       settingsEl.hidden = !settingsLine;
@@ -61,7 +65,7 @@ export function initEndPanel(doc = document) {
         ...row('First try', String(stats.firstTry)),
         ...row('Missed', String(stats.missed)),
       );
-      const parts = [section('Missed', missed, endedEarly ? 'None.' : 'None. Perfect game!', onSelect)];
+      const parts = [section('Missed', missed, endedEarly ? 'None.' : 'None. Perfect game!', onSelect, showFlags && flagUrl ? flagUrl : null)];
       if (endedEarly) parts.push(section('Not reached', unreached, 'None.', onSelect));
       lists.replaceChildren(...parts);
       again.onclick = () => onPlayAgain?.();
