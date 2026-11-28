@@ -30,7 +30,7 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 | 10 | Review round: from the end screen, replay the missed and "took more than one try" countries in the same mode and settings; Review again; new end-screen list; fixes Continue's choice pool in regional Easy games | ✅ Done | `design/milestone-10.md` |
 | 11 | Personal bests per option set (New best! on the end screen, best on the start card), Stats panel (bests, last 20 games, most missed, reset), per-country record per mode, "Practise your weakest" games | ✅ Done | `design/milestone-11.md` |
 | 12 | Capitals: two new modes, "Name the capital" (Easy / Medium / Hard) and "Find the capital" (click the country); vendored capital data with an overrides table; the capital's dot shown after the answer; six mode tiles | ✅ Done | `design/milestone-12.md` |
-| 13 | Export / import: download everything (game, settings, stats) or just the saved game as a JSON file, and load it back from the Stats panel with a summary, Replace / Merge for stats, and the same validation as `localStorage` | 📝 Planned (brief written, questions settled) | `design/milestone-13.md` |
+| 13 | Export / import: download everything (game, settings, stats) or just the saved game as a JSON file, and load it back from the Stats panel with a summary, Replace / Merge for stats, and the same validation as `localStorage` | ✅ Done | `design/milestone-13.md` |
 | 14 | Timed rounds: an optional per-country countdown (Off / 10 / 20 / 30 / 60 s); time's up reveals the country as missed; pauses with the game, saved and resumed; separate bests per countdown | 📝 Planned (brief written, questions settled) | `design/milestone-14.md` |
 | 15 | Touch support (pinch, drag, tap in `js/map/input-touch.js`) and small-screen layout | 📝 Planned (stub) | `design/milestone-15.md` |
 
@@ -120,6 +120,12 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 - **Bug found later (fixed in M10 step 1):** on Continue, Name the country and Pick the flag rebuild Easy choices from all 198 countries instead of the region's pool.
 
 **After M10:** a **Country names on map** option (`showNames`, default On, flag modes only) turns the map's country-name labels on or off in Name the flag and Pick the flag. It is a settings key like `showFlags` (not part of the settings line, missing in a save = On), with its own row on the start card; Pick the flag now shows the labels when it is On. A small fix landed alongside (`91962e7`): a wrong guess on a country the pointer was over no longer leaves it stuck in the hover colour (`flash()` treats hover as no colour).
+
+**M13 changes** (from its brief): export and import, built in the brief's four steps (commits `b4a112a`, `832b4ea`, `52f1612`, then the docs). Details and the ticked checklist are in `design/milestone-13-notes.md`.
+- `js/transfer.js` (pure): `buildExport`, `exportFileName`, `parseImport` (per-part validation, `canRestore` dry run for the game), `mergeStats`, `describeGame`, `describeImport`. `store.js` gains `normaliseSave` (the save checks, shared with `loadGame`), `readExportParts` and `applyImport` (all or nothing); `js/ui/download.js` makes the file download.
+- **Stats panel:** a **Your data** section (Export everything, Export saved game, Import…) and a summary card with Merge / Replace and Replace saved game / Keep my saved game. The start card's Stats button is now always shown.
+- No new `localStorage` keys; game, prefs and stats versions unchanged; the export file has its own `v: 1`.
+- Tests: 344 unit, 111 Playwright specs.
 
 **M12 changes** (from its brief): capitals, built in the brief's eight steps (commits `bd5d132`, `49cb14b`, `5300646`, `44f568b`, `c104f28`, `dbf7b94`, `5dc66f0`, then the docs). Details, the capital rulings and the ticked checklist are in `design/milestone-12-notes.md`.
 - Two modes, `'capital-name'` and `'capital-find'`; six tiles in a 2 × 3 grid (shorter blurbs and a tighter card so Options still fit 1280 × 720). `LEVEL_MODES += 'capital-name'`; `LABEL_MODES` (flag and capital modes) turns the map labels on; Flags beside answers and Country names on map rows cover both capital modes.
@@ -224,6 +230,8 @@ js/rng.js                          // seeded PRNG (M3)
 js/timer.js                        // pausable timer, formatTime (M4)
 js/store.js                        // localStorage wrapper: game save (M4), remembered prefs (M5), stats (M11)
 js/stats.js                        // pure: bests, history, per-country record, weakest (M11)
+js/transfer.js                     // pure: export file, import parsing and checks, mergeStats (M13)
+js/ui/download.js                  // Blob + <a download> (M13)
 js/ui/stats-panel.js               // the Stats panel (M11)
 js/settings.js                     // game settings: defaults, validation, summary text (M5, region in M6, mode and level in M7, flag modes and showFlags in M8)
 js/regions.js                      // region table (continents, regions, overrides) + helpers (M6)
@@ -266,7 +274,6 @@ e2e/*.spec.mjs, e2e/helpers.mjs    // Playwright specs, npm run e2e (M9)
 - **Name the country extras** (after M7): show the guessed country's name on the map, more alternative names.
 - **Flag extras** (after M8): a flags-only "match all" round, tuning `SIMILAR_GROUPS` from play data, showing a flag in the prompt in Find as an opt-in hint, smarter label placement (anchors that stay inside concave countries, shorter names for long ones) and a labels toggle for other modes.
 - **Test extras** (after M9): visual snapshot baselines, Firefox/WebKit projects (the end-of-project cross-browser pass), CI, accessibility scanning, touch emulation.
-- **Export / import saves** (planned as M13): download the saved game (and settings and bests, once they exist) as a JSON file, and load one back. Validated the same way as a `localStorage` save. More useful once M11's stats exist.
 - Touch support (pinch, drag, tap) as `js/map/input-touch.js` (planned as M15).
 - **More projections**, picked in Options (remembered; switching re-renders the map). Each is a new module in `js/map/projections/` with the shared `{ name, project, invert }` interface and round-trip tests. Equal Earth stays the default, because its true sizes suit a learning game.
   - **Natural Earth first:** a compromise projection with a softer, atlas-like look and more room in the far north. Its forward maths is a polynomial with a Newton inverse, much like `equal-earth.js`, so it's the cheapest to add. Sizes are close to true but not exact.

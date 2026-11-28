@@ -2,7 +2,7 @@
 
 Build brief for an LLM coding agent. Read `design/first-steps.md` for the overall design, and `design/milestone-11.md` + `design/milestone-11-notes.md` for the stats this exports (M11 is ✅ Done). M12 (capitals) can land before or after this: nothing here depends on it, but the game-validation step must use whatever modes exist when it is built.
 
-**Status: 📝 Planned (questions settled).**
+**Status: ✅ Done** (as-built notes: `design/milestone-13-notes.md`).
 
 ## Goal
 Download the player's data as a JSON file and load it back, so a saved game, settings and stats survive a cleared browser, a new machine or a different browser. Two exports: **everything** (game, settings, stats) or **just the saved game**. Import shows what the file holds, then applies it.
@@ -52,18 +52,18 @@ README.md
 4. **Docs.** README (a Your data section: what's exported, the file format, merge rules, the 2 MB limit), `first-steps.md` (M13 row to Done, M13 changes, file layout, remove Export / import from "Later"), `design/milestone-13-notes.md`.
 
 ## Acceptance checklist
-- [ ] Export everything and Export saved game download files with the documented shape and names (unit + spec)
-- [ ] Export saved game is disabled without a saved game; Stats button and panel work on a fresh browser (spec)
-- [ ] Import rejects non-JSON, foreign, wrong-version, oversized and empty files with a plain message and changes nothing (unit + spec)
-- [ ] Bad or unknown parts are dropped, listed in the summary, and never half-applied (unit + spec)
-- [ ] A game that Continue couldn't restore is never imported (unit + spec)
-- [ ] Replace (two clicks) and Merge work as specified; merging never mutates or loses data (unit + spec)
-- [ ] A saved game here is only replaced after an explicit second click; Keep my saved game leaves it alone (spec)
-- [ ] The start card refreshes after an import with no reload; Continue resumes an imported game (spec)
-- [ ] A failed storage write is reported and leaves existing data intact (unit)
-- [ ] Game, prefs and stats keys and versions are unchanged; existing specs pass (changed only where the Stats button's visibility is asserted)
-- [ ] `node --test` and `npm run e2e` pass; no `waitForTimeout`
-- [ ] The Your data section and summary card look right at 1280 × 720 (look)
+- [x] Export everything and Export saved game download files with the documented shape and names (unit + spec)
+- [x] Export saved game is disabled without a saved game; Stats button and panel work on a fresh browser (spec)
+- [x] Import rejects non-JSON, foreign, wrong-version, oversized and empty files with a plain message and changes nothing (unit + spec)
+- [x] Bad or unknown parts are dropped, listed in the summary, and never half-applied (unit + spec)
+- [x] A game that Continue couldn't restore is never imported (unit + spec)
+- [x] Replace (two clicks) and Merge work as specified; merging never mutates or loses data (unit + spec)
+- [x] A saved game here is only replaced after an explicit second click; Keep my saved game leaves it alone (spec)
+- [x] The start card refreshes after an import with no reload; Continue resumes an imported game (spec)
+- [x] A failed storage write is reported and leaves existing data intact (unit)
+- [x] Game, prefs and stats keys and versions are unchanged; existing specs pass (changed only where the Stats button's visibility is asserted)
+- [x] `node --test` and `npm run e2e` pass; no `waitForTimeout`
+- [x] The Your data section and summary card look right at 1280 × 720 (look)
 
 ## Known quirks (accepted)
 - Merging the same file twice double-counts per-country records (bests and history de-duplicate). The summary says Merge adds the counts.

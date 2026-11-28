@@ -86,9 +86,21 @@ Everything about which regions exist lives in one table, `js/regions.js`; nothin
 ### Bests, stats and practice
 
 - **Personal bests** are kept per set of options (mode, difficulty where it has one, region, count, tries; the timer isn't part of it). Only a finished normal game can set one: more found, then more first-try finds, then a faster time. The end screen shows a **New best!** badge, or the standing **Best** row when you didn't beat it; reviews, practice and games ended early show neither. The start card shows `Best: 47 / 49 · 41 first try · 12:03` (or `No best yet for these options`) for the options currently selected.
-- **Stats** (a button on the start card once there is anything to show) opens a panel with your bests, your last 20 games (badges: Best, Review, Practice, Ended early) and a **Most missed** list per mode with flags. **Reset stats** takes two clicks and clears only the stats; a saved game and your options stay.
+- **Stats** (a button on the start card, always there) opens a panel with your bests, your last 20 games (badges: Best, Review, Practice, Ended early) and a **Most missed** list per mode with flags. **Reset stats** takes two clicks and clears only the stats; a saved game and your options stay.
 - **Practise your weakest N** (start card, when the selected mode and region have countries you missed or only found after a wrong try) plays up to 10 of them, worst first by `(missed + ½ × shaky) / seen`, with the card's options. It is saved and continued like a game, never sets a best, and offers a Review afterwards. The per-country record is kept per mode, and reviews and practice count towards it.
 - Stats live in their own `localStorage` key, `geogame.v1.stats` (bad or unrecognised data starts fresh), written when a game ends. `?debug` adds a **Clear stats** button.
+
+### Your data: export and import
+
+The Stats panel's **Your data** section moves your data between browsers, or backs it up. Nothing leaves your browser: a download is a file made locally and an import reads a file you choose.
+
+- **Export everything** downloads `geogame-2026-11-28.json` (your local date): the saved game, your remembered options and your stats. **Export saved game** downloads `geogame-game-2026-11-28.json` with only the saved game (disabled when there is none). Both read what is in `localStorage` now, which a game in progress updates on every answer. Parts that don't exist are left out.
+- **Import…** reads a `.json` file (up to 2 MB), checks it, and shows a summary card: what it holds (`Stats: 12 games, 5 bests`, `Saved game: Name the capital (medium), 12 of 50`, `Settings`), when it was exported, and anything **left out** and why (`saved game (unknown mode "capital-xyz")`). Cancel changes nothing.
+  - A file that isn't JSON, isn't a Geogame export, is from a different version, is too big or holds nothing usable is refused with a plain message.
+  - Each part is checked on its own: a bad one is dropped and listed, and the rest still import. A saved game is only accepted if **Continue could restore it** (the same code, run as a dry run), so a damaged or stale game can never be applied. Stats are all or nothing.
+  - **Settings** replace your remembered options. **Stats**: if this browser has none, they are imported; if it has some you choose **Merge** (each best keeps the better one, a tie keeps yours; history is the union without duplicates, newest 20; per-country counts are added, so merging the same file twice double-counts those) or **Replace** (two clicks). A **saved game** is imported if there is none here; if there is one, the card names both and asks: **Replace saved game** (two clicks) or **Keep my saved game**.
+  - Parts are applied whole or not at all, and if the browser refuses a write nothing changes (`Couldn't save that: the browser refused to store it`). The start card (Continue, Best line, Practise, options) updates without a reload.
+- The file is `{ "app": "geogame", "v": 1, "kind": "everything" | "game", "exportedAt", "game"?, "prefs"?, "stats"? }`. `game` is the saved game as stored (its own `v`), `prefs` is `{ "settings" }`, `stats` is the stats object (its own `v`). The game, options and stats keys and versions in `localStorage` are unchanged.
 
 ### Saving
 
@@ -148,7 +160,7 @@ npm run e2e                         # headless, about a minute
 npm run e2e:ui                      # Playwright's UI mode
 ```
 
-Specs live in `e2e/*.spec.mjs` (helpers in `e2e/helpers.mjs`) and cover the start card, all six modes, save/Continue, the end screen, the review round, bests, practice and the Stats panel. They load `/?seed=42&debug`, so every run plays the same game, and read the right answer from `window.__geogame` (see Debug mode). `npm run e2e` starts `node tools/serve.mjs 8080` itself, or reuses a server already running there. Reduced motion is on, so the camera jumps instead of flying. Any console error fails a test. After a failure, `npx playwright show-report` opens the report; traces and screenshots are in `test-results/`.
+Specs live in `e2e/*.spec.mjs` (helpers in `e2e/helpers.mjs`) and cover the start card, all six modes, save/Continue, the end screen, the review round, bests, practice, the Stats panel and export / import. They load `/?seed=42&debug`, so every run plays the same game, and read the right answer from `window.__geogame` (see Debug mode). `npm run e2e` starts `node tools/serve.mjs 8080` itself, or reuses a server already running there. Reduced motion is on, so the camera jumps instead of flying. Any console error fails a test. After a failure, `npx playwright show-report` opens the report; traces and screenshots are in `test-results/`.
 
 ## Rebuild the map data
 
