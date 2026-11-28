@@ -219,14 +219,14 @@ html, body {
 .start-best { margin: 0 0 10px; font-size: 14px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 
 /* Options disclosure on the start card */
-.options { margin: 0 0 18px; text-align: left; color: var(--text-soft); }
+.options { margin: 0 0 12px; text-align: left; color: var(--text-soft); }
 .options summary { cursor: pointer; text-align: center; padding: 4px 8px; border-radius: 6px; }
 .options summary:hover { background: var(--btn-hover); }
 .options summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .opt-groups { display: grid; gap: 6px; margin-top: 8px; }
 .opt-groups fieldset { display: flex; align-items: center; gap: 12px; margin: 0; padding: 0; border: 0; min-width: 0; }
-.opt-groups legend { float: left; width: 156px; padding: 0; color: var(--text-muted); } /* legend floats so it shares the row */
-.opt-groups fieldset > .seg { margin-left: 24px; } /* legend 156 + gap 12 + 24 = 192, where the Difficulty line starts */
+.opt-groups legend { float: left; width: 176px; padding: 0; color: var(--text-muted); } /* legend floats so it shares the row */
+.opt-groups fieldset > .seg { margin-left: 4px; } /* legend 176 + gap 12 + 4 = 192, where the Difficulty line starts */
 .opt-row { display: flex; align-items: center; gap: 12px; }
 .opt-row label { width: 156px; color: var(--text-muted); }
 .opt-row select { flex: 1; min-width: 0; padding: 4px 8px; font: inherit; border: 1px solid var(--border); border-radius: 8px; background: var(--btn-bg); color: var(--panel-text); cursor: pointer; }
@@ -359,14 +359,14 @@ body.end-open .zoom-controls { right: calc(320px + 16px); }
 #pause-status { font-variant-numeric: tabular-nums; }
 
 /* Start card: a fixed width, so the card doesn't resize when the Difficulty line changes. */
-#start-overlay .card { box-sizing: border-box; width: 560px; max-width: calc(100vw - 24px); }
+#start-overlay .card { box-sizing: border-box; width: 560px; max-width: calc(100vw - 24px); padding-top: 22px; padding-bottom: 22px; } /* a little tighter: six tiles plus Options must fit 720 px */
 
-/* Start card: the four mode tiles (radios styled as cards), 2 × 2 */
-.mode-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; margin: 0 0 14px; padding: 0; border: 0; min-width: 0; }
+/* Start card: the six mode tiles (radios styled as cards), 2 × 3 */
+.mode-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 0 0 12px; padding: 0; border: 0; min-width: 0; }
 .mode-tiles legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* visually hidden */
 .tile { position: relative; flex: 1; display: block; }
 .tile input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; } /* still focusable: arrow keys move between tiles */
-.tile-body { display: block; height: 100%; box-sizing: border-box; padding: 10px 14px; text-align: left; border: 2px solid var(--border); border-radius: 10px; background: var(--btn-bg); color: var(--panel-text); pointer-events: none; }
+.tile-body { display: block; height: 100%; box-sizing: border-box; padding: 7px 14px; text-align: left; border: 2px solid var(--border); border-radius: 10px; background: var(--btn-bg); color: var(--panel-text); pointer-events: none; }
 .tile-body strong { display: block; margin-bottom: 2px; }
 .tile-body strong::before { content: '○ '; color: var(--text-muted); }
 .tile-body small { color: var(--text-muted); font-size: 13px; }

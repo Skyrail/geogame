@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_SETTINGS, MODE_OPTIONS, LEVEL_MODES, LEVEL_OPTIONS, MODE_LABELS, LEVEL_LABELS, LEVEL_DESCRIPTIONS, normaliseSettings, describeSettings } from '../js/settings.js';
+import { DEFAULT_SETTINGS, MODE_OPTIONS, LEVEL_MODES, LEVEL_OPTIONS, MODE_LABELS, LEVEL_LABELS, LEVEL_DESCRIPTIONS, LABEL_MODES, normaliseSettings, describeSettings } from '../js/settings.js';
 
 test('empty, null and non-object input give the defaults', () => {
   for (const raw of [{}, null, undefined, 'x', 5, [], [1, 2]]) assert.deepEqual(normaliseSettings(raw), DEFAULT_SETTINGS);
@@ -79,10 +79,26 @@ test('describeSettings for Name games shows the level; Find ignores it', () => {
   assert.equal(describeSettings(s({ mode: 'find', level: 'hard' }), 198, 198), 'Find the country · All 198 countries · 3 tries · timer on');
 });
 
-test('the four modes, in tile order', () => {
-  assert.deepEqual(MODE_OPTIONS, ['find', 'name', 'flag-name', 'flag-pick']);
-  assert.deepEqual(MODE_LABELS, { find: 'Find the country', name: 'Name the country', 'flag-name': 'Name the flag', 'flag-pick': 'Pick the flag' });
-  assert.deepEqual(LEVEL_MODES, ['name', 'flag-pick']);
+test('the six modes, in tile order', () => {
+  assert.deepEqual(MODE_OPTIONS, ['find', 'name', 'flag-name', 'flag-pick', 'capital-name', 'capital-find']);
+  assert.deepEqual(MODE_LABELS, {
+    find: 'Find the country', name: 'Name the country', 'flag-name': 'Name the flag', 'flag-pick': 'Pick the flag',
+    'capital-name': 'Name the capital', 'capital-find': 'Find the capital',
+  });
+  assert.deepEqual(LEVEL_MODES, ['name', 'flag-pick', 'capital-name']);
+  assert.deepEqual(LABEL_MODES, ['flag-name', 'flag-pick', 'capital-name', 'capital-find']); // the modes that can draw map labels
+  assert.deepEqual(LEVEL_DESCRIPTIONS['capital-name'], { easy: 'Pick from 4 nearby capitals', medium: 'Pick from a list of all capitals', hard: 'Type the capital, no suggestions' });
+});
+
+test('the capital modes normalise, describe and round-trip; an unknown mode is still Find', () => {
+  for (const mode of ['capital-name', 'capital-find']) assert.equal(normaliseSettings({ mode }).mode, mode);
+  assert.equal(normaliseSettings({ mode: 'capitals' }).mode, 'find');
+  const eu = { ...DEFAULT_SETTINGS, region: 'europe' };
+  assert.equal(describeSettings({ ...eu, mode: 'capital-name', level: 'medium' }, 49, 198), 'Name the capital (medium) · Europe: all 49 countries · 3 tries · timer on');
+  assert.equal(describeSettings({ ...eu, mode: 'capital-find', level: 'hard' }, 49, 198), 'Find the capital · Europe: all 49 countries · 3 tries · timer on'); // no level
+  assert.equal(describeSettings({ ...eu, mode: 'capital-name', level: 'easy' }, 49, 198, { kind: 'review', total: 3 }), 'Review · Name the capital (easy) · Europe: 3 countries · 3 tries · timer on');
+  const s = { ...DEFAULT_SETTINGS, mode: 'capital-name', level: 'hard', showNames: false, showFlags: false };
+  assert.deepEqual(normaliseSettings(JSON.parse(JSON.stringify(s))), s);
 });
 
 test('showFlags: default on; booleans kept; anything else is on', () => {

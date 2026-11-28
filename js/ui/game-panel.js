@@ -4,7 +4,7 @@ import { formatTime } from '../timer.js';
 import { bestKey, formatBest } from '../stats.js';
 import {
   DEFAULT_SETTINGS, TRIES_OPTIONS, COUNT_OPTIONS, MODE_OPTIONS, LEVEL_MODES, LEVEL_OPTIONS, MODE_LABELS, LEVEL_LABELS, LEVEL_DESCRIPTIONS,
-  normaliseSettings, describeSettings,
+  normaliseSettings, describeSettings, LABEL_MODES,
 } from '../settings.js';
 import { buildFlagImg, questionFlagProps, answerFlagProps } from './flag-img.js';
 import { filterCountries } from '../names.js';
@@ -28,6 +28,8 @@ const INTRO = {
   name: 'Name each highlighted country.',
   'flag-name': 'Click the country that has each flag.',
   'flag-pick': 'Pick the flag of each highlighted country.',
+  'capital-name': 'Name the capital of each highlighted country.',
+  'capital-find': 'Click the country whose capital is named.',
 };
 // The start card's line under the intro, for the options currently selected: 'Best: 47 / 49 · 41 first try · 12:03'.
 // `bests` is stats.bests; `poolSize` how many countries the selected region has (a count at or above it is a full game).
@@ -43,23 +45,31 @@ export const introText = (mode, maxTries) =>
 export const MODE_BLURBS = {
   find: "Click the country you're asked for",
   name: 'Name the highlighted country',
-  'flag-name': 'Find the country with this flag, on the labelled map',
-  'flag-pick': 'Pick the flag of the highlighted country',
+  'flag-name': 'Click the country with this flag',
+  'flag-pick': 'Pick the flag of the country',
+  'capital-name': 'Name the capital of a country',
+  'capital-find': 'Click the country for a capital',
 };
 
-// Which option rows the start card shows for a mode: Difficulty everywhere but Find; Flags beside answers only in Find and Name.
-export const settingsRows = (mode) => ({ level: LEVEL_MODES.includes(mode), flags: mode === 'find' || mode === 'name', names: mode === 'flag-name' || mode === 'flag-pick' });
+// Which option rows the start card shows for a mode: Difficulty for the modes with levels; Flags beside answers in Find, Name and the
+// capital modes (the flag modes always have flags); Country names on map in the LABEL_MODES.
+export const settingsRows = (mode) => ({
+  level: LEVEL_MODES.includes(mode),
+  flags: ['find', 'name', 'capital-name', 'capital-find'].includes(mode),
+  names: LABEL_MODES.includes(mode),
+});
 
 // Which parts of the game panel a mode shows. Pure, so it can be tested; setMode applies it.
 export function modeUi(mode, level = 'medium') {
   const m = MODE_OPTIONS.includes(mode) ? mode : 'find';
-  const named = m === 'name';
+  const named = m === 'name' || m === 'capital-name';
+  const clickPrompt = m === 'find' || m === 'capital-find'; // the name is in the panel and the answer is a click on the map
   return {
-    label: { find: 'Find:', name: 'Name:', 'flag-name': 'Whose flag?', 'flag-pick': 'Pick the flag:' }[m],
-    prompt: m === 'find',            // only Find shows the country's name
-    side: m !== 'find',              // docked right
+    label: { find: 'Find:', name: 'Name:', 'flag-name': 'Whose flag?', 'flag-pick': 'Pick the flag:', 'capital-name': 'Capital?', 'capital-find': 'Capital:' }[m],
+    prompt: clickPrompt,             // Find shows the country's name, Find the capital its capital
+    side: !clickPrompt,              // docked right
     wide: m === 'flag-pick',         // bigger, so the flags are easy to tell apart
-    answer: m !== 'find',
+    answer: !clickPrompt,
     flagQuestion: m === 'flag-name',
     flagGrid: m === 'flag-pick',
     easy: named && level === 'easy',

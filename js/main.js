@@ -13,7 +13,7 @@ import { mulberry32 } from './rng.js';
 import { createTimer } from './timer.js';
 import { loadGame, saveGame, clearGame, loadPrefs, savePrefs, loadStats, saveStats, clearStats } from './store.js';
 import { bestKey, recordGame, formatBest, weakest } from './stats.js';
-import { normaliseSettings, describeSettings, FLAG_MODES } from './settings.js';
+import { normaliseSettings, describeSettings, FLAG_MODES, LABEL_MODES } from './settings.js';
 import { regionOptions, countriesInRegion, restorePool, hasMixedSubregions } from './regions.js';
 import { regionFrame } from './map/region-view.js';
 import { initGamePanel, formatStats, formatAnswer, formatTried, formatAmbiguous, MSG_UNKNOWN } from './ui/game-panel.js';
@@ -274,7 +274,7 @@ function presentFlag() {
 // Builds the answer controls for the game's mode and level (once per game). Pick the flag builds its grid for each country.
 function setupAnswerUi() {
   panel.setMode(settings.mode, settings.level);
-  setLabelsActive(svg, FLAG_MODES.includes(settings.mode) && settings.showNames); // the country-name overlay: the flag modes' map, unless turned off
+  setLabelsActive(svg, LABEL_MODES.includes(settings.mode) && settings.showNames); // the country-name overlay: the flag and capital modes' map, unless turned off
   if (isClickGame() || settings.mode === 'flag-pick') return;
   if (settings.level === 'medium') panel.setCountryList(countries, onPick);
   if (settings.level === 'hard') panel.onGuess(onGuessText);

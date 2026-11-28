@@ -16,6 +16,11 @@ test('bestKey: level only for modes with one, world/region, count all when null 
   assert.equal(bestKey({ ...base, timer: true, maxTries: 3 }, 198), bestKey({ ...base, timer: false, maxTries: 3 }, 198));
 });
 
+test('bestKey: Name the capital keeps its level, Find the capital has none', () => {
+  assert.equal(bestKey({ mode: 'capital-name', level: 'hard', region: 'europe', count: null, maxTries: 3 }, 49), 'capital-name|hard|europe|all|3');
+  assert.equal(bestKey({ mode: 'capital-find', level: 'hard', region: 'europe', count: null, maxTries: 3 }, 49), 'capital-find|-|europe|all|3');
+});
+
 test('isBetter: found, then first try, then a time; a tie keeps the old one', () => {
   const old = { found: 10, total: 10, firstTry: 8, timeMs: 60000 };
   assert.equal(isBetter(old, null), true);

@@ -3,19 +3,26 @@
 import { REGION_IDS, regionLabel } from './regions.js';
 
 // region: null = World, else a continent or region id. level only matters in LEVEL_MODES.
-// showFlags: a flag beside the answer in Find and Name games (the flag modes always show flags).
-// showNames: country-name labels on the map in the flag modes (Name the flag and Pick the flag); the other modes never have them.
+// showFlags: a flag beside the answer in Find, Name and the capital games (the flag modes always show flags).
+// showNames: country-name labels on the map in the LABEL_MODES (the flag and capital modes); Find and Name never have them.
 export const DEFAULT_SETTINGS = { mode: 'find', level: 'medium', maxTries: 3, timer: true, count: null, region: null, showFlags: true, showNames: true };
-export const MODE_OPTIONS = ['find', 'name', 'flag-name', 'flag-pick'];
-export const LEVEL_MODES = ['name', 'flag-pick']; // the modes that have a difficulty level (Name the flag is played by clicking the labelled map)
+export const MODE_OPTIONS = ['find', 'name', 'flag-name', 'flag-pick', 'capital-name', 'capital-find'];
+export const LEVEL_MODES = ['name', 'flag-pick', 'capital-name']; // the modes that have a difficulty level (Name the flag and Find the capital are played by clicking the map)
 export const FLAG_MODES = ['flag-name', 'flag-pick'];
+export const CAPITAL_MODES = ['capital-name', 'capital-find'];
+// The modes that can draw country-name labels on the map (the showNames option): the flag modes and the capital modes.
+export const LABEL_MODES = [...FLAG_MODES, ...CAPITAL_MODES];
 export const LEVEL_OPTIONS = ['easy', 'medium', 'hard'];
-export const MODE_LABELS = { find: 'Find the country', name: 'Name the country', 'flag-name': 'Name the flag', 'flag-pick': 'Pick the flag' };
+export const MODE_LABELS = {
+  find: 'Find the country', name: 'Name the country', 'flag-name': 'Name the flag', 'flag-pick': 'Pick the flag',
+  'capital-name': 'Name the capital', 'capital-find': 'Find the capital',
+};
 export const LEVEL_LABELS = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 const NAME_LEVELS = { easy: 'Pick from 4 nearby countries', medium: 'Pick from a list of all countries', hard: 'Type the name, no suggestions' };
 export const LEVEL_DESCRIPTIONS = {
   name: NAME_LEVELS,
   'flag-pick': { easy: 'Pick from 4 nearby flags', medium: 'Pick from 4 look-alike flags', hard: 'Pick from 8 flags, including look-alikes' },
+  'capital-name': { easy: 'Pick from 4 nearby capitals', medium: 'Pick from a list of all capitals', hard: 'Type the capital, no suggestions' },
 };
 export const TRIES_OPTIONS = [1, 2, 3, 4, 5];
 export const COUNT_OPTIONS = [null, 50, 20, 10]; // null = all countries

@@ -85,9 +85,12 @@ test('formatSavedLine marks a saved review', () => {
 });
 
 test('every mode has a tile blurb', () => {
-  assert.deepEqual(Object.keys(MODE_BLURBS), ['find', 'name', 'flag-name', 'flag-pick']);
-  assert.equal(MODE_BLURBS['flag-name'], 'Find the country with this flag, on the labelled map');
-  assert.equal(MODE_BLURBS['flag-pick'], 'Pick the flag of the highlighted country');
+  assert.deepEqual(Object.keys(MODE_BLURBS), ['find', 'name', 'flag-name', 'flag-pick', 'capital-name', 'capital-find']);
+  assert.equal(MODE_BLURBS['flag-name'], 'Click the country with this flag');
+  assert.equal(MODE_BLURBS['flag-pick'], 'Pick the flag of the country');
+  assert.equal(MODE_BLURBS['capital-name'], 'Name the capital of a country');
+  assert.equal(MODE_BLURBS['capital-find'], 'Click the country for a capital');
+  for (const blurb of Object.values(MODE_BLURBS)) assert.ok(blurb.length <= 34, blurb); // one line in a tile (the card must fit 1280 × 720)
 });
 
 test('option rows: Difficulty everywhere but Find; Flags beside answers only in Find and Name', () => {
@@ -152,4 +155,20 @@ test('bestLine: the best for the selected options, or none yet; count at or abov
 test('formatSavedLine: a practice game says practice', () => {
   const s = { found: 2, missed: 1, total: 7, elapsedMs: 41000 };
   assert.equal(formatSavedLine({ ...s, mode: 'find', kind: 'practice' }), 'Game in progress (Find the country, practice): 2 / 7 found · 1 missed · 0:41');
+});
+
+test('capital modes: intro text, option rows and panel parts', () => {
+  assert.equal(introText('capital-name', 3), 'Name the capital of each highlighted country. 3 tries each.');
+  assert.equal(introText('capital-find', 1), 'Click the country whose capital is named. 1 try each.');
+  // Difficulty only for Name the capital; Flags beside answers and Country names on map for both capital modes
+  assert.deepEqual(settingsRows('capital-name'), { level: true, flags: true, names: true });
+  assert.deepEqual(settingsRows('capital-find'), { level: false, flags: true, names: true });
+  assert.deepEqual(modeUi('capital-name', 'hard'), { label: 'Capital?', prompt: false, side: true, wide: false, answer: true, flagQuestion: false, flagGrid: false, easy: false, medium: false, hard: true });
+  assert.deepEqual(modeUi('capital-name', 'easy').easy, true);
+  assert.deepEqual(modeUi('capital-find', 'hard'), { label: 'Capital:', prompt: true, side: false, wide: false, answer: false, flagQuestion: false, flagGrid: false, easy: false, medium: false, hard: false });
+});
+
+test('Country names on map row: the flag and capital modes only', () => {
+  const rows = Object.fromEntries(['find', 'name', 'flag-name', 'flag-pick', 'capital-name', 'capital-find'].map((m) => [m, settingsRows(m).names]));
+  assert.deepEqual(rows, { find: false, name: false, 'flag-name': true, 'flag-pick': true, 'capital-name': true, 'capital-find': true });
 });
