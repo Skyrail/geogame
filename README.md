@@ -14,7 +14,7 @@ Then open http://localhost:8000/. Any other static server works too.
 
 ## Play
 
-Pick a mode with the two tiles at the top of the start card, then press **Play**. See **Modes** below.
+Pick a mode with the four tiles at the top of the start card, then press **Play**. See **Modes** below.
 
 In **Find the country**, click each country as its name appears. With the default 3 tries per country, after the 2nd miss a subregion
 hint appears (on the last try, never with 1 try), and after the last miss (or **Skip**) the country turns red (and stays red) and the camera flies to it; press **Next** or Enter to
@@ -39,6 +39,9 @@ missed (and not reached) countries. Click a name to fly the map there and outlin
 
   A wrong guess at any level costs a try, flashes the guessed country red and says `That's Mali, 1,240 km away` (or `a neighbour`). On the last try (never with 1 try) a hint shows the first letter. Region, Countries, Tries and Timer work in both modes.
 
+- **Name the flag**: the map shows a flag (true proportions) and you name the country, with the same Easy / Medium / Hard levels as Name the country. The map isn't highlighted and the camera stays put, since that would give the answer away. A wrong guess says `That's Mali, 1,240 km away` with Mali's flag beside it; the reveal shows the right flag.
+- **Pick the flag**: the map highlights a country (like Name the country) and you pick its flag, in a wider panel. Easy: four flags (keys **1–4**), the answer plus 3 from nearby countries or lookalikes. Medium: the same, 6 flags. Hard: 8 flags in a 4×2 grid (keys **1–8**). Distractors mix near neighbours with lookalike flags (Romania/Chad, Indonesia/Monaco/Poland, the Nordic crosses, …). A wrong pick dims and crosses out that flag and says which country it belongs to.
+
 A game keeps its mode (and level) for life: **Continue** resumes the saved mode whatever tile is selected, and the tiles only apply to **New game**.
 
 ### Alternative names
@@ -49,7 +52,8 @@ Hard and Medium also accept alternative names (`Ivory Coast`, `Czech Republic`, 
 
 The start card has a collapsed **Options** section (its summary line shows the current choice):
 
-- **Difficulty** (Name the country only, with a line under it describing the choice): Easy, Medium (default) or Hard.
+- **Difficulty** (every mode except Find, with a line under it describing the choice): Easy, Medium (default) or Hard.
+- **Flags beside answers** (Find and Name the country only): On (default) or Off. On shows the flag of a guessed or revealed country beside the message (and in the end screen's missed list), after the answer, never before. It is always on in the flag modes, where the flag is the question or the answer.
 - **Region**: World (default), one of 5 continents or one of 17 regions, each shown with its country count (e.g. `Western Africa (16)`). Countries outside the region are greyed out and can't be clicked (no try is used), their microstate rings are hidden, and the camera frames the region at the start and after each answer. You can still pan and zoom anywhere, and the reset button goes to the whole world. The subregion hint is hidden when every country in the region shares one subregion (Caribbean, Western Asia), because it would be the same for all of them.
 - **Countries**: All, or a short game of 50, 20 or 10 random countries (`?seed` + the same region and count gives the same countries in the same order). In a region the count is capped at the region's size, so 50 in a small region means all of it.
 - **Tries**: 1 to 5 per country (default 3).
@@ -76,7 +80,7 @@ closed, and every 10 s while the timer runs. After a reload the start card offer
 country, tries, hint, time and the game's region come back; the camera starts at the region's frame) or **New game**. A save that no
 longer fits the country data is dropped quietly. Finishing or ending a game clears the save.
 
-The save's `settings` holds `{ mode, level, maxTries, timer, count, region }` (`mode` is `'find'` or `'name'`, `level` is `'easy'`, `'medium'` or `'hard'` and only matters in Name games, `count` is `null` for all countries, `region` is `null` for World or a continent/region id). Missing or invalid values fall back to the
+The save's `settings` holds `{ mode, level, maxTries, timer, count, region, showFlags }` (`mode` is `'find'`, `'name'`, `'flag-name'` or `'flag-pick'`, `level` is `'easy'`, `'medium'` or `'hard'` and only matters in Name games, `count` is `null` for all countries, `region` is `null` for World or a continent/region id). Missing or invalid values fall back to the
 defaults, so an older save with `settings: {}` continues as a Find game with 3 tries, the timer on and the whole world, and a region id that no longer exists also becomes World. A Name game's save also holds the countries guessed wrongly so far (`tried`) and, on Easy, its four `choices`. The `order` may be trimmed to a subset of
 countries (with a matching `log`) for a shorter game; the saved `order` wins over `count`.
 
@@ -97,6 +101,14 @@ the microstate count, the country currently being asked, the seed, the current g
 
 Mouse wheel / trackpad pinch or the `+` / `−` buttons to zoom (1×–40×), drag to pan, `⟲` or `0` to reset.
 Keys: `+`/`=`, `-`, `0`, arrow keys (they are ignored while you type in the Name the country text boxes). Esc pauses. The map wraps endlessly east–west.
+
+### Flags
+
+The 198 flags are SVGs in `flags/<iso2>.svg`, vendored from [hjnilsson/country-flags](https://github.com/hjnilsson/country-flags) at a pinned commit (`COMMIT` in `tools/fetch-flags.mjs`, also in `flags/CREDITS.md`, which lists every file). Nothing is fetched at runtime.
+
+- **Refresh or re-pin:** edit `COMMIT` in `tools/fetch-flags.mjs` and run `node tools/fetch-flags.mjs` (behind an HTTP proxy, add `NODE_USE_ENV_PROXY=1`). It rewrites `flags/*.svg`; update the per-file table in `CREDITS.md` and run `node --test`, whose asset test checks every file (an `<svg>` with a viewBox or size, no scripts, no external links, size under 300 KB, listed in `CREDITS.md`, no strays). `node tools/check-flags.mjs` prints the same report.
+- **Lookalike flags:** `SIMILAR_GROUPS` in `js/flags.js` lists sets of confusable flags (country ids). Pick the flag mixes them into its choices; edit the groups to tune the difficulty.
+- Wikimedia Commons wasn't reachable when the flags were vendored, so a few licence spot-checks (notably Kosovo) are noted in `CREDITS.md`.
 
 ## Test
 
