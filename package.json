@@ -7,7 +7,9 @@
     "e2e": "playwright test",
     "e2e:ui": "playwright test --ui",
     "build": "node tools/build-site.mjs",
-    "e2e:dist": "E2E_DIST=1 playwright test"
+    "e2e:dist": "E2E_DIST=1 playwright test",
+    "zip": "node tools/zip.mjs",
+    "release": "npm test && npm run build && npm run e2e:dist -- --reporter=line && npm run zip"
   },
   "devDependencies": {
     "@playwright/test": "1.65.1"
