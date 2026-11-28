@@ -31,7 +31,7 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 | 11 | Personal bests per option set (New best! on the end screen, best on the start card), Stats panel (bests, last 20 games, most missed, reset), per-country record per mode, "Practise your weakest" games | ✅ Done | `design/milestone-11.md` |
 | 12 | Capitals: two new modes, "Name the capital" (Easy / Medium / Hard) and "Find the capital" (click the country); vendored capital data with an overrides table; the capital's dot shown after the answer; six mode tiles | ✅ Done | `design/milestone-12.md` |
 | 13 | Export / import: download everything (game, settings, stats) or just the saved game as a JSON file, and load it back from the Stats panel with a summary, Replace / Merge for stats, and the same validation as `localStorage` | ✅ Done | `design/milestone-13.md` |
-| 14 | Timed rounds: an optional per-country countdown (Off / 10 / 20 / 30 / 60 s); time's up reveals the country as missed; pauses with the game, saved and resumed; separate bests per countdown | 📝 Planned (brief written, questions settled) | `design/milestone-14.md` |
+| 14 | Timed rounds: an optional per-country countdown (Off / 10 / 20 / 30 / 60 s); time's up reveals the country as missed; pauses with the game, saved and resumed; separate bests per countdown | ✅ Done | `design/milestone-14.md` |
 | 15 | Touch support (pinch, drag, tap in `js/map/input-touch.js`) and small-screen layout | 📝 Planned (stub) | `design/milestone-15.md` |
 
 **M1 extras** (beyond its brief): dependencies and territories are drawn as non-interactive scenery, so the map looks complete. `tools/serve.mjs` replaces `python3 -m http.server`.
@@ -120,6 +120,12 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 - **Bug found later (fixed in M10 step 1):** on Continue, Name the country and Pick the flag rebuild Easy choices from all 198 countries instead of the region's pool.
 
 **After M10:** a **Country names on map** option (`showNames`, default On, flag modes only) turns the map's country-name labels on or off in Name the flag and Pick the flag. It is a settings key like `showFlags` (not part of the settings line, missing in a save = On), with its own row on the start card; Pick the flag now shows the labels when it is On. A small fix landed alongside (`91962e7`): a wrong guess on a country the pointer was over no longer leaves it stuck in the hover colour (`flash()` treats hover as no colour).
+
+**M14 changes** (from its brief): timed rounds, built in the brief's four steps (commits `7048c3a`, `63c1317`, `2bf155c`, then the docs). Details and the ticked checklist are in `design/milestone-14-notes.md`.
+- `settings.countdown` (0 Off, 10, 20, 30, 60 s; bad values are Off), a **Time per country** row after Timer, `describeSettings` adds `· 20 s per country` only when on. `bestKey` adds a `t20`-style segment only when on, so timed bests are separate and old keys are unchanged.
+- `js/countdown.js` (pure, injectable clock) and `round.timeout()` (reveals as missed with `reason: 'timeout'`, tries at least 1). A time-out is an ordinary `missed`: no new outcome, no change to stats, review or practice.
+- `main.js` runs the countdown by the timer's rule, one country at a time; expiry reveals through the usual path (`Time's up! It's Kenya`). The save gains optional `countdownMs`; `__geogame.countdown()` is the debug hook.
+- Tests: 369 unit, 128 Playwright specs (the countdown specs use Playwright's fake clock).
 
 **M13 changes** (from its brief): export and import, built in the brief's four steps (commits `b4a112a`, `832b4ea`, `52f1612`, then the docs). Details and the ticked checklist are in `design/milestone-13-notes.md`.
 - `js/transfer.js` (pure): `buildExport`, `exportFileName`, `parseImport` (per-part validation, `canRestore` dry run for the game), `mergeStats`, `describeGame`, `describeImport`. `store.js` gains `normaliseSave` (the save checks, shared with `loadGame`), `readExportParts` and `applyImport` (all or nothing); `js/ui/download.js` makes the file download.
@@ -228,6 +234,7 @@ js/main.js                         // app shell, wiring, mode dispatch
 js/debug.js                        // ?debug readout (M2), window.__geogame read hook (M9)
 js/rng.js                          // seeded PRNG (M3)
 js/timer.js                        // pausable timer, formatTime (M4)
+js/countdown.js                    // pure pausable per-country countdown (M14)
 js/store.js                        // localStorage wrapper: game save (M4), remembered prefs (M5), stats (M11)
 js/stats.js                        // pure: bests, history, per-country record, weakest (M11)
 js/transfer.js                     // pure: export file, import parsing and checks, mergeStats (M13)
@@ -268,9 +275,7 @@ e2e/*.spec.mjs, e2e/helpers.mjs    // Playwright specs, npm run e2e (M9)
 ```
 
 ## Later (v2+)
-- **Game settings:** tries, timer on/off and short mode are M5 (`design/milestone-5.md`); regional games are M6 (`design/milestone-6.md`). Still to come:
-  - **Timed rounds** (planned as M14): a per-country countdown; running out reveals the country as missed.
-- **Region extras** (after M6): preview the region on the map behind the start card, pick a region by clicking the map, limit pan/zoom to the region, per-region personal bests.
+- **Game settings:** tries, timer on/off and short mode are M5 (`design/milestone-5.md`); regional games are M6 (`design/milestone-6.md`). - **Region extras** (after M6): preview the region on the map behind the start card, pick a region by clicking the map, limit pan/zoom to the region, per-region personal bests.
 - **Name the country extras** (after M7): show the guessed country's name on the map, more alternative names.
 - **Flag extras** (after M8): a flags-only "match all" round, tuning `SIMILAR_GROUPS` from play data, showing a flag in the prompt in Find as an opt-in hint, smarter label placement (anchors that stay inside concave countries, shorter names for long ones) and a labels toggle for other modes.
 - **Test extras** (after M9): visual snapshot baselines, Firefox/WebKit projects (the end-of-project cross-browser pass), CI, accessibility scanning, touch emulation.

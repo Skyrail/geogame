@@ -2,7 +2,7 @@
 
 Build brief for an LLM coding agent. Read `design/first-steps.md` for the overall design, and `design/milestone-11.md` (bests) and `design/milestone-5.md` (settings) for what this extends. Touch support was split out as M15 (`design/milestone-15.md`).
 
-**Status: 📝 Planned (questions settled).**
+**Status: ✅ Done** (as-built notes: `design/milestone-14-notes.md`).
 
 ## Goal
 An optional **countdown per country**. When it reaches zero the country is revealed as missed, exactly as if the player had run out of tries. It works in every mode, on the same start card, rounds, saves, reviews, practice and stats.
@@ -54,17 +54,17 @@ README.md
 4. **Docs.** README (Time per country: behaviour, save field, best-key rule), `first-steps.md` (M14 row to Done, M14 changes, game summary, file layout, remove Timed rounds from "Later"), `design/milestone-14-notes.md`.
 
 ## Acceptance checklist
-- [ ] `settings.countdown` normalises, is remembered, saved and shown in the settings line only when on (unit + spec)
-- [ ] The countdown runs per country, isn't reset by wrong answers, and freezes with pause, hidden tab and overlays (unit + spec)
-- [ ] Time's up reveals the country as missed in every mode, with the right message, and Next starts a fresh countdown (unit + spec)
-- [ ] Typed text, a filter in progress and late clicks never count after expiry (spec)
-- [ ] Save and Continue keep the remaining time; old saves still load (unit + spec)
-- [ ] Timed games have their own best keys; untimed keys and bests are unchanged (unit + spec)
-- [ ] Reviews and practice inherit the countdown and never set a best (spec)
-- [ ] The bar and seconds are readable, turn red in the last 5 s, step under reduced motion and don't spam screen readers (spec + look)
-- [ ] Every existing spec passes with the countdown Off; no `waitForTimeout`
-- [ ] `node --test` and `npm run e2e` pass
-- [ ] The Options section and the countdown bar look right at 1280 × 720 (look)
+- [x] `settings.countdown` normalises, is remembered, saved and shown in the settings line only when on (unit + spec)
+- [x] The countdown runs per country, isn't reset by wrong answers, and freezes with pause, hidden tab and overlays (unit + spec)
+- [x] Time's up reveals the country as missed in every mode, with the right message, and Next starts a fresh countdown (unit + spec)
+- [x] Typed text, a filter in progress and late clicks never count after expiry (spec)
+- [x] Save and Continue keep the remaining time; old saves still load (unit + spec)
+- [x] Timed games have their own best keys; untimed keys and bests are unchanged (unit + spec)
+- [x] Reviews and practice inherit the countdown and never set a best (spec)
+- [x] The bar and seconds are readable, turn red in the last 5 s, step under reduced motion and don't spam screen readers (spec + look)
+- [x] Every existing spec passes with the countdown Off; no `waitForTimeout`
+- [x] `node --test` and `npm run e2e` pass
+- [x] The Options section and the countdown bar look right at 1280 × 720 (look)
 
 ## Known quirks (accepted)
 - The fly-to at the start of a question counts against the countdown (it doesn't wait for the camera).
