@@ -11,7 +11,8 @@ const { countries, territories } = await res.json();
 const { microstates } = renderMap(svg, countries, equalEarth, territories);
 
 // View controller: owns the state, applies it to the SVG once per animation frame.
-const size = () => [svg.clientWidth, svg.clientHeight];
+// Fall back to the window size if the SVG has not been laid out yet (clientHeight 0 → infinite units per px).
+const size = () => [svg.clientWidth || window.innerWidth || 1, svg.clientHeight || window.innerHeight || 1];
 let state = vp.reset(...size());
 let frame = 0;
 const viewListeners = [];

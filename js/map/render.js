@@ -135,6 +135,7 @@ export function renderMap(svg, countries, projection, territories = []) {
 // Called on every view change: constant on-screen radius, ring fades out as the real outline grows,
 // and the circle stops taking clicks once the outline is big enough to click.
 export function updateMicrostates(svg, unitsPerPx) {
+  if (!Number.isFinite(unitsPerPx) || unitsPerPx <= 0) return;
   const r = MICRO_RADIUS_PX * unitsPerPx;
   for (const { el, size } of microCache.get(svg) ?? []) {
     const screenSize = size / unitsPerPx;
