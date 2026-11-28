@@ -1,7 +1,12 @@
 // Game panel and start overlay. Plain DOM setters, no game or map logic.
 
 import { formatTime } from '../timer.js';
-import { DEFAULT_SETTINGS, TRIES_OPTIONS, COUNT_OPTIONS, normaliseSettings, describeSettings } from '../settings.js';
+import {
+  DEFAULT_SETTINGS, TRIES_OPTIONS, COUNT_OPTIONS, MODE_OPTIONS, LEVEL_OPTIONS, MODE_LABELS, LEVEL_LABELS, LEVEL_DESCRIPTIONS,
+  normaliseSettings, describeSettings,
+} from '../settings.js';
+import { filterCountries } from '../names.js';
+import { isTypingTarget } from '../map/input-mouse.js';
 
 export function formatKm(km) {
   if (km == null) return 'Not that one';
@@ -15,8 +20,33 @@ export function formatStats({ found, missed, total }, ms) {
   return ms == null ? counts : `${counts} · ${formatTime(ms)}`;
 }
 
-// 'Click each country as its name appears. 3 tries each.' ('1 try each.' for 1)
-export const introText = (maxTries) => `Click each country as its name appears. ${maxTries === 1 ? '1 try' : `${maxTries} tries`} each.`;
+// 'Click each country as its name appears. 3 tries each.' ('1 try each.' for 1); Name games: 'Name each highlighted country. 3 tries each.'
+export const introText = (mode, maxTries) =>
+  `${mode === 'name' ? 'Name each highlighted country.' : 'Click each country as its name appears.'} ${maxTries === 1 ? '1 try' : `${maxTries} tries`} each.`;
+
+// The two mode tiles on the start card.
+export const MODE_BLURBS = { find: "Click the country you're asked for", name: 'Name the highlighted country' };
+
+// 'Game in progress (Name the country): 12 / 49 found · 1 missed · 3:10' (no time when the saved game had its timer off).
+export function formatSavedLine({ mode = 'find', found, missed, total, elapsedMs, timer }) {
+  return `Game in progress (${MODE_LABELS[mode] ?? MODE_LABELS.find}): ${formatStats({ found, missed, total }, timer === false ? undefined : elapsedMs)}`;
+}
+
+// Messages for Name the country.
+export const MSG_UNKNOWN = 'Not a country I know';
+// "That's Mali, 1,240 km away" / "That's Mali, a neighbour" (0 km) / "That's Mali" (no distance).
+export function formatWrongGuess(name, km) {
+  if (km == null) return `That's ${name}`;
+  if (km === 0) return `That's ${name}, a neighbour`;
+  return `That's ${name}, ${Math.max(1, Math.round(km)).toLocaleString('en-GB')} km away`;
+}
+export const formatTried = (name) => `You've tried ${name}`;
+export const formatReveal = (name) => `It's ${name}`;
+// "Which one? A or B" (A, B or C for more).
+export function formatAmbiguous(names) {
+  const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}` : names.join('');
+  return `Which one? ${list}`;
+}
 
 // The Region select as plain data: World, then a "Continents" group, then one group per continent holding its regions.
 // `opts` is regionOptions(countries). Option value '' is World. → [{ label: string | null, options: [{ value, text }] }]
@@ -34,6 +64,7 @@ export function regionChoices(opts, totalCountries) {
 
 // The option rows. Radio values are strings; `parse` turns one back into a settings value.
 const OPTION_GROUPS = [
+  { key: 'level', legend: 'Difficulty', choices: LEVEL_OPTIONS.map((v) => [v, LEVEL_LABELS[v]]), parse: (v) => v, value: (v) => v },
   { key: 'count', legend: 'Countries', choices: COUNT_OPTIONS.map((v) => [v === null ? 'all' : String(v), v === null ? 'All' : String(v)]), parse: (v) => (v === 'all' ? null : Number(v)), value: (v) => (v === null ? 'all' : String(v)) },
   { key: 'maxTries', legend: 'Tries', choices: TRIES_OPTIONS.map((v) => [String(v), String(v)]), parse: Number, value: String },
   { key: 'timer', legend: 'Timer', choices: [['on', 'On'], ['off', 'Off']], parse: (v) => v === 'on', value: (v) => (v ? 'on' : 'off') },
@@ -48,6 +79,9 @@ export function initGamePanel(doc = document) {
   const play = $('start-play'), cont = $('start-continue'), fresh = $('start-new');
   const intro = $('start-intro'), savedLine = $('start-saved');
   const options = $('start-options'), optSummary = $('opt-summary'), optGroups = $('opt-groups');
+  const title = $('start-title'), modeBox = $('start-modes'), label = $('gp-label');
+  const answer = $('gp-answer'), easyBox = $('gp-easy'), mediumBox = $('gp-medium'), filter = $('gp-filter'), list = $('gp-list');
+  const emptyNote = $('gp-empty'), hardForm = $('gp-hard'), textInput = $('gp-text'), guessBtn = $('gp-guess');
   let onNext = null;
   let onSettingsChange = null;
   let totalCountries = 0;
@@ -76,8 +110,36 @@ export function initGamePanel(doc = document) {
     }));
   }
 
+  // Mode tiles: native radios styled as cards (arrow keys move between them).
+  const tiles = doc.createElement('fieldset');
+  tiles.className = 'mode-tiles';
+  const tilesLegend = doc.createElement('legend');
+  tilesLegend.textContent = 'Game';
+  tiles.append(tilesLegend);
+  const modeRadios = MODE_OPTIONS.map((mode) => {
+    const tile = doc.createElement('label');
+    tile.className = 'tile';
+    const input = doc.createElement('input');
+    input.type = 'radio';
+    input.name = 'opt-mode';
+    input.value = mode;
+    input.id = `opt-mode-${mode}`;
+    const body = doc.createElement('span');
+    body.className = 'tile-body';
+    const strong = doc.createElement('strong');
+    strong.textContent = MODE_LABELS[mode];
+    const small = doc.createElement('small');
+    small.textContent = MODE_BLURBS[mode];
+    body.append(strong, small);
+    tile.append(input, body);
+    tiles.append(tile);
+    return input;
+  });
+  modeBox.append(tiles);
+
   // Segmented controls: a fieldset per option, native radios (arrow keys, focus) with the label as the visible button.
   const radios = {};
+  let levelRow = null, levelDesc = null; // the Difficulty row (Name games only) and the line under it
   let uid = 0;
   for (const g of OPTION_GROUPS) {
     const set = doc.createElement('fieldset');
@@ -100,7 +162,15 @@ export function initGamePanel(doc = document) {
       radios[g.key].push(input);
     }
     set.append(legend, seg);
-    optGroups.append(set);
+    if (g.key === 'level') {
+      levelRow = doc.createElement('div');
+      levelDesc = doc.createElement('p');
+      levelDesc.className = 'opt-desc';
+      levelRow.append(set, levelDesc);
+      optGroups.append(levelRow);
+    } else {
+      optGroups.append(set);
+    }
   }
 
   const readSettings = () => normaliseSettings({
@@ -108,21 +178,119 @@ export function initGamePanel(doc = document) {
       const checked = radios[g.key].find((r) => r.checked);
       return [g.key, checked ? g.parse(checked.value) : DEFAULT_SETTINGS[g.key]];
     })),
+    mode: modeRadios.find((r) => r.checked)?.value ?? DEFAULT_SETTINGS.mode,
     region: regionSelect.value || null,
   });
 
   function renderSettings(settings) {
+    for (const r of modeRadios) r.checked = r.value === settings.mode;
+    title.textContent = MODE_LABELS[settings.mode];
+    levelRow.hidden = settings.mode !== 'name';
+    levelDesc.textContent = LEVEL_DESCRIPTIONS[settings.level];
     for (const g of OPTION_GROUPS) for (const r of radios[g.key]) r.checked = r.value === g.value(settings[g.key]);
     regionSelect.value = settings.region ?? '';
     optSummary.textContent = `Options: ${describeSettings(settings, regionCounts.get(settings.region) ?? totalCountries, totalCountries)}`;
-    intro.textContent = introText(settings.maxTries);
+    intro.textContent = introText(settings.mode, settings.maxTries);
   }
 
-  optGroups.addEventListener('change', () => {
+  const onOptionChange = () => {
     const settings = readSettings();
     renderSettings(settings);
     onSettingsChange?.(settings);
+  };
+  optGroups.addEventListener('change', onOptionChange);
+  modeBox.addEventListener('change', onOptionChange);
+
+  // --- Name the country: the answer controls (Easy buttons, Medium list, Hard text box) ---
+  let level = null;           // 'easy' | 'medium' | 'hard' in a Name game, else null
+  let pickFn = null;          // (id) => void, for Easy and Medium
+  let guessFn = null;         // (text) => void, for Hard
+  let locked = false;
+  let listCountries = [];     // the Medium list's countries
+  let listKey = '';
+  const rows = new Map();     // id → <li>
+  const tried = new Set();
+  let activeId = null;
+
+  const selectable = (li) => !li.hidden && !tried.has(li.dataset.id);
+  const selectableRows = () => [...list.children].filter(selectable);
+
+  function setActive(id) {
+    activeId = id;
+    for (const [rid, li] of rows) {
+      const on = rid === id;
+      li.classList.toggle('active', on);
+      li.setAttribute('aria-selected', on ? 'true' : 'false');
+    }
+    if (id && rows.get(id)) {
+      filter.setAttribute('aria-activedescendant', rows.get(id).id);
+      rows.get(id).scrollIntoView?.({ block: 'nearest' });
+    } else {
+      filter.removeAttribute('aria-activedescendant');
+    }
+  }
+
+  // Rows are built once; typing only hides and shows them.
+  function applyFilter() {
+    const hits = new Set(filterCountries(filter.value, listCountries).map((c) => c.id));
+    for (const [id, li] of rows) li.hidden = !hits.has(id);
+    emptyNote.hidden = hits.size > 0;
+    list.hidden = hits.size === 0;
+    setActive(selectableRows()[0]?.dataset.id ?? null);
+  }
+
+  function moveActive(delta) {
+    const ids = selectableRows().map((li) => li.dataset.id);
+    if (!ids.length) return;
+    const i = ids.indexOf(activeId);
+    setActive(ids[Math.min(ids.length - 1, Math.max(0, i < 0 ? 0 : i + delta))]);
+  }
+
+  filter.addEventListener('input', applyFilter);
+  filter.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); moveActive(1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); moveActive(-1); }
+    else if (e.key === 'Enter') {
+      e.preventDefault();
+      e.stopPropagation(); // Enter also means Next elsewhere
+      if (!locked && activeId) pickFn?.(activeId);
+    }
   });
+  list.addEventListener('mousedown', (e) => e.preventDefault()); // keep focus in the filter box
+  list.addEventListener('click', (e) => {
+    const li = e.target.closest?.('li');
+    if (li && !locked && !tried.has(li.dataset.id)) pickFn?.(li.dataset.id);
+  });
+
+  hardForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (locked || !textInput.value.trim()) return;
+    guessFn?.(textInput.value);
+  });
+
+  // Keys 1–4 pick in Easy, unless focus is in a text field.
+  doc.addEventListener('keydown', (e) => {
+    if (level !== 'easy' || panel.hidden || answer.hidden || locked || e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target)) return;
+    const button = easyBox.children['1234'.indexOf(e.key)];
+    if (!button || button.disabled) return;
+    e.preventDefault();
+    button.click();
+  });
+
+  function clearAnswer() {
+    textInput.value = '';
+    filter.value = '';
+    if (level === 'medium') { applyFilter(); list.scrollTop = 0; }
+  }
+
+  const setLocked = (value) => {
+    locked = value;
+    filter.disabled = value;
+    textInput.disabled = value;
+    guessBtn.disabled = value;
+    list.classList.toggle('locked', value);
+    for (const b of easyBox.children) b.disabled = value || b.classList.contains('tried');
+  };
 
   // Enter triggers Next from anywhere (a focused Next button already does it natively).
   doc.addEventListener('keydown', (e) => {
@@ -142,7 +310,7 @@ export function initGamePanel(doc = document) {
   }
 
   return {
-    // saved: { found, missed, total, elapsedMs, timer } shows Continue / New game instead of Play (timer false hides the time).
+    // saved: { mode, found, missed, total, elapsedMs, timer } shows Continue / New game instead of Play (timer false hides the time).
     // settings / onSettingsChange drive the Options disclosure, which applies to Play and New game only.
     // regionOptions: regionOptions(countries), the choices for the Region select.
     showStart({ settings = DEFAULT_SETTINGS, totalCountries: total = 0, regionOptions = [], onSettingsChange: onChange, onPlay, saved = null, onContinue, onNewGame } = {}) {
@@ -162,7 +330,7 @@ export function initGamePanel(doc = document) {
       cont.onclick = closeOverlay(onContinue);
       fresh.onclick = closeOverlay(onNewGame);
       if (saved) {
-        savedLine.textContent = `Game in progress: ${formatStats(saved, saved.timer === false ? undefined : saved.elapsedMs)}`;
+        savedLine.textContent = formatSavedLine(saved);
         cont.focus();
       } else {
         play.focus();
@@ -176,6 +344,90 @@ export function initGamePanel(doc = document) {
     onSkip(fn) { skip.onclick = fn; },
     setPrompt(name) {
       prompt.textContent = name;
+    },
+    // Find shows the country's name in the prompt; Name shows the answer controls for its level (and docks the panel at the side).
+    setMode(mode, lvl = 'medium') {
+      level = mode === 'name' ? lvl : null;
+      label.textContent = mode === 'name' ? 'Name:' : 'Find:';
+      prompt.hidden = mode === 'name';
+      panel.classList.toggle('gp-side', mode === 'name');
+      answer.hidden = mode !== 'name';
+      easyBox.hidden = level !== 'easy';
+      mediumBox.hidden = level !== 'medium';
+      hardForm.hidden = level !== 'hard';
+      pickFn = null;
+      guessFn = null;
+      setLocked(false);
+    },
+    get width() { return panel.hidden ? 0 : panel.offsetWidth; },
+    // Easy: [{ id, name }] in display order, as buttons numbered from 1.
+    setChoices(choices, onPick) {
+      pickFn = onPick;
+      easyBox.replaceChildren(...choices.map(({ id, name }, i) => {
+        const b = doc.createElement('button');
+        b.type = 'button';
+        b.dataset.id = id;
+        const k = doc.createElement('kbd');
+        k.textContent = String(i + 1);
+        const text = doc.createElement('span');
+        text.textContent = name;
+        b.append(k, text);
+        b.onclick = () => { if (!locked && !b.disabled) onPick?.(id); };
+        return b;
+      }));
+      setLocked(false);
+    },
+    // Medium: every country, alphabetical, built once (a new list rebuilds the rows).
+    setCountryList(countries, onPick) {
+      pickFn = onPick;
+      const key = countries.map((c) => c.id).join();
+      if (key !== listKey) {
+        listKey = key;
+        listCountries = countries;
+        rows.clear();
+        list.replaceChildren(...filterCountries('', countries).map((c) => {
+          const li = doc.createElement('li');
+          li.id = `gp-opt-${c.id}`;
+          li.dataset.id = c.id;
+          li.setAttribute('role', 'option');
+          li.textContent = c.name;
+          rows.set(c.id, li);
+          return li;
+        }));
+      }
+      tried.clear();
+      for (const li of rows.values()) { li.classList.remove('tried'); li.removeAttribute('aria-disabled'); }
+      filter.value = '';
+      applyFilter();
+      list.scrollTop = 0;
+    },
+    // Hard: fn(text) when the player presses Enter or Guess.
+    onGuess(fn) { guessFn = fn; },
+    // A wrong country: its Easy button or Medium row is struck through and disabled.
+    markTried(id) {
+      tried.add(id);
+      const b = [...easyBox.children].find((x) => x.dataset.id === id);
+      if (b) { b.classList.add('tried'); b.disabled = true; }
+      const li = rows.get(id);
+      if (li) { li.classList.add('tried'); li.setAttribute('aria-disabled', 'true'); if (activeId === id) setActive(selectableRows()[0]?.dataset.id ?? null); }
+    },
+    // Empties the typed text and the filter (the list goes back to the top).
+    clearAnswer,
+    // A new country: forget the wrong picks, unlock and clear.
+    resetAnswer() {
+      tried.clear();
+      for (const li of rows.values()) { li.classList.remove('tried'); li.removeAttribute('aria-disabled'); }
+      for (const b of easyBox.children) b.classList.remove('tried');
+      setLocked(false);
+      clearAnswer();
+    },
+    // Locks every answer control (a revealed country waiting for Next).
+    lockAnswer(value = true) { setLocked(value); },
+    focusAnswer() {
+      if (locked || panel.hidden) return;
+      if (level === 'easy') [...easyBox.children].find((b) => !b.disabled)?.focus();
+      else if (level === 'medium') filter.focus();
+      else if (level === 'hard') textInput.focus();
     },
     // Rebuilds the dots when max changes, then fills `left` of them.
     setTries(left, max = 3) {

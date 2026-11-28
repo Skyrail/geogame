@@ -316,3 +316,42 @@ body.end-open .zoom-controls { right: calc(320px + 16px); }
 }
 .overlay .pause-actions button.link:hover { background: var(--btn-hover); }
 #pause-status { font-variant-numeric: tabular-nums; }
+
+/* Start card: the two mode tiles (radios styled as cards) */
+.mode-tiles { display: flex; gap: 12px; margin: 0 0 16px; padding: 0; border: 0; min-width: 0; }
+.mode-tiles legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* visually hidden */
+.tile { position: relative; flex: 1; display: block; }
+.tile input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; } /* still focusable: arrow keys move between tiles */
+.tile-body { display: block; height: 100%; box-sizing: border-box; padding: 10px 14px; text-align: left; border: 2px solid var(--border); border-radius: 10px; background: var(--btn-bg); color: var(--panel-text); pointer-events: none; }
+.tile-body strong { display: block; margin-bottom: 2px; }
+.tile-body strong::before { content: '○ '; color: var(--text-muted); }
+.tile-body small { color: var(--text-muted); font-size: 13px; }
+.tile input:checked + .tile-body { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.tile input:checked + .tile-body strong::before { content: '◉ '; color: var(--accent); }
+.tile input:not(:checked):hover + .tile-body { background: var(--btn-hover); }
+.tile input:focus-visible + .tile-body { outline: 2px solid var(--focus); outline-offset: 2px; }
+.overlay .opt-desc { margin: 2px 0 0 96px; font-size: 13px; color: var(--text-muted); }
+
+/* Name the country: the panel docks at the top right (clear of the zoom buttons and the ?debug box), with the answer controls inside. */
+.game-panel.gp-side { top: 12px; left: auto; right: 16px; transform: none; width: 300px; min-width: 0; max-width: calc(100vw - 32px); }
+.game-panel.gp-side .gp-row { flex-wrap: wrap; }
+.gp-answer { margin-top: 8px; }
+.gp-field-label { display: block; margin-bottom: 4px; font-size: 13px; color: var(--text-muted); }
+.gp-easy { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.gp-easy button { display: flex; align-items: center; gap: 8px; text-align: left; min-width: 0; }
+.gp-easy button span { overflow-wrap: anywhere; }
+.gp-easy kbd { flex: none; font: 12px ui-monospace, monospace; color: var(--text-muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; }
+.gp-easy button.tried { text-decoration: line-through; color: var(--text-muted); }
+.gp-easy button:disabled { opacity: 0.6; cursor: default; }
+.gp-answer input[type="text"] { width: 100%; box-sizing: border-box; padding: 5px 8px; font: inherit; border: 1px solid var(--border); border-radius: 8px; background: var(--btn-bg); color: var(--panel-text); }
+.gp-answer input[type="text"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.gp-hard-row { display: flex; gap: 6px; }
+.gp-list { list-style: none; margin: 6px 0 0; padding: 0; max-height: 208px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--btn-bg); } /* about 8 rows */
+.gp-list li { padding: 4px 10px; cursor: pointer; }
+.gp-list li:hover { background: var(--btn-hover); }
+.gp-list li.active { background: var(--btn-hover); box-shadow: inset 3px 0 0 var(--focus); }
+.gp-list li.tried { text-decoration: line-through; color: var(--text-muted); cursor: default; }
+.gp-list.locked { opacity: 0.6; pointer-events: none; }
+.gp-empty { margin: 6px 0 0; color: var(--text-soft); }
+
+/* Keep the zoom buttons clear of the end panel. */

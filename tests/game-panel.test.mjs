@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatKm, formatStats, introText, regionChoices } from '../js/ui/game-panel.js';
+import { formatKm, formatStats, introText, regionChoices, formatSavedLine, formatWrongGuess, formatTried, formatReveal, formatAmbiguous, MSG_UNKNOWN } from '../js/ui/game-panel.js';
 
 test('formatKm: rounded, grouped, under 1 km, null guard', () => {
   assert.equal(formatKm(412.4), '412 km out');
@@ -27,9 +27,11 @@ test('end panel: percentage rounds down; lists sort by English name', async () =
 });
 
 test('introText follows the tries setting', () => {
-  assert.equal(introText(3), 'Click each country as its name appears. 3 tries each.');
-  assert.equal(introText(1), 'Click each country as its name appears. 1 try each.');
-  assert.equal(introText(5), 'Click each country as its name appears. 5 tries each.');
+  assert.equal(introText('find', 3), 'Click each country as its name appears. 3 tries each.');
+  assert.equal(introText('find', 1), 'Click each country as its name appears. 1 try each.');
+  assert.equal(introText('find', 5), 'Click each country as its name appears. 5 tries each.');
+  assert.equal(introText('name', 3), 'Name each highlighted country. 3 tries each.');
+  assert.equal(introText('name', 1), 'Name each highlighted country. 1 try each.');
 });
 
 test('regionChoices: World, then Continents, then one group per continent with counts', () => {
@@ -50,4 +52,23 @@ test('regionChoices: World, then Continents, then one group per continent with c
 
 test('regionChoices: with no region data, just World', () => {
   assert.deepEqual(regionChoices([], 198), [{ label: null, options: [{ value: '', text: 'World (198)' }] }]);
+});
+
+test('Name the country messages', () => {
+  assert.equal(formatWrongGuess('Mali', 1240.4), "That's Mali, 1,240 km away");
+  assert.equal(formatWrongGuess('Mali', 0), "That's Mali, a neighbour");
+  assert.equal(formatWrongGuess('Malta', 0.2 + 5), "That's Malta, 5 km away");
+  assert.equal(formatWrongGuess('Mali', null), "That's Mali");
+  assert.equal(formatTried('Mali'), "You've tried Mali");
+  assert.equal(formatReveal('Mali'), "It's Mali");
+  assert.equal(formatAmbiguous(['Republic of the Congo', 'Democratic Republic of the Congo']), 'Which one? Republic of the Congo or Democratic Republic of the Congo');
+  assert.equal(formatAmbiguous(['A', 'B', 'C']), 'Which one? A, B or C');
+  assert.equal(MSG_UNKNOWN, 'Not a country I know');
+});
+
+test('formatSavedLine names the saved mode', () => {
+  const s = { found: 12, missed: 1, total: 49, elapsedMs: 190000 };
+  assert.equal(formatSavedLine({ ...s, mode: 'name' }), 'Game in progress (Name the country): 12 / 49 found · 1 missed · 3:10');
+  assert.equal(formatSavedLine({ ...s, mode: 'find', timer: false }), 'Game in progress (Find the country): 12 / 49 found · 1 missed');
+  assert.equal(formatSavedLine(s), 'Game in progress (Find the country): 12 / 49 found · 1 missed · 3:10');
 });

@@ -17,11 +17,27 @@
   </div>
   <div id="game-panel" class="game-panel" hidden>
     <div class="gp-row">
-      <span class="gp-label">Find:</span>
+      <span id="gp-label" class="gp-label">Find:</span>
       <strong id="gp-prompt" class="gp-prompt"></strong>
       <span id="gp-tries" class="gp-tries" role="img" aria-label="3 tries left"><i></i><i></i><i></i></span>
     </div>
     <div id="gp-hint" class="gp-hint" hidden>Hint: <span></span></div>
+    <div id="gp-answer" class="gp-answer" hidden>
+      <div id="gp-easy" class="gp-easy" role="group" aria-label="Choose the country" hidden></div>
+      <div id="gp-medium" class="gp-medium" hidden>
+        <label for="gp-filter" class="gp-field-label">Country</label>
+        <input id="gp-filter" type="text" role="combobox" aria-controls="gp-list" aria-expanded="true" aria-autocomplete="list" placeholder="Type to filter" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <ul id="gp-list" class="gp-list" role="listbox" aria-label="Countries"></ul>
+        <p id="gp-empty" class="gp-empty" role="status" hidden>No country matches</p>
+      </div>
+      <form id="gp-hard" class="gp-hard" autocomplete="off" hidden>
+        <label for="gp-text" class="gp-field-label">Country</label>
+        <div class="gp-hard-row">
+          <input id="gp-text" type="text" placeholder="Type the name" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+          <button type="submit" id="gp-guess">Guess</button>
+        </div>
+      </form>
+    </div>
     <div class="gp-row gp-actions">
       <span id="gp-message" class="gp-message" aria-live="polite"></span>
       <button type="button" id="gp-skip">Skip</button>
@@ -39,6 +55,7 @@
   <div id="start-overlay" class="overlay" hidden>
     <div class="card" role="dialog" aria-labelledby="start-title">
       <h1 id="start-title">Find the country</h1>
+      <div id="start-modes"></div>
       <p id="start-intro">Click each country as its name appears. 3 tries each.</p>
       <p id="start-saved" hidden></p>
       <details id="start-options" class="options">
