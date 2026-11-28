@@ -206,6 +206,7 @@ function flash(id) {
   let before;
   if (running) { clearTimeout(running.timer); before = running.before; } // flashing again: keep the colour from before the first flash
   else before = els()[0]?.dataset.state ?? null;
+  if (before === 'hover') before = null; // hover is the pointer's, not a result: restoring it would leave the country stuck lit once the pointer moves on
   setCountryState(svg, id, 'wrong');
   flashTimers.set(id, { before, timer: setTimeout(() => {
     flashTimers.delete(id);

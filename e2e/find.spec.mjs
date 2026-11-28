@@ -86,3 +86,13 @@ test('Flags beside answers Off: no flag in the message', async ({ page }) => {
   await expect(message(page)).toContainText('Here is');
   await expect(message(page).locator('img')).toHaveCount(0);
 });
+
+test('a wrong guess leaves no colour behind once the flash is over', async ({ page }) => {
+  await startGame(page, { mode: 'find' });
+  const t = await target(page);
+  const wrong = wrongNeighbour(t.id);
+  await clickCountry(page, wrong); // the pointer stays over it, so it was hovered when it flashed
+  await expect(countryEl(page, wrong)).toHaveAttribute('data-state', 'wrong');
+  await clickOcean(page); // move away
+  await expect(countryEl(page, wrong)).not.toHaveAttribute('data-state', /.+/); // back to uncoloured, not stuck on hover
+});
