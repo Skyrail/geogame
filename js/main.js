@@ -1,5 +1,5 @@
-import equalEarth from './map/projections/equal-earth.js';
-import { renderMap, updateMicrostates, updateCapitalMarkers, setCapitalMarker, setCountryState, countryState, setCountryHighlight, setCountryTarget, setOutsideRegion, countryBox } from './map/render.js';
+import { buildProjection, normaliseProjection } from './map/projections/index.js';
+import { renderMap, updateMicrostates, updateCapitalMarkers, setCapitalMarker, setCountryState, countryState, setCountryHighlight, setCountryTarget, setOutsideRegion, countryBox, snapshotBoard, restoreBoard } from './map/render.js';
 import { renderLabels, updateLabels, setLabelsActive, setLabelsOutside } from './map/labels.js';
 import * as vp from './map/viewport.js';
 import { hitTest } from './map/hit-test.js';
@@ -38,9 +38,13 @@ async function loadJson(path) {
 const svg = document.getElementById('map');
 // Data URLs resolve against this module, not the page, so they follow the code into a build's versioned folder (M16).
 const [{ countries, territories }, { capitals }] = await Promise.all([loadJson(new URL('../data/countries.json', import.meta.url)), loadJson(new URL('../data/capitals.json', import.meta.url))]); // capitals: { [countryId]: { name, lonLat, also } }
-vp.setWorld(equalEarth);
-const { microstates } = renderMap(svg, countries, equalEarth, territories);
-renderLabels(svg, countries, equalEarth);
+// The active projection: the player's choice (Equal Earth unless M17's prefs or the URL say otherwise), turned to a centre country.
+// ?projection=mercator&centre=JPN override the choice for this page load only. Everything below reads `projection`.
+const startParams = new URLSearchParams(location.search);
+let projection = buildProjection(normaliseProjection(startParams.get('projection')), countries.find((c) => c.id === startParams.get('centre')) ?? null);
+vp.setWorld(projection);
+let { microstates } = renderMap(svg, countries, projection, territories);
+renderLabels(svg, countries, projection);
 
 // View controller: owns the state, applies it to the SVG once per animation frame.
 // Fall back to the window size if the SVG has not been laid out yet (clientHeight 0 → infinite units per px).
@@ -86,7 +90,7 @@ watchSheet([document.getElementById('game-panel'), document.getElementById('end-
 // A tap/click (not the end of a drag: input-mouse.js swallows those) becomes a 'countryclick'.
 // An ocean click has id: null; a click outside the Equal Earth outline has lonLat: null.
 svg.addEventListener('click', (e) => {
-  const detail = hitTest(e, svg, view.state, equalEarth);
+  const detail = hitTest(e, svg, view.state, projection);
   svg.dispatchEvent(new CustomEvent('countryclick', { detail }));
 });
 
@@ -367,7 +371,7 @@ const fitFree = (box, opts, cover = gameCover()) => vp.fitClear(box, ...size(), 
 
 // Games with the side panel: the camera frames the target with its neighbours, beside the panel at its current width
 // (Pick the flag's is wider than the others'), or above the sheet on a narrow screen.
-const nameView = (country) => fitFree(countryBox(country, equalEarth), { pad: 1.5, maxZoom: 6 });
+const nameView = (country) => fitFree(countryBox(country, projection), { pad: 1.5, maxZoom: 6 });
 
 // The current country of a Name or Pick the flag game: fill and outline it (only while it is being asked), fly to it, and set up the answer controls.
 function presentTarget(asking) {
@@ -440,7 +444,7 @@ function showEnd() {
       onSelect(id) {
         setCountryHighlight(svg, id);
         showCapitalDot(id, results.find((r) => r.id === id)?.outcome === 'missed' ? 'missed' : 'correct'); // the capital modes show its dot
-        fly(fitFree(countryBox(byId.get(id), equalEarth), undefined, coverOf(endPanelEl)));
+        fly(fitFree(countryBox(byId.get(id), projection), undefined, coverOf(endPanelEl)));
       },
       onPlayAgain: exitToStart,
       onReview: () => startReview(toReview, gameKind === 'review' ? reviewRound + 1 : 1),
@@ -457,7 +461,7 @@ function reveal(id, timedOut = false) {
   say('reveal', id, undefined, timedOut);
   panel.setStats(game.stats);
   if (!isClickGame()) panel.lockAnswer();
-  fly(isClickGame() ? fitFree(countryBox(country, equalEarth), undefined, wholeMapUnlessNarrow()) : nameView(country));
+  fly(isClickGame() ? fitFree(countryBox(country, projection), undefined, wholeMapUnlessNarrow()) : nameView(country));
   panel.showNext(onNext);
 }
 
@@ -470,18 +474,18 @@ function revealAndSave(id, timedOut = false) {
 
 // The game's home view: the region's frame, or the whole world. (The manual reset control always goes to the whole world.)
 // On a narrow screen the sheet covers the lower part of the map, so the home view is framed in what is left above it.
-const WORLD_BOX = [-vp.W / 2, -vp.H / 2, vp.W / 2, vp.H / 2];
+const worldBox = () => [-vp.W / 2, -vp.H / 2, vp.W / 2, vp.H / 2];
 const homeView = () => {
   const cover = wholeMapUnlessNarrow();
   if (cover.right === 0 && cover.bottom === 0) return homeBox ? vp.fitBox(homeBox, ...size()) : vp.reset(...size());
-  return vp.fitClear(homeBox ?? WORLD_BOX, ...size(), cover, { pad: homeBox ? 0.25 : 0 });
+  return vp.fitClear(homeBox ?? worldBox(), ...size(), cover, { pad: homeBox ? 0.25 : 0 });
 };
 
 // Sets up the region for a game that is starting or continuing: its countries, the grey-out, the home frame and the camera.
 // `extraIds` are countries that must stay playable even if the region table has changed since (the saved game's own order).
 function applyRegion(region, extraIds = []) {
   pool = countriesInRegion(countries, region);
-  homeBox = regionFrame(pool, region, equalEarth);
+  homeBox = regionFrame(pool, region, projection);
   if (region === null || pool === countries) {
     outsideIds = null;
     setOutsideRegion(svg, null);
@@ -492,6 +496,26 @@ function applyRegion(region, extraIds = []) {
     setLabelsOutside(svg, outsideIds);
   }
   view.set(homeView());
+}
+
+
+// Draws the map again with another projection or centre country (`next` is the new projection object), then puts everything back:
+// country colours, highlight, target, the grey-out, the capital's dot and the labels. The camera stays on the same lon/lat at the
+// same zoom. Progress, tries and timers are not touched.
+function rebuildMap(next) {
+  const board = snapshotBoard(svg);
+  const [cw, ch] = size();
+  const at = projection.invert(vp.clientToMap(state, cw, ch, cw / 2, ch / 2).map((v, i) => (i ? -v : v) / 100)); // the lon/lat in the middle of the screen
+  const zoom = state.zoom;
+  cancelFly();
+  projection = next;
+  vp.setWorld(projection);
+  ({ microstates } = renderMap(svg, countries, projection, territories));
+  renderLabels(svg, countries, projection);
+  restoreBoard(svg, board);
+  if (pool !== countries) homeBox = regionFrame(pool, settings.region, projection);
+  const xy = at && Number.isFinite(at[0]) && Number.isFinite(at[1]) ? projection.project(at) : null;
+  view.set(xy ? vp.normalise({ cx: xy[0] * 100, cy: -xy[1] * 100, zoom }, cw, ch) : vp.reset(cw, ch));
 }
 
 

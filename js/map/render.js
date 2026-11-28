@@ -119,6 +119,7 @@ export const COUNTRY_ELS = '.countries [data-id], .microstates [data-id]'; // ev
 export const countryIdAt = (target) => target?.closest?.(COUNTRY_ELS)?.dataset.id ?? null;
 const microCache = new WeakMap(); // svg → [{ el, size }]
 const projections = new WeakMap(); // svg → the projection it was rendered with (for the capital dot)
+const capitalMarks = new WeakMap(); // svg → { lonLat, state } of the capital's dot, or null
 const dotRadius = new WeakMap(); // svg → the dot's current radius in map units
 
 function pathData(polygons, project) {
@@ -201,6 +202,7 @@ export function renderMap(svg, countries, projection, territories = []) {
 // A capital's dot: a circle at lonLat in every world copy, green ('correct') or red ('missed'), constant on-screen size, never a
 // click target (CSS). `null` clears it. `project` defaults to the projection the map was rendered with.
 export function setCapitalMarker(svg, lonLat, state = 'correct', project = projections.get(svg)?.project) {
+  capitalMarks.set(svg, lonLat ? { lonLat, state } : null);
   for (const group of svg.querySelectorAll('.capital-markers')) {
     group.replaceChildren();
     if (!lonLat || !project) continue;
@@ -276,4 +278,22 @@ export function setOutsideRegion(svg, ids) {
     if (ids && !ids.has(el.dataset.id)) el.setAttribute('data-outside', '');
     else el.removeAttribute('data-outside');
   }
+}
+
+// What is drawn on the countries, so it can be put back after the map is rendered again (another projection or centre).
+export function snapshotBoard(svg) {
+  const states = new Map();
+  for (const el of svg.querySelectorAll('.world:first-of-type .countries [data-id]')) if (el.dataset.state) states.set(el.dataset.id, el.dataset.state);
+  const idOf = (attr) => svg.querySelector(`.countries [${attr}]`)?.dataset.id ?? null;
+  const outside = new Set(), all = new Set();
+  for (const el of svg.querySelectorAll('.world:first-of-type .countries [data-id]')) { all.add(el.dataset.id); if (el.hasAttribute('data-outside')) outside.add(el.dataset.id); }
+  return { states, highlight: idOf('data-highlight'), target: idOf('data-target'), inside: outside.size ? new Set([...all].filter((id) => !outside.has(id))) : null, capital: capitalMarks.get(svg) ?? null };
+}
+
+export function restoreBoard(svg, snap) {
+  for (const [id, state] of snap.states) setCountryState(svg, id, state);
+  setCountryHighlight(svg, snap.highlight);
+  setCountryTarget(svg, snap.target);
+  setOutsideRegion(svg, snap.inside);
+  if (snap.capital) setCapitalMarker(svg, snap.capital.lonLat, snap.capital.state);
 }

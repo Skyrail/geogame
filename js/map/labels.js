@@ -48,7 +48,9 @@ export function renderLabels(svg, countries, projection) {
     world.append(g);
   }
   for (const it of items) it.chars = it.name.length;
-  states.set(svg, { items, els, active: false, outside: null, upp: 0, shown: new Set() });
+  const prev = states.get(svg); // rendering again (a new projection): keep what was switched on
+  states.set(svg, { items, els, active: prev?.active ?? false, outside: prev?.outside ?? null, upp: prev?.upp ?? 0, shown: new Set() });
+  if (prev) refresh(svg);
 }
 
 function refresh(svg) {

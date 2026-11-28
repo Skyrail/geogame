@@ -16,12 +16,14 @@ export const REGION_FRAMES = {
 export function frameToBox([lon0, lat0, lon1, lat1], projection) {
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   const N = 8;
+  // The samples are projected with their longitude wrapped, so a frame that crosses the projection's seam (the antimeridian, or a
+  // centre country's opposite meridian) jumps by W. Each x is moved by whole worlds to sit next to the frame's middle.
+  const refX = projection.project([(lon0 + lon1) / 2, (lat0 + lat1) / 2])[0] * 100;
   for (let i = 0; i <= N; i++) {
     for (let j = 0; j <= N; j++) {
       const lon = lon0 + ((lon1 - lon0) * i) / N, lat = lat0 + ((lat1 - lat0) * j) / N;
-      const wrapped = lon > 180;
-      const [px, py] = projection.project([wrapped ? lon - 360 : lon, lat]);
-      const x = px * 100 + (wrapped ? W : 0), y = -py * 100;
+      const [px, py] = projection.project([lon, lat]);
+      const x = px * 100 + W * Math.round((refX - px * 100) / W), y = -py * 100;
       x0 = Math.min(x0, x); x1 = Math.max(x1, x);
       y0 = Math.min(y0, y); y1 = Math.max(y1, y);
     }
