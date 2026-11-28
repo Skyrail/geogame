@@ -77,6 +77,13 @@ test('formatSavedLine names the saved mode', () => {
   assert.equal(formatSavedLine(s), 'Game in progress (Find the country): 12 / 49 found · 1 missed · 3:10');
 });
 
+test('formatSavedLine marks a saved review', () => {
+  const s = { found: 2, missed: 1, total: 7, elapsedMs: 41000 };
+  assert.equal(formatSavedLine({ ...s, mode: 'find', kind: 'review' }), 'Game in progress (Find the country, review): 2 / 7 found · 1 missed · 0:41');
+  assert.equal(formatSavedLine({ ...s, mode: 'flag-pick', kind: 'review', timer: false }), 'Game in progress (Pick the flag, review): 2 / 7 found · 1 missed');
+  assert.equal(formatSavedLine({ ...s, mode: 'name', kind: 'game' }), 'Game in progress (Name the country): 2 / 7 found · 1 missed · 0:41');
+});
+
 test('every mode has a tile blurb', () => {
   assert.deepEqual(Object.keys(MODE_BLURBS), ['find', 'name', 'flag-name', 'flag-pick']);
   assert.equal(MODE_BLURBS['flag-name'], 'Find the country with this flag, on the labelled map');

@@ -132,3 +132,61 @@ test('prefs and the game save do not overwrite each other', () => {
   assert.equal(loadPrefs(s).count, 50);
   assert.equal(loadGame(s), null);
 });
+
+// --- review saves (kind / round) ---
+test('a normal save has no kind or round fields, and loads as a game', () => {
+  const s = fakeStorage();
+  saveGame({ seed: 1, game }, s);
+  const raw = JSON.parse(s.map.get(KEY));
+  assert.equal('kind' in raw, false);
+  assert.equal('round' in raw, false);
+  const d = loadGame(s);
+  assert.equal(d.kind, 'game');
+  assert.equal(d.round, null);
+});
+
+test('an M9-shaped save (no kind, no round) is a normal game', () => {
+  const s = fakeStorage();
+  s.setItem(KEY, JSON.stringify({ v: 1, savedAt: '2026-11-01T00:00:00Z', seed: 42, settings: { mode: 'find' }, elapsedMs: 5, game }));
+  const d = loadGame(s);
+  assert.equal(d.kind, 'game');
+  assert.equal(d.round, null);
+  assert.deepEqual(d.game, game);
+});
+
+test('a review save round-trips kind and round', () => {
+  const s = fakeStorage();
+  saveGame({ seed: 7, settings: { maxTries: 2 }, elapsedMs: 9, game, kind: 'review', round: 2 }, s);
+  assert.deepEqual(JSON.parse(s.map.get(KEY)).kind, 'review');
+  const d = loadGame(s);
+  assert.equal(d.kind, 'review');
+  assert.equal(d.round, 2);
+  assert.deepEqual(d.game, game);
+});
+
+test('saving a review without a valid round saves round 1', () => {
+  for (const round of [undefined, 0, -1, 1.5, '2', null]) {
+    const s = fakeStorage();
+    saveGame({ game, kind: 'review', round }, s);
+    assert.equal(loadGame(s).round, 1, String(round));
+  }
+});
+
+test('a bad kind or round loads as a normal game', () => {
+  const bad = [
+    { kind: 'practice', round: 1 },          // not (yet) a kind
+    { kind: 'bogus' }, { kind: 5 }, { kind: null }, { kind: ['review'], round: 1 },
+    { kind: 'review' },                       // a review needs its round
+    { kind: 'review', round: 0 }, { kind: 'review', round: -2 }, { kind: 'review', round: 1.5 }, { kind: 'review', round: '2' },
+    { kind: 'game', round: 3 },               // rounds belong to reviews only
+    { round: 4 },
+  ];
+  for (const extra of bad) {
+    const s = fakeStorage();
+    s.setItem(KEY, JSON.stringify({ v: 1, settings: {}, elapsedMs: 0, game, ...extra }));
+    const d = loadGame(s);
+    assert.equal(d.kind, 'game', JSON.stringify(extra));
+    assert.equal(d.round, null, JSON.stringify(extra));
+    assert.deepEqual(d.game, game);
+  }
+});

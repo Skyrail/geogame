@@ -38,13 +38,19 @@ export function normaliseSettings(raw) {
 // 'Name the country (medium) · Western Africa: 10 of 16 countries · 3 tries · timer on'.
 // showFlags isn't part of the line.
 // `poolSize` is how many countries the chosen region has (totalCountries for World).
-export function describeSettings(settings, poolSize, totalCountries = poolSize) {
+// A review round (`kind: 'review'`) gets a prefix, 'Review · ' or 'Review 2 · ' for the second, and counts its own `total`
+// (the set, ignoring the count option): 'Review · Find the country · Europe: 7 countries · 3 tries · timer on'.
+export function describeSettings(settings, poolSize, totalCountries = poolSize, { kind = 'game', round = 1, total = 0 } = {}) {
   const { mode, level, maxTries, timer, count, region } = normaliseSettings(settings);
+  const review = kind === 'review';
   const all = count === null || count >= poolSize;
+  const n = (k) => `${k} ${k === 1 ? 'country' : 'countries'}`;
   let countries;
-  if (region === null) countries = all ? `All ${totalCountries} countries` : `${count} countries`;
+  if (review) countries = region === null ? n(total) : `${regionLabel(region)}: ${n(total)}`;
+  else if (region === null) countries = all ? `All ${totalCountries} countries` : `${count} countries`;
   else countries = `${regionLabel(region)}: ${all ? `all ${poolSize}` : `${count} of ${poolSize}`} countries`;
   return [
+    ...(review ? [round > 1 ? `Review ${round}` : 'Review'] : []),
     LEVEL_MODES.includes(mode) ? `${MODE_LABELS[mode]} (${level})` : MODE_LABELS[mode],
     countries,
     maxTries === 1 ? '1 try' : `${maxTries} tries`,

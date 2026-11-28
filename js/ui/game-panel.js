@@ -73,8 +73,9 @@ export function formatAnswer(result, { name = null, flagUrl = null, showFlag = f
 }
 
 // 'Game in progress (Name the country): 12 / 49 found · 1 missed · 3:10' (no time when the saved game had its timer off).
-export function formatSavedLine({ mode = 'find', found, missed, total, elapsedMs, timer }) {
-  return `Game in progress (${MODE_LABELS[mode] ?? MODE_LABELS.find}): ${formatStats({ found, missed, total }, timer === false ? undefined : elapsedMs)}`;
+// A saved review says so: 'Game in progress (Find the country, review): 2 / 7 found · 1 missed · 0:41'.
+export function formatSavedLine({ mode = 'find', kind = 'game', found, missed, total, elapsedMs, timer }) {
+  return `Game in progress (${MODE_LABELS[mode] ?? MODE_LABELS.find}${kind === 'review' ? ', review' : ''}): ${formatStats({ found, missed, total }, timer === false ? undefined : elapsedMs)}`;
 }
 
 // Messages for Name the country.

@@ -111,3 +111,18 @@ test('describeSettings for the flag modes; showFlags is not mentioned', () => {
   assert.equal(describeSettings(s({ mode: 'name', showFlags: false }), 198, 198), 'Name the country (medium) · All 198 countries · 3 tries · timer on');
   assert.equal(describeSettings(s({ mode: 'find', showFlags: false }), 198, 198), 'Find the country · All 198 countries · 3 tries · timer on');
 });
+
+test('describeSettings for a review: prefix, its own count, round number', () => {
+  const rev = (settings, pool, total, round = 1) => describeSettings(settings, pool, 198, { kind: 'review', round, total });
+  const eu = { ...DEFAULT_SETTINGS, region: 'europe', count: 10 };
+  assert.equal(rev(eu, 49, 7), 'Review · Find the country · Europe: 7 countries · 3 tries · timer on');
+  assert.equal(rev(eu, 49, 3, 2), 'Review 2 · Find the country · Europe: 3 countries · 3 tries · timer on');
+  assert.equal(rev(DEFAULT_SETTINGS, 198, 7), 'Review · Find the country · 7 countries · 3 tries · timer on');
+  assert.equal(rev({ ...DEFAULT_SETTINGS, mode: 'name', level: 'easy', maxTries: 1, timer: false }, 198, 1), 'Review · Name the country (easy) · 1 country · 1 try · timer off');
+  assert.equal(rev({ ...DEFAULT_SETTINGS, mode: 'flag-pick', level: 'hard', region: 'caribbean' }, 13, 5, 3), 'Review 3 · Pick the flag (hard) · Caribbean: 5 countries · 3 tries · timer on');
+});
+
+test('describeSettings: kind game (or no options) is unchanged and ignores total', () => {
+  assert.equal(describeSettings(DEFAULT_SETTINGS, 198, 198, { kind: 'game', total: 7 }), 'Find the country · All 198 countries · 3 tries · timer on');
+  assert.equal(describeSettings(DEFAULT_SETTINGS, 198, 198, { total: 7 }), 'Find the country · All 198 countries · 3 tries · timer on');
+});
