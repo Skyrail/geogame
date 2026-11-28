@@ -7,7 +7,8 @@ import { flyTo } from './map/fly-to.js';
 import { createFindCountry, restoreFindCountry } from './modes/find-country.js';
 import { mulberry32 } from './rng.js';
 import { createTimer } from './timer.js';
-import { loadGame, saveGame, clearGame } from './store.js';
+import { loadGame, saveGame, clearGame, loadPrefs, savePrefs } from './store.js';
+import { normaliseSettings, describeSettings } from './settings.js';
 import { initGamePanel, formatKm, formatStats } from './ui/game-panel.js';
 import { initEndPanel } from './ui/end-panel.js';
 import { initPauseMenu } from './ui/pause-menu.js';
@@ -78,7 +79,8 @@ const FLASH_MS = 1000;
 const SAVE_EVERY_MS = 10000; // of running time
 let game = null;
 let gameSeed = null;   // the seed this game was shuffled with (null = random)
-let settings = {};     // {} for a new game; a continued game keeps its saved settings
+let prefs = loadPrefs();                // the options last chosen on the start card (apply to the next new game)
+let settings = normaliseSettings(null); // the current game's own settings: copied from prefs at start, or from its save
 let timer = createTimer();
 let savedAtElapsed = 0;
 let cancelFly = () => {};
@@ -110,7 +112,7 @@ function syncTimer() {
 function pause() {
   if (!gameLive() || pauseMenu.isOpen || panel.overlayOpen) return;
   cancelFly();
-  pauseMenu.open(formatStats(game.stats, timer.elapsed()));
+  pauseMenu.open(formatStats(game.stats, settings.timer ? timer.elapsed() : undefined));
   syncTimer();
   persist();
 }
@@ -182,7 +184,10 @@ function showEnd() {
   panel.hide();
   const names = (outcome) => game.results.filter((r) => r.outcome === outcome).map(({ id }) => ({ id, name: byId.get(id).name }));
   endPanel.showEnd(
-    { stats: game.stats, timeMs: timer.elapsed(), endedEarly: game.endedEarly, missed: names('missed'), unreached: names('unreached') },
+    {
+      stats: game.stats, timeMs: timer.elapsed(), endedEarly: game.endedEarly, missed: names('missed'), unreached: names('unreached'),
+      settingsLine: describeSettings(settings, countries.length), showTime: settings.timer,
+    },
     {
       onSelect(id) {
         setCountryHighlight(svg, id);
@@ -243,8 +248,9 @@ function newGame() {
   clearGame();
   resetBoard();
   gameSeed = seed;
-  settings = {};
-  game = createFindCountry(countries, { rng: seed === null ? Math.random : mulberry32(seed) });
+  settings = { ...prefs };
+  game = createFindCountry(countries, { rng: seed === null ? Math.random : mulberry32(seed), maxTries: settings.maxTries, limit: settings.count });
+  panel.setTimerVisible(settings.timer);
   timer = createTimer();
   showPrompt();
   persist();
@@ -255,7 +261,8 @@ function continueGame(restored, saved) {
   resetBoard();
   game = restored;
   gameSeed = saved.seed ?? null;
-  settings = saved.settings;
+  settings = normaliseSettings(saved.settings); // {} (an M4 save) continues with the defaults
+  panel.setTimerVisible(settings.timer);
   timer = createTimer({ elapsed: saved.elapsedMs });
   savedAtElapsed = saved.elapsedMs;
   for (const { id, outcome } of game.results) setCountryState(svg, id, outcome === 'found' ? 'correct' : 'missed');
@@ -303,17 +310,24 @@ svg.addEventListener('countryclick', (e) => {
 // Start card: Continue / New game when there's a save that still fits the country data, else Play.
 function showStartCard() {
   const saved = loadGame();
-  const maxTries = Number.isInteger(saved?.settings.maxTries) && saved.settings.maxTries >= 1 ? saved.settings.maxTries : undefined;
-  const restored = saved && restoreFindCountry(countries, saved.game, { maxTries });
+  const savedSettings = normaliseSettings(saved?.settings);
+  const restored = saved && restoreFindCountry(countries, saved.game, { maxTries: savedSettings.maxTries });
+  // The Options on the card are the prefs: they apply to Play / New game, never to a saved game.
+  const common = {
+    settings: prefs,
+    totalCountries: countries.length,
+    onSettingsChange(s) { prefs = s; savePrefs(s); },
+  };
   if (restored) {
     panel.showStart({
-      saved: { ...restored.stats, elapsedMs: saved.elapsedMs },
+      ...common,
+      saved: { ...restored.stats, elapsedMs: saved.elapsedMs, timer: savedSettings.timer },
       onContinue: () => continueGame(restored, saved),
       onNewGame: newGame,
     });
   } else {
     if (saved) clearGame();
-    panel.showStart({ onPlay: newGame });
+    panel.showStart({ ...common, onPlay: newGame });
   }
 }
 showStartCard();
@@ -321,5 +335,5 @@ showStartCard();
 // ?debug: readout panel with a target-distance picker. Loaded lazily; normal play never fetches it.
 if (new URLSearchParams(location.search).has('debug')) {
   const { initDebug } = await import('./debug.js');
-  debug = initDebug({ svg, countries, view, microstateCount: microstates.length, seed, getTarget: () => game?.current ?? null, getTimer: () => timer, onClearSave: clearGame });
+  debug = initDebug({ svg, countries, view, microstateCount: microstates.length, seed, getTarget: () => game?.current ?? null, getTimer: () => timer, getSettings: () => (game ? describeSettings(settings, countries.length) : null), onClearSave: clearGame });
 }
