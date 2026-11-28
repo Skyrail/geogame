@@ -28,7 +28,7 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 | 8 | Flags: 198 vendored SVG flags; two new modes, "Name the flag" (click the country on a name-labelled map) and "Pick the flag"; "Flags beside answers" option in Find and Name; flags in the end screen's missed list | ✅ Done | `design/milestone-8.md`, `design/milestone-8-notes.md` |
 | 9 | Automated browser tests: Playwright (dev-only, the one npm exception) driving Chromium against the static site; 48 deterministic specs for the start card, all four modes, save/Continue and the end screen; `npm run e2e` | ✅ Done | `design/milestone-9.md`, `design/milestone-9-notes.md` |
 | 10 | Review round: from the end screen, replay the missed and "took more than one try" countries in the same mode and settings; Review again; new end-screen list; fixes Continue's choice pool in regional Easy games | ✅ Done | `design/milestone-10.md` |
-| 11 | Personal bests per option set (New best! on the end screen, best on the start card), Stats panel (bests, last 20 games, most missed, reset), per-country record per mode, "Practise your weakest" games | 📝 Planned | `design/milestone-11.md` |
+| 11 | Personal bests per option set (New best! on the end screen, best on the start card), Stats panel (bests, last 20 games, most missed, reset), per-country record per mode, "Practise your weakest" games | ✅ Done | `design/milestone-11.md` |
 
 **M1 extras** (beyond its brief): dependencies and territories are drawn as non-interactive scenery, so the map looks complete. `tools/serve.mjs` replaces `python3 -m http.server`.
 
@@ -117,6 +117,13 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 
 **After M10:** a **Country names on map** option (`showNames`, default On, flag modes only) turns the map's country-name labels on or off in Name the flag and Pick the flag. It is a settings key like `showFlags` (not part of the settings line, missing in a save = On), with its own row on the start card; Pick the flag now shows the labels when it is On.
 
+**M11 changes** (from its brief): bests, history and practice, built in the brief's six steps (commits `de3dfa1`, `5056f2b`, `f811073`, `69041d4`, `fb8ac9c`, then the debug button and docs). The ticked checklist is in `design/milestone-11-notes.md`.
+- `js/stats.js` (pure) and `loadStats`/`saveStats`/`clearStats` in `store.js`, key `geogame.v1.stats`: `{ v, bests, history (20, newest first), countries: { mode: { id: [seen, missed, shaky] } } }`. Recorded once per game in `showEnd()`.
+- **End screen:** `#ep-badge` (New best!) beside the title, and a Best row. **Start card:** `#start-best`, `#start-practice`, `#start-stats`.
+- **Practice** is a third `kind` of fixed-set game (`startFixedSet` in `main.js`, shared with Review); the save's `kind` enum grows to `'game' | 'review' | 'practice'`.
+- **Stats panel** (`js/ui/stats-panel.js`, `#stats-overlay`): bests, recent games with badges, most missed per mode, two-click reset.
+- Tests: 285 unit, 79 Playwright specs.
+
 **M10 changes** (from its brief): the review round, built in the brief's six steps (commits `6d7b2b0`, `354049b`, `ac61cc3`, `b2ba0a7`, then wiring and specs). Details and the ticked checklist are in `design/milestone-10-notes.md`.
 - **Continue** keeps the region's choice pool (the M9 bug).
 - `round.js`: `reviewIds(results)` (missed + shaky, in play order) and an `only` option on `newRoundData`; the save has optional `kind` (`'game'` | `'review'`) and `round`, with no new save version.
@@ -201,7 +208,9 @@ js/main.js                         // app shell, wiring, mode dispatch
 js/debug.js                        // ?debug readout (M2), window.__geogame read hook (M9)
 js/rng.js                          // seeded PRNG (M3)
 js/timer.js                        // pausable timer, formatTime (M4)
-js/store.js                        // localStorage wrapper: game save (M4), remembered prefs (M5)
+js/store.js                        // localStorage wrapper: game save (M4), remembered prefs (M5), stats (M11)
+js/stats.js                        // pure: bests, history, per-country record, weakest (M11)
+js/ui/stats-panel.js               // the Stats panel (M11)
 js/settings.js                     // game settings: defaults, validation, summary text (M5, region in M6, mode and level in M7, flag modes and showFlags in M8)
 js/regions.js                      // region table (continents, regions, overrides) + helpers (M6)
 js/names.js                        // ALT_NAMES, AMBIGUOUS, normaliseName, matchCountry, filterCountries (M7)
@@ -234,7 +243,6 @@ e2e/*.spec.mjs, e2e/helpers.mjs    // Playwright specs, npm run e2e (M9)
 ```
 
 ## Later (v2+)
-- Personal bests and game history (per mode and level once bests exist). **Planned as M11** (`design/milestone-11.md`), with a per-country record and "Practise your weakest".
 - **Game settings:** tries, timer on/off and short mode are M5 (`design/milestone-5.md`); regional games are M6 (`design/milestone-6.md`). Still to come:
   - **Timed rounds:** a per-country countdown (e.g. 30 s); running out reveals the country as missed.
 - **Region extras** (after M6): preview the region on the map behind the start card, pick a region by clicking the map, limit pan/zoom to the region, per-region personal bests.

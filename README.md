@@ -78,6 +78,13 @@ Everything about which regions exist lives in one table, `js/regions.js`; nothin
 - Renaming a `label` is free. Changing an `id` makes old saved games and remembered options fall back to World, so keep ids when you only mean to rename.
 - `node --test` checks the rules (every UN subregion in exactly one region, every country in one region and one continent, valid ids and frame keys), not fixed numbers, so a tweak that keeps the rules just works.
 
+### Bests, stats and practice
+
+- **Personal bests** are kept per set of options (mode, difficulty where it has one, region, count, tries; the timer isn't part of it). Only a finished normal game can set one: more found, then more first-try finds, then a faster time. The end screen shows a **New best!** badge, or the standing **Best** row when you didn't beat it; reviews, practice and games ended early show neither. The start card shows `Best: 47 / 49 · 41 first try · 12:03` (or `No best yet for these options`) for the options currently selected.
+- **Stats** (a button on the start card once there is anything to show) opens a panel with your bests, your last 20 games (badges: Best, Review, Practice, Ended early) and a **Most missed** list per mode with flags. **Reset stats** takes two clicks and clears only the stats; a saved game and your options stay.
+- **Practise your weakest N** (start card, when the selected mode and region have countries you missed or only found after a wrong try) plays up to 10 of them, worst first by `(missed + ½ × shaky) / seen`, with the card's options. It is saved and continued like a game, never sets a best, and offers a Review afterwards. The per-country record is kept per mode, and reviews and practice count towards it.
+- Stats live in their own `localStorage` key, `geogame.v1.stats` (bad or unrecognised data starts fresh), written when a game ends. `?debug` adds a **Clear stats** button.
+
 ### Saving
 
 The game in progress is saved in `localStorage` (key `geogame.v1.game`) after every answer, when the tab is hidden or
@@ -85,7 +92,7 @@ closed, and every 10 s while the timer runs. After a reload the start card offer
 country, tries, hint, time and the game's region come back; the camera starts at the region's frame) or **New game**. A save that no
 longer fits the country data is dropped quietly. Finishing or ending a game clears the save.
 
-A review's save also holds `kind: 'review'` and `round` (1 for the first review, 2 for a review of that review, …); both are optional, and a save without them is a normal game.
+A review's save also holds `kind: 'review'` and `round` (1 for the first review, 2 for a review of that review, …), and a practice game's holds `kind: 'practice'`; both fields are optional, and a save without them is a normal game.
 
 The save's `settings` holds `{ mode, level, maxTries, timer, count, region, showFlags }` (`mode` is `'find'`, `'name'`, `'flag-name'` or `'flag-pick'`, `level` is `'easy'`, `'medium'` or `'hard'` and only matters in Name the country and Pick the flag, `count` is `null` for all countries, `region` is `null` for World or a continent/region id). Missing or invalid values fall back to the
 defaults, so an older save with `settings: {}` continues as a Find game with 3 tries, the timer on and the whole world, and a region id that no longer exists also becomes World. A Name game's save also holds the countries guessed wrongly so far (`tried`) and, on Easy, its four `choices`. The `order` may be trimmed to a subset of
@@ -102,7 +109,7 @@ All colours live as CSS variables in `css/theme.css`: edit the defaults there, o
 
 Open `/?debug` for a small panel showing the hovered country, the last click (country · lon, lat), the zoom level and
 the microstate count, the country currently being asked, the seed, the current game's settings (mode and level; on Easy also the four current choices) and the timer (running / paused, elapsed ms), with a
-**Clear save** button. Pick a target country to see the distance from each click to its border (km, or `inside`).
+**Clear save** and **Clear stats** buttons. Pick a target country to see the distance from each click to its border (km, or `inside`).
 
 With `?debug` the page also sets a read-only `window.__geogame` with `target()` (`{ id, name }` or `null`), `choices()` (`[{ id, name }]` or `null`) and `settings()` (the settings line, or `null`). The browser tests use it to know the right answer; normal play never loads it.
 
@@ -136,7 +143,7 @@ npm run e2e                         # headless, about a minute
 npm run e2e:ui                      # Playwright's UI mode
 ```
 
-Specs live in `e2e/*.spec.mjs` (helpers in `e2e/helpers.mjs`) and cover the start card, all four modes, save/Continue, the end screen and the review round. They load `/?seed=42&debug`, so every run plays the same game, and read the right answer from `window.__geogame` (see Debug mode). `npm run e2e` starts `node tools/serve.mjs 8080` itself, or reuses a server already running there. Reduced motion is on, so the camera jumps instead of flying. Any console error fails a test. After a failure, `npx playwright show-report` opens the report; traces and screenshots are in `test-results/`.
+Specs live in `e2e/*.spec.mjs` (helpers in `e2e/helpers.mjs`) and cover the start card, all four modes, save/Continue, the end screen, the review round, bests, practice and the Stats panel. They load `/?seed=42&debug`, so every run plays the same game, and read the right answer from `window.__geogame` (see Debug mode). `npm run e2e` starts `node tools/serve.mjs 8080` itself, or reuses a server already running there. Reduced motion is on, so the camera jumps instead of flying. Any console error fails a test. After a failure, `npx playwright show-report` opens the report; traces and screenshots are in `test-results/`.
 
 ## Rebuild the map data
 

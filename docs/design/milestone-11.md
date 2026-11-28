@@ -2,7 +2,7 @@
 
 Build brief for an LLM coding agent. Read `design/first-steps.md` for the overall design, and `design/milestone-10.md` + `design/milestone-10-notes.md` for what existed before (M10 must be ✅ Done: this milestone reuses its fixed-set games and the save's `kind` field).
 
-**Status: 📝 Planned.**
+**Status: ✅ Done** (as-built notes: `design/milestone-11-notes.md`).
 
 ## Goal
 Give players a reason to replay and a way to target what they don't know:
