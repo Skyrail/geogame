@@ -7,7 +7,12 @@
   <link rel="stylesheet" href="css/main.css">
 </head>
 <body>
-  <svg id="map" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="World map"></svg>
+  <svg id="map" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" role="img" aria-label="World map"></svg>
+  <div class="zoom-controls">
+    <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+    <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+    <button type="button" id="zoom-reset" aria-label="Reset view">⟲</button>
+  </div>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

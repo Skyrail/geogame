@@ -38,6 +38,7 @@ export function renderMap(svg, countries, projection, territories = []) {
   const [, maxY] = projection.project([0, 90]);
   const w = maxX * SCALE, h = maxY * SCALE;
   svg.setAttribute('viewBox', `${r2(-w)} ${r2(-h)} ${r2(2 * w)} ${r2(2 * h)}`);
+  svg.setAttribute('preserveAspectRatio', 'none'); // viewport.js always sets a viewBox with the client's aspect ratio
   svg.replaceChildren();
 
   const world = document.createElementNS(SVG_NS, 'g');
@@ -48,6 +49,15 @@ export function renderMap(svg, countries, projection, territories = []) {
     makeGroup('microstates', [], projection.project),
   );
   svg.append(world);
+
+  // Endless east–west wrap: copies at −W, 0 and +W. The viewport keeps the centre in the middle copy.
+  const W = 2 * w;
+  for (const dx of [-W, W]) {
+    const copy = world.cloneNode(true);
+    copy.setAttribute('transform', `translate(${r2(dx)} 0)`);
+    svg.append(copy);
+  }
+  svg.querySelector('.world').setAttribute('transform', 'translate(0 0)');
   console.log(`Rendered ${countries.length} countries (+ ${territories.length} decorative territories)`);
   return { world, worldWidth: 2 * w, worldHeight: 2 * h };
 }

@@ -44,3 +44,27 @@ html, body {
 .countries path[data-state="correct"] { fill: var(--correct); }
 .countries path[data-state="missed"] { fill: var(--missed); }
 .countries path[data-state="wrong"] { fill: var(--wrong); }
+
+.zoom-controls {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.zoom-controls button {
+  width: 40px;
+  height: 40px;
+  font-size: 20px;
+  line-height: 1;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: #333;
+  cursor: pointer;
+}
+
+.zoom-controls button:hover { background: #f4f4f4; }
+.zoom-controls button:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
