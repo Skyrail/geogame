@@ -31,23 +31,34 @@ missed (and not reached) countries. Click a name to fly the map there and outlin
 
 The start card has a collapsed **Options** section (its summary line shows the current choice):
 
-- **Countries**: All 198, or a short game of 50, 20 or 10 random countries (`?seed` + the same count gives the same countries in the same order).
+- **Region**: World (default), one of 5 continents or one of 17 regions, each shown with its country count (e.g. `Western Africa (16)`). Countries outside the region are greyed out and can't be clicked (no try is used), their microstate rings are hidden, and the camera frames the region at the start and after each answer. You can still pan and zoom anywhere, and the reset button goes to the whole world. The subregion hint is hidden when every country in the region shares one subregion (Caribbean, Western Asia), because it would be the same for all of them.
+- **Countries**: All, or a short game of 50, 20 or 10 random countries (`?seed` + the same region and count gives the same countries in the same order). In a region the count is capped at the region's size, so 50 in a small region means all of it.
 - **Tries**: 1 to 5 per country (default 3).
 - **Timer**: on or off. Off hides the time everywhere (status line, pause menu, saved-game line, end screen); it is still counted and saved quietly.
 
 The last choices are remembered in `localStorage` (key `geogame.v1.prefs`) and shown again on the next visit. A game keeps the
 settings it started with, so changing Options never affects a game in progress or a saved one; they apply to the next
-**Play** / **New game**. The end screen shows the settings under its heading.
+**Play** / **New game**. The end screen shows the settings under its heading, e.g. `Western Africa: 10 of 16 countries · 3 tries · timer on`.
+
+### Changing the regions
+
+Everything about which regions exist lives in one table, `js/regions.js`; nothing else names a region or counts its countries.
+
+- **Merge, split, rename or move a region:** edit its entry in `REGIONS` (`label`, `continent`, `subregions`, a list of UN subregion names as in `data/countries.json`). The dropdown, counts, grey-out, summary text and hint rule follow.
+- **Move one country to another continent:** add it to `CONTINENT_OVERRIDES` (its region is unchanged).
+- **Change a camera frame:** add or edit an entry in `REGION_FRAMES` in `js/map/region-view.js` (`[lon0, lat0, lon1, lat1]`; a box across the antimeridian uses `lon1 > 180`). Regions without an entry are framed automatically.
+- Renaming a `label` is free. Changing an `id` makes old saved games and remembered options fall back to World, so keep ids when you only mean to rename.
+- `node --test` checks the rules (every UN subregion in exactly one region, every country in one region and one continent, valid ids and frame keys), not fixed numbers, so a tweak that keeps the rules just works.
 
 ### Saving
 
 The game in progress is saved in `localStorage` (key `geogame.v1.game`) after every answer, when the tab is hidden or
 closed, and every 10 s while the timer runs. After a reload the start card offers **Continue** (colours, current
-country, tries, hint and time come back; the camera starts at the default view) or **New game**. A save that no
+country, tries, hint, time and the game's region come back; the camera starts at the region's frame) or **New game**. A save that no
 longer fits the country data is dropped quietly. Finishing or ending a game clears the save.
 
-The save's `settings` holds `{ maxTries, timer, count }` (`count` is `null` for all countries). Missing or invalid values fall back to the
-defaults, so an older save with `settings: {}` continues with 3 tries and the timer on. The `order` may be trimmed to a subset of
+The save's `settings` holds `{ maxTries, timer, count, region }` (`count` is `null` for all countries, `region` is `null` for World or a continent/region id). Missing or invalid values fall back to the
+defaults, so an older save with `settings: {}` continues with 3 tries, the timer on and the whole world, and a region id that no longer exists also becomes World. The `order` may be trimmed to a subset of
 countries (with a matching `log`) for a shorter game; the saved `order` wins over `count`.
 
 `/?seed=42` plays the countries in a fixed order (handy for testing). Combine with debug: `/?debug&seed=42`.
