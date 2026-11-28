@@ -4,7 +4,7 @@ A copy of the project's design docs, kept in the repo so they can be read outsid
 
 - `project.md`: project description, instructions and working preferences.
 - `design/first-steps.md`: overall design, constraints, milestone table, per-milestone changes and summaries, file layout, and the "Later" list. **Start here.**
-- `design/milestone-N.md`: the build brief for each milestone (1–14; 14 is a stub).
+- `design/milestone-N.md`: the build brief for each milestone (1–15; 15 is a stub).
 - `design/milestone-N-notes.md`: as-built notes (deviations, commits, ticked checklists, testing notes) for milestones 2 and 7–11.
 
 ## Milestone status
@@ -23,6 +23,7 @@ A copy of the project's design docs, kept in the repo so they can be read outsid
 | 11 | Personal bests, history, practice | Done |
 | 12 | Capitals (Name the capital, Find the capital) | In progress (steps 1–2 of 8 done: data and `js/capitals.js`) |
 | 13 | Export / import | Planned (brief written, questions settled) |
-| 14 | Timed rounds and touch support | Planned (stub) |
+| 14 | Timed rounds | Planned (brief written, questions settled) |
+| 15 | Touch support | Planned (stub) |
 
 All milestone briefs and the table in `design/first-steps.md` now agree on status. Tests at M11: 285 unit (`node --test`) and 79 Playwright specs (`npm run e2e`).

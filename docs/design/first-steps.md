@@ -31,7 +31,8 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 | 11 | Personal bests per option set (New best! on the end screen, best on the start card), Stats panel (bests, last 20 games, most missed, reset), per-country record per mode, "Practise your weakest" games | ✅ Done | `design/milestone-11.md` |
 | 12 | Capitals: two new modes, "Name the capital" (Easy / Medium / Hard) and "Find the capital" (click the country); vendored capital data with an overrides table; the capital's dot shown after the answer; six mode tiles | 🚧 In progress | `design/milestone-12.md` |
 | 13 | Export / import: download everything (game, settings, stats) or just the saved game as a JSON file, and load it back from the Stats panel with a summary, Replace / Merge for stats, and the same validation as `localStorage` | 📝 Planned (brief written, questions settled) | `design/milestone-13.md` |
-| 14 | Timed rounds (a per-country countdown) and touch support (pinch, drag, tap in `js/map/input-touch.js`) | 📝 Planned | `design/milestone-14.md` |
+| 14 | Timed rounds: an optional per-country countdown (Off / 10 / 20 / 30 / 60 s); time's up reveals the country as missed; pauses with the game, saved and resumed; separate bests per countdown | 📝 Planned (brief written, questions settled) | `design/milestone-14.md` |
+| 15 | Touch support (pinch, drag, tap in `js/map/input-touch.js`) and small-screen layout | 📝 Planned (stub) | `design/milestone-15.md` |
 
 **M1 extras** (beyond its brief): dependencies and territories are drawn as non-interactive scenery, so the map looks complete. `tools/serve.mjs` replaces `python3 -m http.server`.
 
@@ -249,13 +250,13 @@ e2e/*.spec.mjs, e2e/helpers.mjs    // Playwright specs, npm run e2e (M9)
 
 ## Later (v2+)
 - **Game settings:** tries, timer on/off and short mode are M5 (`design/milestone-5.md`); regional games are M6 (`design/milestone-6.md`). Still to come:
-  - **Timed rounds** (planned as M14): a per-country countdown (e.g. 30 s); running out reveals the country as missed.
+  - **Timed rounds** (planned as M14): a per-country countdown; running out reveals the country as missed.
 - **Region extras** (after M6): preview the region on the map behind the start card, pick a region by clicking the map, limit pan/zoom to the region, per-region personal bests.
 - **Name the country extras** (after M7): show the guessed country's name on the map, more alternative names.
 - **Flag extras** (after M8): a flags-only "match all" round, tuning `SIMILAR_GROUPS` from play data, showing a flag in the prompt in Find as an opt-in hint, smarter label placement (anchors that stay inside concave countries, shorter names for long ones) and a labels toggle for other modes.
 - **Test extras** (after M9): visual snapshot baselines, Firefox/WebKit projects (the end-of-project cross-browser pass), CI, accessibility scanning, touch emulation.
 - **Export / import saves** (planned as M13): download the saved game (and settings and bests, once they exist) as a JSON file, and load one back. Validated the same way as a `localStorage` save. More useful once M11's stats exist.
-- Touch support (pinch, drag, tap) as `js/map/input-touch.js` (planned as M14).
+- Touch support (pinch, drag, tap) as `js/map/input-touch.js` (planned as M15).
 - **More projections**, picked in Options (remembered; switching re-renders the map). Each is a new module in `js/map/projections/` with the shared `{ name, project, invert }` interface and round-trip tests. Equal Earth stays the default, because its true sizes suit a learning game.
   - **Natural Earth first:** a compromise projection with a softer, atlas-like look and more room in the far north. Its forward maths is a polynomial with a Newton inverse, much like `equal-earth.js`, so it's the cheapest to add. Sizes are close to true but not exact.
   - **Winkel Tripel next, despite the extra work:** the best all-round compromise (National Geographic's world map). It has no closed-form inverse, so `invert()` needs a 2D Newton solve (a good starting guess, plus round-trip tests near the edges and poles), which hit-testing depends on.
