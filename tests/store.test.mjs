@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadGame, saveGame, clearGame, loadPrefs, savePrefs, KEY, PREFS_KEY } from '../js/store.js';
+import { loadGame, saveGame, clearGame, loadPrefs, savePrefs, loadStats, saveStats, clearStats, KEY, PREFS_KEY, STATS_KEY } from '../js/store.js';
+import { emptyStats, recordGame } from '../js/stats.js';
 import { DEFAULT_SETTINGS } from '../js/settings.js';
 
 function fakeStorage() {
@@ -189,4 +190,36 @@ test('a bad kind or round loads as a normal game', () => {
     assert.equal(d.round, null, JSON.stringify(extra));
     assert.deepEqual(d.game, game);
   }
+});
+
+test('stats: missing → empty; round-trip; clear; its own key (the game and prefs keys are untouched)', () => {
+  const s = fakeStorage();
+  assert.deepEqual(loadStats(s), emptyStats());
+  saveGame({ game }, s);
+  savePrefs(DEFAULT_SETTINGS, s);
+  const { stats } = recordGame(emptyStats(), { mode: 'find', level: 'medium', region: null, count: null, maxTries: 3, poolSize: 198, kind: 'game',
+    endedEarly: false, found: 1, total: 1, firstTry: 1, missed: 0, timeMs: null, line: 'x', date: '2026-11-28T18:15:00Z', results: [{ id: 'FRA', outcome: 'found', tries: 1 }] });
+  assert.equal(saveStats(stats, s), true);
+  assert.equal(STATS_KEY, 'geogame.v1.stats');
+  assert.deepEqual(loadStats(s), stats);
+  clearStats(s);
+  assert.equal(s.map.has(STATS_KEY), false);
+  assert.ok(loadGame(s) && s.map.has(PREFS_KEY));
+});
+
+test('stats: bad JSON, a wrong version or a bad shape → fresh, and the key is dropped', () => {
+  for (const raw of ['{nope', JSON.stringify({ v: 2, bests: {}, history: [], countries: {} }), JSON.stringify({ v: 1, bests: [], history: [], countries: {} }), '5']) {
+    const s = fakeStorage();
+    s.setItem(STATS_KEY, raw);
+    assert.deepEqual(loadStats(s), emptyStats());
+    assert.equal(s.map.has(STATS_KEY), false);
+  }
+});
+
+test('stats: storage that throws never throws', () => {
+  const boom = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); }, removeItem() { throw new Error('x'); } };
+  assert.deepEqual(loadStats(boom), emptyStats());
+  assert.equal(saveStats(emptyStats(), boom), false);
+  clearStats(boom);
+  assert.deepEqual(loadStats(null), emptyStats());
 });

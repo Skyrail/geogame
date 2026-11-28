@@ -2,9 +2,11 @@
 // (private mode, quota, bad JSON). Checking the game against the country data is restoreFindCountry's job, not this module's.
 
 import { normaliseSettings } from './settings.js';
+import { emptyStats, parseStats } from './stats.js';
 
 export const KEY = 'geogame.v1.game';
 export const PREFS_KEY = 'geogame.v1.prefs';
+export const STATS_KEY = 'geogame.v1.stats';
 const VERSION = 1;
 // What a saved game is. Optional in the save (a save without it is a 'game'); a small list, not a boolean: M11 adds 'practice'.
 export const KINDS = ['game', 'review'];
@@ -74,4 +76,29 @@ export function savePrefs(settings, storage = defaultStorage()) {
   } catch {
     return false;
   }
+}
+
+// Bests, history and the per-country record (see stats.js), in their own key; written only when a game ends. Always a valid
+// stats object: missing data is empty, and bad JSON, a wrong version or a bad shape is dropped and starts fresh.
+export function loadStats(storage = defaultStorage()) {
+  let raw;
+  try { raw = storage?.getItem(STATS_KEY); } catch { return emptyStats(); }
+  if (raw == null) return emptyStats();
+  let data = null;
+  try { data = parseStats(JSON.parse(raw)); } catch { /* bad JSON */ }
+  if (!data) { removeKey(storage, STATS_KEY); return emptyStats(); }
+  return data;
+}
+
+export function saveStats(stats, storage = defaultStorage()) {
+  try {
+    storage?.setItem(STATS_KEY, JSON.stringify(stats));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function clearStats(storage = defaultStorage()) {
+  removeKey(storage, STATS_KEY);
 }
