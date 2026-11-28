@@ -210,12 +210,18 @@ function reveal(id) {
   panel.showNext(onNext);
 }
 
+// Animates the camera back to the default (whole-world) view.
+function flyToDefaultView() {
+  cancelFly();
+  cancelFly = flyTo(view, vp.reset(...size()));
+}
+
 function onNext() {
-  cancelFly(); // the player keeps their view: no camera move back
   game.next();
   panel.hideNext();
   panel.setMessage('');
   if (game.isComplete()) return showEnd();
+  flyToDefaultView(); // back out from the revealed country
   showPrompt();
   persist();
   syncTimer();
@@ -292,6 +298,7 @@ svg.addEventListener('countryclick', (e) => {
     setCountryState(svg, id, 'correct');
     panel.setMessage(`✓ ${byId.get(id).name}`, 'correct');
     if (game.isComplete()) return showEnd();
+    flyToDefaultView();
     showPrompt();
   } else if (r.type === 'wrong') {
     flash(id);
