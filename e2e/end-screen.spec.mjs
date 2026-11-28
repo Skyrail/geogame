@@ -22,7 +22,7 @@ test('Pick the flag (hard): settings line, flags in the missed list, click to hi
   await expect(page.locator('#ep-settings')).toHaveText(/^Pick the flag \(hard\) · Europe: 10 of \d+ countries · 3 tries · timer off$/);
   await expect(missedList(page).locator('h3')).toHaveText('Missed (1)');
   await expect(missedList(page).locator('button img.ep-flag')).toHaveCount(1);
-  await expect(page.locator('#ep-lists section').nth(1).locator('h3')).toHaveText('Not reached (9)');
+  await expect(page.locator('#ep-lists h3', { hasText: 'Not reached' })).toHaveText('Not reached (9)');
   await missedList(page).locator(`button[data-id="${t.id}"]`).click();
   await expect(countryEl(page, t.id)).toHaveAttribute('data-highlight', '');
 });

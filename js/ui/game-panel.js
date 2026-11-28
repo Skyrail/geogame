@@ -409,6 +409,11 @@ export function initGamePanel(doc = document) {
       }
     },
     get overlayOpen() { return !overlay.hidden; },
+    // Shows the game panel without the start card (a review starts from the end screen). The start overlay is already closed then.
+    show() {
+      overlay.hidden = true;
+      panel.hidden = false;
+    },
     hide() {
       onNext = null;
       panel.hidden = true;

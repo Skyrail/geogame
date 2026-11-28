@@ -27,7 +27,11 @@ clicks: quits without keeping the game) and **End game and see results** (two cl
 missed, stay uncoloured and are listed as not reached).
 
 When the game ends, a panel on the right shows your time, found / total with a percentage, first-try finds and the
-missed (and not reached) countries. Click a name to fly the map there and outline it. **Play again** goes back to the start screen.
+missed (and not reached) countries, plus (when each country had more than one try) the ones you only found after a wrong try. Click a name to fly the map there and outline it. **Play again** goes back to the start screen.
+
+### Review round
+
+If anything was missed or found only after a wrong try, the end screen offers **Review N countries**. A review is a short game of just those countries, with the ended game's mode, difficulty, tries, timer, flags and region (the count option is ignored, and the start card's options are untouched). Easy choices still come from the whole region, so even a one-country review has four options. If you miss or stumble again, the end screen offers **Review again**; a clean review says "None. All cleared!". Reviews never set a best, are saved and continued like a game (the start card says "review"), and **Play again** leaves the review set behind.
 
 ### Modes
 
@@ -80,6 +84,8 @@ closed, and every 10 s while the timer runs. After a reload the start card offer
 country, tries, hint, time and the game's region come back; the camera starts at the region's frame) or **New game**. A save that no
 longer fits the country data is dropped quietly. Finishing or ending a game clears the save.
 
+A review's save also holds `kind: 'review'` and `round` (1 for the first review, 2 for a review of that review, …); both are optional, and a save without them is a normal game.
+
 The save's `settings` holds `{ mode, level, maxTries, timer, count, region, showFlags }` (`mode` is `'find'`, `'name'`, `'flag-name'` or `'flag-pick'`, `level` is `'easy'`, `'medium'` or `'hard'` and only matters in Name the country and Pick the flag, `count` is `null` for all countries, `region` is `null` for World or a continent/region id). Missing or invalid values fall back to the
 defaults, so an older save with `settings: {}` continues as a Find game with 3 tries, the timer on and the whole world, and a region id that no longer exists also becomes World. A Name game's save also holds the countries guessed wrongly so far (`tried`) and, on Easy, its four `choices`. The `order` may be trimmed to a subset of
 countries (with a matching `log`) for a shorter game; the saved `order` wins over `count`.
@@ -129,7 +135,7 @@ npm run e2e                         # headless, about a minute
 npm run e2e:ui                      # Playwright's UI mode
 ```
 
-Specs live in `e2e/*.spec.mjs` (helpers in `e2e/helpers.mjs`) and cover the start card, all four modes, save/Continue and the end screen. They load `/?seed=42&debug`, so every run plays the same game, and read the right answer from `window.__geogame` (see Debug mode). `npm run e2e` starts `node tools/serve.mjs 8080` itself, or reuses a server already running there. Reduced motion is on, so the camera jumps instead of flying. Any console error fails a test. After a failure, `npx playwright show-report` opens the report; traces and screenshots are in `test-results/`.
+Specs live in `e2e/*.spec.mjs` (helpers in `e2e/helpers.mjs`) and cover the start card, all four modes, save/Continue, the end screen and the review round. They load `/?seed=42&debug`, so every run plays the same game, and read the right answer from `window.__geogame` (see Debug mode). `npm run e2e` starts `node tools/serve.mjs 8080` itself, or reuses a server already running there. Reduced motion is on, so the camera jumps instead of flying. Any console error fails a test. After a failure, `npx playwright show-report` opens the report; traces and screenshots are in `test-results/`.
 
 ## Rebuild the map data
 

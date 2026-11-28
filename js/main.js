@@ -18,6 +18,7 @@ import { regionFrame } from './map/region-view.js';
 import { initGamePanel, formatStats, formatAnswer, formatTried, formatAmbiguous, MSG_UNKNOWN } from './ui/game-panel.js';
 import { preloadFlags } from './ui/flag-img.js';
 import { initEndPanel } from './ui/end-panel.js';
+import { reviewIds, isShaky } from './modes/round.js';
 import { initPauseMenu } from './ui/pause-menu.js';
 
 const svg = document.getElementById('map');
@@ -120,6 +121,8 @@ const pauseMenu = initPauseMenu({
 const FLASH_MS = 1000;
 const SAVE_EVERY_MS = 10000; // of running time
 let game = null;
+let gameKind = 'game'; // 'game', or 'review' (a round of the countries missed or shaky in the game before)
+let reviewRound = null; // a review's number: 1 for the first, 2 for a review of that review, …
 let gameSeed = null;   // the seed this game was shuffled with (null = random)
 let prefs = loadPrefs();                // the options last chosen on the start card (apply to the next new game)
 let settings = normaliseSettings(null); // the current game's own settings: copied from prefs at start, or from its save
@@ -178,7 +181,7 @@ window.addEventListener('keydown', (e) => {
 function persist() {
   if (!game || game.isComplete()) return;
   savedAtElapsed = timer.elapsed();
-  saveGame({ seed: gameSeed, settings, elapsedMs: savedAtElapsed, game: game.toJSON() });
+  saveGame({ seed: gameSeed, settings, elapsedMs: savedAtElapsed, game: game.toJSON(), kind: gameKind, round: reviewRound });
 }
 
 // Display tick, plus a save every 10 s of running time.
@@ -265,6 +268,9 @@ function setupAnswerUi() {
   if (settings.level === 'hard') panel.onGuess(onGuessText);
 }
 
+// The settings line: end screen and ?debug. A review counts its own countries and says which round it is.
+const settingsLine = () => describeSettings(settings, pool.length, countries.length, { kind: gameKind, round: reviewRound ?? 1, total: game.stats.total });
+
 function showEnd() {
   timer.pause();
   syncTimer();
@@ -272,11 +278,15 @@ function showEnd() {
   setCountryTarget(svg, null);
   setLabelsActive(svg, false);
   panel.hide();
-  const names = (outcome) => game.results.filter((r) => r.outcome === outcome).map(({ id }) => ({ id, name: byId.get(id).name }));
+  const results = game.results;
+  const named = (pred) => results.filter(pred).map(({ id }) => ({ id, name: byId.get(id).name }));
+  const toReview = reviewIds(results);
   endPanel.showEnd(
     {
-      stats: game.stats, timeMs: timer.elapsed(), endedEarly: game.endedEarly, missed: names('missed'), unreached: names('unreached'),
-      settingsLine: describeSettings(settings, pool.length, countries.length), showTime: settings.timer,
+      stats: game.stats, timeMs: timer.elapsed(), endedEarly: game.endedEarly, kind: gameKind,
+      missed: named((r) => r.outcome === 'missed'), shaky: named(isShaky), showShaky: game.maxTries > 1,
+      unreached: named((r) => r.outcome === 'unreached'), reviewCount: toReview.length,
+      settingsLine: settingsLine(), showTime: settings.timer,
       showFlags: showFlagNow(), flagUrl: (id) => flagUrl(byId.get(id)),
     },
     {
@@ -286,6 +296,7 @@ function showEnd() {
         cancelFly = flyTo(view, fitBeside(countryBox(byId.get(id), equalEarth), endPanel.width));
       },
       onPlayAgain: exitToStart,
+      onReview: () => startReview(toReview, gameKind === 'review' ? reviewRound + 1 : 1),
     },
   );
   debug?.refresh();
@@ -364,6 +375,8 @@ function resetBoard() {
 function exitToStart() {
   resetBoard();
   game = null;
+  gameKind = 'game';
+  reviewRound = null;
   timer = createTimer();
   panel.hide();
   showStartCard();
@@ -376,8 +389,31 @@ function newGame() {
   gameSeed = seed;
   settings = { ...prefs };
   applyRegion(settings.region);
+  gameKind = 'game';
+  reviewRound = null;
   game = MODES[settings.mode].create(pool, settings, seed === null ? Math.random : mulberry32(seed));
   setupAnswerUi();
+  panel.setTimerVisible(settings.timer);
+  timer = createTimer();
+  showPrompt();
+  persist();
+  syncTimer();
+}
+
+// A review round after a game: the same mode, level, tries, timer, flags and region as the game that just ended (`settings` is
+// still its own), asking only `ids` (shuffled with the game's rng). The distractors still come from the region's pool.
+// The start card's prefs are untouched, and the timer starts from 0.
+function startReview(ids, round) {
+  if (!ids.length) return;
+  clearGame();
+  resetBoard();
+  gameSeed = seed;
+  applyRegion(settings.region);
+  gameKind = 'review';
+  reviewRound = round;
+  game = MODES[settings.mode].create(pool, settings, seed === null ? Math.random : mulberry32(seed), ids);
+  setupAnswerUi();
+  panel.show(); // showEnd hid it
   panel.setTimerVisible(settings.timer);
   timer = createTimer();
   showPrompt();
@@ -389,6 +425,8 @@ function continueGame(restored, saved) {
   resetBoard();
   game = restored;
   gameSeed = saved.seed ?? null;
+  gameKind = saved.kind;     // loadGame has checked these: a bad kind or round is a normal game
+  reviewRound = saved.round;
   settings = normaliseSettings(saved.settings); // {} (an M4 save) continues with the defaults; no region = World, no mode = Find
   applyRegion(settings.region, saved.game.order);
   setupAnswerUi();
@@ -469,7 +507,7 @@ function showStartCard() {
   if (restored) {
     panel.showStart({
       ...common,
-      saved: { ...restored.stats, mode: savedSettings.mode, elapsedMs: saved.elapsedMs, timer: savedSettings.timer },
+      saved: { ...restored.stats, mode: savedSettings.mode, kind: saved.kind, elapsedMs: saved.elapsedMs, timer: savedSettings.timer },
       onContinue: () => continueGame(restored, saved),
       onNewGame: newGame,
     });
@@ -483,5 +521,5 @@ showStartCard();
 // ?debug: readout panel with a target-distance picker. Loaded lazily; normal play never fetches it.
 if (params.has('debug')) {
   const { initDebug } = await import('./debug.js');
-  debug = initDebug({ svg, countries, view, microstateCount: microstates.length, seed, getTarget: () => game?.current ?? null, getTimer: () => timer, getSettings: () => (game ? describeSettings(settings, pool.length, countries.length) : null), getChoices: () => game?.choices ?? null, onClearSave: clearGame });
+  debug = initDebug({ svg, countries, view, microstateCount: microstates.length, seed, getTarget: () => game?.current ?? null, getTimer: () => timer, getSettings: () => (game ? settingsLine() : null), getChoices: () => game?.choices ?? null, onClearSave: clearGame });
 }
