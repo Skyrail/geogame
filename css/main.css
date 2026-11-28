@@ -150,8 +150,22 @@ html, body {
 .overlay button:hover { background: var(--btn-hover); }
 .game-panel button:focus-visible,
 .overlay button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-#gp-next, #gp-again { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
-#gp-next:hover, #gp-again:hover { background: var(--accent-hover); }
+#gp-next { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+#gp-next:hover { background: var(--accent-hover); }
+
+/* Time in the status line: dimmed while the timer is paused (e.g. a revealed country waiting for Next). */
+.gp-time.paused { opacity: 0.45; }
+
+/* End game: low emphasis until the first click turns it into the confirm step. */
+.game-panel .gp-end {
+  padding: 3px 8px;
+  font-size: 12px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-muted);
+}
+.game-panel .gp-end:hover { background: var(--btn-hover); }
+.game-panel .gp-end.confirm { color: var(--msg-wrong); border-color: var(--msg-wrong); background: var(--btn-bg); }
 
 /* Start overlay */
 .overlay {
@@ -175,3 +189,7 @@ html, body {
 .overlay p { margin: 0 0 18px; color: var(--text-soft); }
 .overlay button { font-size: 18px; padding: 8px 28px; background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 .overlay button:hover { background: var(--accent-hover); }
+.overlay .start-actions { display: flex; gap: 10px; justify-content: center; }
+.overlay button.secondary { background: var(--btn-bg); border-color: var(--border); color: var(--panel-text); }
+.overlay button.secondary:hover { background: var(--btn-hover); }
+#start-saved { font-variant-numeric: tabular-nums; }

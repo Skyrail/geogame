@@ -12,4 +12,7 @@ test('formatKm: rounded, grouped, under 1 km, null guard', () => {
 
 test('formatStats', () => {
   assert.equal(formatStats({ found: 12, missed: 3, total: 198 }), '12 / 198 found · 3 missed');
+  assert.equal(formatStats({ found: 87, missed: 4, total: 198 }, 754000), '87 / 198 found · 4 missed · 12:34');
+  assert.equal(formatStats({ found: 0, missed: 0, total: 20 }, 0), '0 / 20 found · 0 missed · 0:00');
+  assert.equal(formatStats({ found: 180, missed: 18, total: 198 }, 3723000), '180 / 198 found · 18 missed · 1:02:03');
 });

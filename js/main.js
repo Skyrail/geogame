@@ -86,7 +86,7 @@ function flash(id) {
 
 function showPrompt() {
   panel.setPrompt(game.current.name);
-  panel.setTries(game.triesLeft);
+  panel.setTries(game.triesLeft, game.maxTries);
   panel.setHint(game.hint);
   panel.setStats(game.stats);
   debug?.refresh();
@@ -94,7 +94,7 @@ function showPrompt() {
 
 function showComplete() {
   panel.setStats(game.stats);
-  panel.showComplete(game.stats, startGame);
+  panel.setPrompt('All done!');
   debug?.refresh();
 }
 
@@ -146,7 +146,7 @@ svg.addEventListener('countryclick', (e) => {
     else showPrompt();
   } else if (r.type === 'wrong') {
     flash(id);
-    panel.setTries(r.triesLeft);
+    panel.setTries(r.triesLeft, game.maxTries);
     panel.setHint(r.hint);
     panel.setStats(game.stats);
     if (r.revealed) reveal(r.targetId);
@@ -154,7 +154,7 @@ svg.addEventListener('countryclick', (e) => {
   }
 });
 
-panel.showStart(startGame);
+panel.showStart({ onPlay: startGame });
 
 // ?debug: readout panel with a target-distance picker. Loaded lazily; normal play never fetches it.
 if (new URLSearchParams(location.search).has('debug')) {

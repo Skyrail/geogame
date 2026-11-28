@@ -25,15 +25,20 @@
       <span id="gp-message" class="gp-message" aria-live="polite"></span>
       <button type="button" id="gp-skip">Skip</button>
       <button type="button" id="gp-next" hidden>Next →</button>
-      <button type="button" id="gp-again" hidden>Play again</button>
+      <button type="button" id="gp-end" class="gp-end">End game</button>
     </div>
-    <div id="gp-status" class="gp-status"></div>
+    <div id="gp-status" class="gp-status"><span id="gp-counts"></span> · <span id="gp-time" class="gp-time">0:00</span></div>
   </div>
   <div id="start-overlay" class="overlay" hidden>
     <div class="card" role="dialog" aria-labelledby="start-title">
       <h1 id="start-title">Find the country</h1>
-      <p>Click each country as its name appears. 3 tries each.</p>
-      <button type="button" id="start-play">Play</button>
+      <p id="start-intro">Click each country as its name appears. 3 tries each.</p>
+      <p id="start-saved" hidden></p>
+      <div class="start-actions">
+        <button type="button" id="start-play">Play</button>
+        <button type="button" id="start-continue" hidden>Continue</button>
+        <button type="button" id="start-new" class="secondary" hidden>New game</button>
+      </div>
     </div>
   </div>
   <script type="module" src="js/main.js"></script>
