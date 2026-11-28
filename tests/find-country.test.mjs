@@ -313,3 +313,51 @@ test('corrupt data → null', () => {
   assert.equal(bad({ log: [[good.order[0], 'found', 0]] }), null);                    // found needs ≥ 1 try
   assert.equal(bad({ log: 'nope' }), null);
 });
+
+// --- short mode (limit) ---
+function playOut(g) {
+  const ids = [];
+  while (!g.isComplete()) { ids.push(g.current.id); g.click(g.current.id, [0, 0]); }
+  return ids;
+}
+
+test('limit 20: 20 unique countries, total 20, plays to complete', () => {
+  const g = make(42, { limit: 20 });
+  assert.equal(g.stats.total, 20);
+  const ids = playOut(g);
+  assert.equal(ids.length, 20);
+  assert.equal(new Set(ids).size, 20);
+  assert.equal(g.phase, 'complete');
+  assert.equal(g.stats.found + g.stats.missed, 20);
+});
+
+test('limit 20: a mix of found and missed still adds up to 20', () => {
+  const g = make(42, { limit: 20 });
+  let i = 0;
+  while (!g.isComplete()) {
+    if (i++ % 2) { g.skip(); g.next(); } else g.click(g.current.id, [0, 0]);
+  }
+  assert.equal(g.stats.found, 10);
+  assert.equal(g.stats.missed, 10);
+  assert.equal(g.stats.found + g.stats.missed, 20);
+});
+
+test('limit: same seed + same limit → same countries in the same order', () => {
+  assert.deepEqual(playOut(make(42, { limit: 20 })), playOut(make(42, { limit: 20 })));
+  assert.notDeepEqual(playOut(make(42, { limit: 20 })), playOut(make(7, { limit: 20 })));
+});
+
+test('limit null, 0 and 500 → all countries', () => {
+  for (const limit of [null, 0, 500, -5, 2.5]) assert.equal(make(42, { limit }).stats.total, 198, `limit ${limit}`);
+});
+
+test('a limit-20 game round-trips through toJSON / restoreFindCountry', () => {
+  const g = make(42, { limit: 20 });
+  for (let i = 0; i < 5; i++) g.click(g.current.id, [0, 0]);
+  const r = restoreFindCountry(countries, JSON.parse(JSON.stringify(g.toJSON())), { distanceFn: () => 1 });
+  assert.ok(r);
+  assert.equal(r.stats.total, 20);
+  assert.deepEqual(r.stats, g.stats);
+  assert.equal(r.current.id, g.current.id);
+  assert.deepEqual(playOut(r).length, 15);
+});

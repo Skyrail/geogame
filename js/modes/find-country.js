@@ -5,8 +5,11 @@ import { shuffle } from '../rng.js';
 
 export const DEFAULT_MAX_TRIES = 3;
 
-export function createFindCountry(countries, { rng = Math.random, ...opts } = {}) {
-  return buildGame(shuffle(countries, rng), { index: 0, misses: 0, phase: null, log: [] }, opts);
+// `limit`: a positive integer below countries.length keeps only the first `limit` of the shuffled countries (short mode).
+export function createFindCountry(countries, { rng = Math.random, limit = null, ...opts } = {}) {
+  let order = shuffle(countries, rng);
+  if (Number.isInteger(limit) && limit > 0 && limit < order.length) order = order.slice(0, limit);
+  return buildGame(order, { index: 0, misses: 0, phase: null, log: [] }, opts);
 }
 
 // Rebuilds a game from game.toJSON() data, or returns null if the data doesn't fit these countries.
