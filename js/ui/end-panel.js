@@ -1,0 +1,77 @@
+// End screen: a panel docked right, so the map beside it stays usable. Plain DOM, no game or map logic.
+
+import { formatTime } from '../timer.js';
+
+export const percent = (found, total) => (total ? Math.floor((found / total) * 100) : 0); // 197/198 → 99, not 100
+export const sortByName = (items) => [...items].sort((a, b) => a.name.localeCompare(b.name, 'en'));
+
+export function initEndPanel(doc = document) {
+  const root = doc.getElementById('end-panel');
+  const title = doc.getElementById('ep-title');
+  const summary = doc.getElementById('ep-summary');
+  const lists = doc.getElementById('ep-lists');
+  const again = doc.getElementById('ep-again');
+
+  function row(label, value) {
+    const dt = doc.createElement('dt'), dd = doc.createElement('dd');
+    dt.textContent = label;
+    dd.textContent = value;
+    return [dt, dd];
+  }
+
+  function section(heading, items, empty, onSelect) {
+    const wrap = doc.createElement('section');
+    const h = doc.createElement('h3');
+    h.textContent = `${heading} (${items.length})`;
+    wrap.append(h);
+    if (!items.length) {
+      const p = doc.createElement('p');
+      p.className = 'ep-empty';
+      p.textContent = empty;
+      wrap.append(p);
+      return wrap;
+    }
+    const ul = doc.createElement('ul');
+    for (const { id, name } of sortByName(items)) {
+      const li = doc.createElement('li'), btn = doc.createElement('button');
+      btn.type = 'button';
+      btn.textContent = name;
+      btn.dataset.id = id;
+      btn.addEventListener('click', () => {
+        for (const b of root.querySelectorAll('[aria-current]')) b.removeAttribute('aria-current');
+        btn.setAttribute('aria-current', 'true');
+        onSelect?.(id);
+      });
+      li.append(btn);
+      ul.append(li);
+    }
+    wrap.append(ul);
+    return wrap;
+  }
+
+  return {
+    showEnd({ stats, timeMs, endedEarly = false, missed = [], unreached = [] }, { onSelect, onPlayAgain } = {}) {
+      title.textContent = endedEarly ? 'Game ended' : 'All done!';
+      summary.replaceChildren(
+        ...row('Time', formatTime(timeMs)),
+        ...row('Found', `${stats.found} / ${stats.total} (${percent(stats.found, stats.total)}%)`),
+        ...row('First try', String(stats.firstTry)),
+        ...row('Missed', String(stats.missed)),
+      );
+      const parts = [section('Missed', missed, 'None. Perfect game!', onSelect)];
+      if (endedEarly) parts.push(section('Not reached', unreached, 'None.', onSelect));
+      lists.replaceChildren(...parts);
+      again.onclick = () => onPlayAgain?.();
+      root.hidden = false;
+      root.scrollTop = 0;
+      doc.body.classList.add('end-open');
+      title.focus();
+    },
+    hideEnd() {
+      root.hidden = true;
+      doc.body.classList.remove('end-open');
+    },
+    get open() { return !root.hidden; },
+    get width() { return root.hidden ? 0 : root.offsetWidth; },
+  };
+}

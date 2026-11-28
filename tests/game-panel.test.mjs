@@ -16,3 +16,12 @@ test('formatStats', () => {
   assert.equal(formatStats({ found: 0, missed: 0, total: 20 }, 0), '0 / 20 found · 0 missed · 0:00');
   assert.equal(formatStats({ found: 180, missed: 18, total: 198 }, 3723000), '180 / 198 found · 18 missed · 1:02:03');
 });
+
+test('end panel: percentage rounds down; lists sort by English name', async () => {
+  const { percent, sortByName } = await import('../js/ui/end-panel.js');
+  assert.equal(percent(197, 198), 99);
+  assert.equal(percent(198, 198), 100);
+  assert.equal(percent(180, 198), 90);
+  assert.equal(percent(0, 0), 0);
+  assert.deepEqual(sortByName([{ name: 'Eswatini' }, { name: 'Åland' }, { name: 'burundi' }]).map((x) => x.name), ['Åland', 'burundi', 'Eswatini']);
+});

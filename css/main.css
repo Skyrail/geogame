@@ -215,3 +215,65 @@ html, body {
 .overlay button.secondary { background: var(--btn-bg); border-color: var(--border); color: var(--panel-text); }
 .overlay button.secondary:hover { background: var(--btn-hover); }
 #start-saved { font-variant-numeric: tabular-nums; }
+
+/* End screen: docked right, full height, scrolls on its own. The map to its left stays usable. */
+.end-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 320px;
+  box-sizing: border-box;
+  padding: 20px 20px 24px;
+  overflow-y: auto;
+  background: var(--card-bg);
+  color: var(--panel-text);
+  border-left: 1px solid var(--border);
+  box-shadow: -2px 0 12px var(--shadow);
+  z-index: 5;
+}
+.end-panel h2 { margin: 0 0 14px; font-size: 24px; }
+.end-panel h2:focus { outline: none; }
+.end-panel h2:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+.ep-summary {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  margin: 0 0 18px;
+  font-variant-numeric: tabular-nums;
+}
+.ep-summary dt { color: var(--text-muted); }
+.ep-summary dd { margin: 0; font-weight: 600; }
+.ep-lists h3 { margin: 16px 0 6px; font-size: 15px; }
+.ep-lists ul { list-style: none; margin: 0; padding: 0; }
+.ep-lists li button {
+  display: block;
+  width: 100%;
+  padding: 4px 8px;
+  font: inherit;
+  text-align: left;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--panel-text);
+  cursor: pointer;
+}
+.ep-lists li button:hover { background: var(--btn-hover); }
+.ep-lists li button[aria-current="true"] { background: var(--btn-hover); box-shadow: inset 3px 0 0 var(--highlight); font-weight: 600; }
+.ep-lists button:focus-visible, .ep-again:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.ep-empty { margin: 0; color: var(--text-soft); }
+.ep-again {
+  margin-top: 20px;
+  padding: 8px 24px;
+  font: inherit;
+  font-size: 16px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-text);
+  cursor: pointer;
+}
+.ep-again:hover { background: var(--accent-hover); }
+
+/* Keep the zoom buttons clear of the end panel. */
+body.end-open .zoom-controls { right: calc(320px + 16px); }
