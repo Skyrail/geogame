@@ -83,7 +83,7 @@ const endPanel = initEndPanel();
 // How each mode creates and restores a game. `pool` is the region's countries; Name and Pick the flag also match, list and
 // pick from all countries. Name the flag is Find's game: the question is a flag and the player clicks the labelled map.
 const gameMode = (create, restore, opts) => ({
-  create: (pool, s, rng) => create(pool, { ...opts(s), rng, limit: s.count }),
+  create: (pool, s, rng, only = null) => create(pool, { ...opts(s), rng, limit: only ? null : s.count, only }),
   restore: (data, s) => restore(restorePool(countries, s.region, data?.order), data, opts(s)), // the region's pool, as a new game has
 });
 const findMode = gameMode(createFindCountry, restoreFindCountry, (s) => ({ maxTries: s.maxTries, hints: hasMixedSubregions(countries, s.region) }));

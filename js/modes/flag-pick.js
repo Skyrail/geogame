@@ -13,8 +13,8 @@ import { nearbyChoices, firstLetterHint, validTried } from './name-country.js';
 export const CHOICE_COUNT = { easy: 4, medium: 4, hard: 8 };
 export const LOOKALIKES = { easy: 0, medium: 3, hard: 4 };
 
-export function createFlagPick(countries, { rng = Math.random, limit, ...opts } = {}) {
-  const { order, init } = newRoundData(countries, { rng, limit });
+export function createFlagPick(countries, { rng = Math.random, limit, only, ...opts } = {}) {
+  const { order, init } = newRoundData(countries, { rng, limit, only });
   return buildGame(order, init, { ...opts, rng, pool: countries }, {});
 }
 

@@ -208,3 +208,16 @@ test('works with tiny fake countries and a fake similarFn', () => {
   }
   assert.equal(g.stats.found, 10);
 });
+
+test('review (only): a 1-country Easy game still offers 4 flags from the pool; Medium and Hard top up from all', () => {
+  const region = all.filter((c) => c.subregion === 'Western Africa');
+  const inRegion = new Set(region.map((c) => c.id));
+  const easy = createFlagPick(region, { rng: mulberry32(2), level: 'easy', all, nearestFn, distanceFn, only: [region[4].id] });
+  assert.equal(easy.stats.total, 1);
+  assert.equal(easy.choices.length, 4);
+  assert.ok(ids(easy).every((id) => inRegion.has(id)));
+  for (const level of ['medium', 'hard']) {
+    const g = createFlagPick(region, { rng: mulberry32(2), level, all, nearestFn, distanceFn, only: [region[4].id] });
+    assert.equal(g.choices.length, CHOICE_COUNT[level]);
+  }
+});

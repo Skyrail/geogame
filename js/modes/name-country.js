@@ -29,8 +29,8 @@ export function validTried(tried, valid, knownIds) {
   return [...tried];
 }
 
-export function createNameCountry(countries, { rng = Math.random, limit, ...opts } = {}) {
-  const { order, init } = newRoundData(countries, { rng, limit });
+export function createNameCountry(countries, { rng = Math.random, limit, only, ...opts } = {}) {
+  const { order, init } = newRoundData(countries, { rng, limit, only });
   return buildGame(order, init, { ...opts, rng, pool: countries }, {});
 }
 

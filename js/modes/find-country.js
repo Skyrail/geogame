@@ -5,8 +5,9 @@ import { distanceToBorderKm } from '../geo/distance.js';
 import { createRound, extendRound, newRoundData, validateRoundData, DEFAULT_MAX_TRIES } from './round.js';
 
 // `limit`: a positive integer below countries.length keeps only the first `limit` of the shuffled countries (short mode).
-export function createFindCountry(countries, { rng, limit, ...opts } = {}) {
-  const { order, init } = newRoundData(countries, { rng, limit });
+// `only`: ids to play instead of all of `countries` (a review round; see newRoundData).
+export function createFindCountry(countries, { rng, limit, only, ...opts } = {}) {
+  const { order, init } = newRoundData(countries, { rng, limit, only });
   return buildGame(order, init, opts);
 }
 

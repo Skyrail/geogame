@@ -6,11 +6,23 @@ import { shuffle } from '../rng.js';
 export const DEFAULT_MAX_TRIES = 3;
 
 // A new game: the countries shuffled, cut to `limit` when that is a positive integer below their number (short mode).
+// `only`: a list of ids to play instead (a review round). Just those countries are asked, shuffled, and `limit` is ignored;
+// the rest of `countries` stays the pool the modes draw their wrong answers from. Unknown ids are skipped.
 // → { order, init }, the same shape validateRoundData gives for a saved game.
-export function newRoundData(countries, { rng = Math.random, limit = null } = {}) {
+export function newRoundData(countries, { rng = Math.random, limit = null, only = null } = {}) {
+  if (Array.isArray(only)) {
+    const wanted = new Set(only);
+    return { order: shuffle(countries.filter((c) => wanted.has(c.id)), rng), init: { index: 0, misses: 0, phase: null, log: [] } };
+  }
   let order = shuffle(countries, rng);
   if (Number.isInteger(limit) && limit > 0 && limit < order.length) order = order.slice(0, limit);
   return { order, init: { index: 0, misses: 0, phase: null, log: [] } };
+}
+
+// The countries worth another go, from a round's `results` (in play order): the missed ones, and the ones found only
+// after a wrong try ("shaky", tries >= 2). Countries that were never reached are left out. → ids.
+export function reviewIds(results) {
+  return results.filter((r) => r.outcome === 'missed' || (r.outcome === 'found' && r.tries >= 2)).map((r) => r.id);
 }
 
 // Checks saved round data against `countries`. Returns { order, init } (order as country objects) or null.

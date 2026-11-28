@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createRound, extendRound, newRoundData, validateRoundData } from '../js/modes/round.js';
+import { createRound, extendRound, newRoundData, reviewIds, validateRoundData } from '../js/modes/round.js';
 import { mulberry32 } from '../js/rng.js';
 
 const C = (id) => ({ id, name: id });
@@ -139,4 +139,45 @@ test('extendRound keeps getters live and adds members', () => {
   r.correct();
   assert.equal(g.current.id, 'B');
   assert.equal(g.hello(), 'hi');
+});
+
+test('reviewIds: missed and shaky (found after a wrong try) in play order; unreached left out', () => {
+  const results = [
+    { id: 'A', outcome: 'found', tries: 1 },
+    { id: 'B', outcome: 'missed', tries: 3 },
+    { id: 'C', outcome: 'found', tries: 2 },
+    { id: 'D', outcome: 'missed', tries: 0 },   // skipped
+    { id: 'E', outcome: 'found', tries: 3 },
+    { id: 'F', outcome: 'unreached', tries: 0 },
+  ];
+  assert.deepEqual(reviewIds(results), ['B', 'C', 'D', 'E']);
+});
+
+test('reviewIds: empty for no results, a perfect game, or only unreached', () => {
+  assert.deepEqual(reviewIds([]), []);
+  assert.deepEqual(reviewIds([{ id: 'A', outcome: 'found', tries: 1 }, { id: 'B', outcome: 'found', tries: 1 }]), []);
+  assert.deepEqual(reviewIds([{ id: 'A', outcome: 'unreached', tries: 0 }]), []);
+});
+
+test('reviewIds follows a real round, including a 1-try game (no shaky countries)', () => {
+  const r = fresh({ maxTries: 3 });
+  r.miss('X'); r.correct();          // A: shaky
+  r.skip(); r.next();                // B: missed
+  r.correct();                       // C: first try
+  assert.deepEqual(reviewIds(r.results), ['A', 'B']);
+  const one = fresh({ maxTries: 1 });
+  one.correct(); one.miss('X'); one.next(); one.correct();
+  assert.deepEqual(reviewIds(one.results), ['B']);
+});
+
+test('newRoundData only: just those countries, shuffled with the rng, limit ignored', () => {
+  const pool = ['A', 'B', 'C', 'D', 'E', 'F'].map(C);
+  const a = newRoundData(pool, { rng: mulberry32(5), only: ['B', 'E', 'F'], limit: 1 });
+  const b = newRoundData(pool, { rng: mulberry32(5), only: ['B', 'E', 'F'] });
+  assert.deepEqual(a.order.map((c) => c.id), b.order.map((c) => c.id));
+  assert.deepEqual(a.order.map((c) => c.id).sort(), ['B', 'E', 'F']);
+  assert.deepEqual(a.init, { index: 0, misses: 0, phase: null, log: [] });
+  assert.deepEqual(newRoundData(pool, { only: ['B', 'NOPE'] }).order.map((c) => c.id), ['B']);
+  assert.equal(newRoundData(pool, { only: [] }).order.length, 0);
+  assert.equal(newRoundData(pool, { only: null, limit: 2 }).order.length, 2); // null = a normal game
 });

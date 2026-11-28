@@ -259,3 +259,12 @@ test('hints: false works through restoreFindCountry, and the default is unchange
   assert.equal(restoreFindCountry(countries, data, { maxTries: 3, hints: false }).hint, null);
   assert.equal(restoreFindCountry(countries, data, { maxTries: 3 }).hint, g.current.subregion);
 });
+
+test('review (only): Find asks just those countries, in a shuffled order, limit ignored', () => {
+  const only = ['FRA', 'DEU', 'ITA'];
+  const g = make(42, { only, limit: 1 });
+  assert.equal(g.stats.total, 3);
+  const asked = [];
+  while (!g.isComplete()) { asked.push(g.current.id); g.click(g.current.id); }
+  assert.deepEqual(asked.sort(), [...only].sort());
+});

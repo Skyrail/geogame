@@ -179,3 +179,13 @@ test('a game restored over the region pool only offers in-region Easy choices (C
     g.pick(g.current.id);
   }
 });
+
+test('review (only): a 1-country Easy Name game still offers 4 choices from the pool', () => {
+  const region = all.filter((c) => c.subregion === 'Western Africa');
+  const g = createNameCountry(region, { rng: mulberry32(2), level: 'easy', all, only: [region[3].id], maxTries: 3 });
+  assert.equal(g.stats.total, 1);
+  assert.equal(g.current.id, region[3].id);
+  assert.equal(g.choices.length, 4);
+  const ids = new Set(region.map((c) => c.id));
+  assert.ok(g.choices.every((c) => ids.has(c.id)));
+});
