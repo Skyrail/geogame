@@ -44,6 +44,7 @@ html, body {
 /* Countries outside the chosen region: grey and unclickable (their microstate rings are hidden too). */
 #map .countries path[data-outside] { fill: var(--outside); pointer-events: none; }
 .microstates circle[data-outside] { display: none; }
+#map .countries path[data-outside][data-state="wrong"] { fill: var(--wrong); } /* a wrong guess in Name the country can be outside the region: its flash still shows */
 
 .zoom-controls {
   position: fixed;

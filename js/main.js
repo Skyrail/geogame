@@ -1,17 +1,19 @@
 import equalEarth from './map/projections/equal-earth.js';
-import { renderMap, updateMicrostates, setCountryState, setCountryHighlight, setOutsideRegion, countryBox } from './map/render.js';
+import { renderMap, updateMicrostates, setCountryState, setCountryHighlight, setCountryTarget, setOutsideRegion, countryBox } from './map/render.js';
 import * as vp from './map/viewport.js';
 import { hitTest } from './map/hit-test.js';
 import { initMouseInput, isTypingTarget } from './map/input-mouse.js';
 import { flyTo } from './map/fly-to.js';
 import { createFindCountry, restoreFindCountry } from './modes/find-country.js';
+import { createNameCountry, restoreNameCountry } from './modes/name-country.js';
+import { nearestCountries } from './geo/nearby.js';
 import { mulberry32 } from './rng.js';
 import { createTimer } from './timer.js';
 import { loadGame, saveGame, clearGame, loadPrefs, savePrefs } from './store.js';
 import { normaliseSettings, describeSettings } from './settings.js';
 import { regionOptions, countriesInRegion, hasMixedSubregions } from './regions.js';
 import { regionFrame } from './map/region-view.js';
-import { initGamePanel, formatKm, formatStats } from './ui/game-panel.js';
+import { initGamePanel, formatKm, formatStats, formatWrongGuess, formatTried, formatReveal, formatAmbiguous, MSG_UNKNOWN } from './ui/game-panel.js';
 import { initEndPanel } from './ui/end-panel.js';
 import { initPauseMenu } from './ui/pause-menu.js';
 
@@ -61,7 +63,7 @@ svg.addEventListener('click', (e) => {
   svg.dispatchEvent(new CustomEvent('countryclick', { detail }));
 });
 
-// --- Find the country ---
+// --- The game (Find the country, or Name the country) ---
 const params = new URLSearchParams(location.search);
 if (params.get('theme')) document.documentElement.dataset.theme = params.get('theme'); // see css/theme.css
 const seedParam = params.get('seed');
@@ -69,6 +71,19 @@ const seed = seedParam !== null && seedParam !== '' && Number.isFinite(Number(se
 const byId = new Map(countries.map((c) => [c.id, c]));
 const panel = initGamePanel();
 const endPanel = initEndPanel();
+
+// How each mode creates and restores a game. `pool` is the region's countries; Name games also match and list all countries.
+const MODES = {
+  find: {
+    create: (pool, s, rng) => createFindCountry(pool, { rng, maxTries: s.maxTries, limit: s.count, hints: hasMixedSubregions(countries, s.region) }),
+    restore: (data, s) => restoreFindCountry(countries, data, { maxTries: s.maxTries, hints: hasMixedSubregions(countries, s.region) }),
+  },
+  name: {
+    create: (pool, s, rng) => createNameCountry(pool, { rng, maxTries: s.maxTries, limit: s.count, level: s.level, all: countries, nearestFn: nearestCountries }),
+    restore: (data, s) => restoreNameCountry(countries, data, { maxTries: s.maxTries, level: s.level, all: countries, nearestFn: nearestCountries }),
+  },
+};
+const isName = () => settings.mode === 'name';
 const pauseMenu = initPauseMenu({
   onPause: pause,
   onResume: resume,
@@ -166,12 +181,43 @@ function flash(id) {
   }, FLASH_MS));
 }
 
+// Each time a country comes up (and when a saved game resumes).
 function showPrompt() {
-  panel.setPrompt(game.current.name);
+  if (isName()) presentTarget(game.phase === 'asking');
+  else panel.setPrompt(game.current.name);
   panel.setTries(game.triesLeft, game.maxTries);
   panel.setHint(game.hint);
   panel.setStats(game.stats, timer.elapsed());
   debug?.refresh();
+}
+
+// Name games: the camera frames the target with its neighbours, in the part of the map the (right-docked) panel doesn't cover.
+function nameView(country) {
+  const [cw, ch] = size();
+  const pw = Math.min(panel.width ? panel.width + 16 : 0, cw - 1);
+  const st = vp.fitBox(countryBox(country, equalEarth), cw - pw, ch, { pad: 1.5, maxZoom: 6 });
+  return vp.normalise({ ...st, cx: st.cx + (pw / 2) * vp.unitsPerPx(st, cw, ch) }, cw, ch);
+}
+
+// The current country of a Name game: fill and outline it (only while it is being asked), fly to it, and set up the answer controls.
+function presentTarget(asking) {
+  const target = game.current;
+  panel.resetAnswer();
+  if (settings.level === 'easy') panel.setChoices(game.choices, onPick);
+  for (const id of game.tried) panel.markTried(id);
+  setCountryTarget(svg, asking ? target.id : null);
+  cancelFly();
+  cancelFly = flyTo(view, nameView(target));
+  if (asking) panel.focusAnswer();
+  else panel.lockAnswer(true);
+}
+
+// Builds the answer controls for the game's mode and level (once per game).
+function setupAnswerUi() {
+  panel.setMode(settings.mode, settings.level);
+  if (!isName()) return;
+  if (settings.level === 'medium') panel.setCountryList(countries, onPick);
+  if (settings.level === 'hard') panel.onGuess(onGuessText);
 }
 
 // Fits a box into the part of the map not covered by the end panel.
@@ -186,6 +232,7 @@ function showEnd() {
   timer.pause();
   syncTimer();
   clearGame();
+  setCountryTarget(svg, null);
   panel.hide();
   const names = (outcome) => game.results.filter((r) => r.outcome === outcome).map(({ id }) => ({ id, name: byId.get(id).name }));
   endPanel.showEnd(
@@ -207,11 +254,13 @@ function showEnd() {
 
 function reveal(id) {
   const country = byId.get(id);
+  setCountryTarget(svg, null);
   setCountryState(svg, id, 'missed');
-  panel.setMessage(`Here is ${country.name}`, 'reveal');
+  panel.setMessage(isName() ? formatReveal(country.name) : `Here is ${country.name}`, 'reveal');
   panel.setStats(game.stats);
+  if (isName()) panel.lockAnswer(true);
   cancelFly();
-  cancelFly = flyTo(view, vp.fitBox(countryBox(country, equalEarth), ...view.size()));
+  cancelFly = flyTo(view, isName() ? nameView(country) : vp.fitBox(countryBox(country, equalEarth), ...view.size()));
   panel.showNext(onNext);
 }
 
@@ -244,7 +293,7 @@ function onNext() {
   panel.hideNext();
   panel.setMessage('');
   if (game.isComplete()) return showEnd();
-  flyToDefaultView(); // back out from the revealed country
+  if (!isName()) flyToDefaultView(); // back out from the revealed country (Name games fly straight to the next target)
   showPrompt();
   persist();
   syncTimer();
@@ -257,6 +306,7 @@ function resetBoard() {
   flashTimers.clear();
   for (const el of svg.querySelectorAll('[data-state]')) el.removeAttribute('data-state');
   setCountryHighlight(svg, null);
+  setCountryTarget(svg, null);
   setOutsideRegion(svg, null);
   outsideIds = null;
   pool = countries;
@@ -283,10 +333,8 @@ function newGame() {
   gameSeed = seed;
   settings = { ...prefs };
   applyRegion(settings.region);
-  game = createFindCountry(pool, {
-    rng: seed === null ? Math.random : mulberry32(seed), maxTries: settings.maxTries, limit: settings.count,
-    hints: hasMixedSubregions(countries, settings.region),
-  });
+  game = MODES[settings.mode].create(pool, settings, seed === null ? Math.random : mulberry32(seed));
+  setupAnswerUi();
   panel.setTimerVisible(settings.timer);
   timer = createTimer();
   showPrompt();
@@ -298,15 +346,16 @@ function continueGame(restored, saved) {
   resetBoard();
   game = restored;
   gameSeed = saved.seed ?? null;
-  settings = normaliseSettings(saved.settings); // {} (an M4 save) continues with the defaults; no region = World
+  settings = normaliseSettings(saved.settings); // {} (an M4 save) continues with the defaults; no region = World, no mode = Find
   applyRegion(settings.region, saved.game.order);
+  setupAnswerUi();
   panel.setTimerVisible(settings.timer);
   timer = createTimer({ elapsed: saved.elapsedMs });
   savedAtElapsed = saved.elapsedMs;
   for (const { id, outcome } of game.results) setCountryState(svg, id, outcome === 'found' ? 'correct' : 'missed');
   showPrompt();
   if (game.phase === 'revealed') {
-    panel.setMessage(`Here is ${game.current.name}`, 'reveal'); // no fly: the camera starts at the home view
+    panel.setMessage(isName() ? formatReveal(game.current.name) : `Here is ${game.current.name}`, 'reveal'); // Find: no fly, the camera starts at the home view
     panel.showNext(onNext);
   }
   syncTimer();
@@ -322,8 +371,43 @@ panel.onSkip(() => {
 });
 
 
+// Name games: what the game said about a pick (Easy, Medium) or a typed guess (Hard).
+function onNameResult(r) {
+  if (r.type === 'ignored') return;
+  if (r.type === 'unknown') return panel.setMessage(MSG_UNKNOWN, 'wrong'); // no try used, the text stays so it can be fixed
+  if (r.type === 'ambiguous') return panel.setMessage(formatAmbiguous(r.ids.map((id) => byId.get(id).name)), 'wrong');
+  if (r.type === 'repeat') {
+    panel.setMessage(formatTried(byId.get(r.id).name), 'wrong');
+    panel.clearAnswer();
+    return;
+  }
+  if (r.type === 'correct') {
+    setCountryTarget(svg, null);
+    setCountryState(svg, r.id, 'correct');
+    panel.setMessage(`✓ ${byId.get(r.id).name}`, 'correct');
+    if (game.isComplete()) return showEnd();
+    showPrompt(); // flies straight to the next target
+  } else if (r.type === 'wrong') {
+    flash(r.id);
+    panel.markTried(r.id);
+    panel.setTries(r.triesLeft, game.maxTries);
+    panel.setHint(r.hint);
+    panel.setStats(game.stats);
+    panel.clearAnswer();
+    if (r.revealed) reveal(r.targetId);
+    else {
+      panel.setMessage(formatWrongGuess(byId.get(r.id).name, r.km), 'wrong');
+      panel.focusAnswer();
+    }
+  }
+  persist(); // only real changes are saved
+  syncTimer();
+}
+const onPick = (id) => { if (game && isName()) onNameResult(game.pick(id)); };
+const onGuessText = (text) => { if (game && isName()) onNameResult(game.guessText(text)); };
+
 svg.addEventListener('countryclick', (e) => {
-  if (!game) return;
+  if (!game || isName()) return; // map clicks do nothing in a Name game
   const { id, lonLat } = e.detail;
   if (id && outsideIds && !outsideIds.has(id)) return; // outside the region: no try cost, no message
   const r = game.click(id, lonLat);
@@ -351,7 +435,7 @@ svg.addEventListener('countryclick', (e) => {
 function showStartCard() {
   const saved = loadGame();
   const savedSettings = normaliseSettings(saved?.settings);
-  const restored = saved && restoreFindCountry(countries, saved.game, { maxTries: savedSettings.maxTries, hints: hasMixedSubregions(countries, savedSettings.region) });
+  const restored = saved && MODES[savedSettings.mode].restore(saved.game, savedSettings);
   // The Options on the card are the prefs: they apply to Play / New game, never to a saved game.
   const common = {
     settings: prefs,
@@ -362,7 +446,7 @@ function showStartCard() {
   if (restored) {
     panel.showStart({
       ...common,
-      saved: { ...restored.stats, elapsedMs: saved.elapsedMs, timer: savedSettings.timer },
+      saved: { ...restored.stats, mode: savedSettings.mode, elapsedMs: saved.elapsedMs, timer: savedSettings.timer },
       onContinue: () => continueGame(restored, saved),
       onNewGame: newGame,
     });
