@@ -18,7 +18,7 @@ Make the game playable on a touch screen, phones and tablets, in both orientatio
 |---|---|
 | Devices | Tablets **and** phones, **portrait and landscape**. Layout works down to about 360 px wide. |
 | Layout switch | **Narrow** = viewport width ≤ 700 px (phones in portrait, small windows): panels become **bottom sheets**. Wider screens (tablets, landscape phones, desktop) keep today's layout (top-centre card in Find modes, right-docked panel in the others, right-docked end panel), with a compact pass for short screens (height ≤ 500 px). |
-| Bottom sheet | The game panel, the end panel and (when open) nothing else sits docked to the bottom, full width, rounded top corners, at most half the screen high and scrolling inside. The zoom / pause buttons sit just above the sheet. Cards (start card, Stats, pause) become full-width and scroll inside when taller than the screen. |
+| Bottom sheet | The game panel, the end panel and (when open) nothing else sits docked to the bottom, full width, rounded top corners, at most half the screen high (as built, the end panel a little more: 58 %) and scrolling inside. The zoom / pause buttons sit just above the sheet. Cards (start card, Stats, pause) become full-width and scroll inside when taller than the screen. |
 | Camera | The camera frames the target (and the end-screen picks, and a reveal) in the part of the map **not covered by the panel**: beside the panel on wide screens (as now), above the sheet on narrow ones. |
 | Gestures | One-finger drag pans; two fingers pinch (zoom about the midpoint, and pan with it); a tap answers. **No** double-tap or two-finger-tap gestures. A drag or pinch never ends in an answer (the click that follows is suppressed). The zoom buttons and keys stay. |
 | Touch targets | `+`, `−`, reset and pause become 44 px on touch screens (`pointer: coarse`); microstate rings get a bigger radius on coarse pointers so a finger can hit them; buttons use `touch-action: manipulation` (no double-tap zoom, no 300 ms delay). |
@@ -30,22 +30,24 @@ Make the game playable on a touch screen, phones and tablets, in both orientatio
 
 ## Deliverables
 ```
-js/map/gesture.js          // NEW, pure: pinchStep (scale, midpoint, pan from two finger positions), isTap
-js/map/input-touch.js      // NEW: one-finger pan, pinch, click suppression, touch-only
+js/map/gesture.js          // NEW, pure: pinchView (zoom about the midpoint and pan, from two finger positions), isDrag (the tap threshold, TOUCH_SLOP 8 px), MIN_PINCH_PX
+js/map/input-touch.js      // NEW: initTouchInput: one-finger pan, pinch, click suppression, touch-only
+js/map/click-suppressor.js // (later refactor) clickSuppressor: arm(ms) / disarm(), shared by input-mouse.js and input-touch.js
 js/map/input-mouse.js      // CHANGED: drag and hover are for mouse and pen only
-js/map/render.js           // CHANGED: microstate radius for coarse pointers
-js/layout.js               // NEW: isNarrow() (the 700 px query) and sheet-height variable
+js/map/render.js           // CHANGED: microstate radius for coarse pointers (microRadiusPx: 16 px instead of 10)
+js/layout.js               // NEW: NARROW_QUERY / isNarrow() (700 px, widened as built: see the notes), coverInset, sheetHeight, watchSheet (--sheet-h)
+js/map/viewport.js         // CHANGED: fitClear (frame a box clear of a right or bottom inset)
 js/main.js                 // CHANGED: touch input, camera insets (right or bottom), --sheet-h
-index.html, css/main.css   // CHANGED: sheets, compact short screens, 44 px buttons, dvh
-playwright.config.mjs      // CHANGED: the touch project
+css/main.css               // CHANGED: sheets, compact short screens, 44 px buttons, dvh
+playwright.config.mjs      // CHANGED: the touch project (Pixel 7 profile)
 tests/gesture.test.mjs, tests/layout.test.mjs, tests/microstates.test.mjs (+)
-e2e/touch-gestures.spec.mjs, e2e/touch-layout.spec.mjs
+e2e/touch-gestures.spec.mjs, e2e/touch-targets.spec.mjs, e2e/touch-layout.spec.mjs
 README.md
 ```
 
 ## Steps
-1. **Gestures.** `gesture.js` (pure) and `input-touch.js`; mouse module limited to mouse and pen. Unit tests for `pinchStep` (spreading fingers zooms in by the distance ratio, midpoint stays fixed, moving both fingers pans, one finger fixed, tiny/zero distance is a no-op) and the tap threshold. Spec (touch project): a one-finger drag pans the map and answers nothing; a pinch out zooms in and pinch in zooms out; a tap on the target country answers; a tap after a drag is a fresh tap; no hover colour after a tap.
-2. **Touch targets and page behaviour.** 44 px buttons, microstate radius, `touch-action`, `dvh`, no overscroll. Unit test for the microstate radius rule; spec: the buttons are at least 44 × 44, a tap on a microstate (Vatican City) answers, with the phone profile.
+1. **Gestures.** `gesture.js` (pure) and `input-touch.js`; mouse module limited to mouse and pen. Unit tests for `pinchView` (spreading fingers zooms in by the distance ratio, midpoint stays fixed, moving both fingers pans, one finger fixed, tiny/zero distance is a no-op) and the tap threshold (`isDrag`). Spec (touch project): a one-finger drag pans the map and answers nothing; a pinch out zooms in and pinch in zooms out; a tap on the target country answers; a tap after a drag is a fresh tap; no hover colour after a tap.
+2. **Touch targets and page behaviour.** 44 px buttons, microstate radius, `touch-action`, `dvh`, no overscroll. Unit test for the microstate radius rule; spec: the buttons are at least 44 × 44, a tap on a microstate (Vatican City) answers, with the phone profile (`e2e/touch-targets.spec.mjs`).
 3. **Narrow layout.** Bottom sheets, full-width cards, compact short screens, camera insets, `--sheet-h`. Unit tests for `layout.js` and the inset maths; specs at 390 × 844 portrait, 844 × 390 landscape and 768 × 1024 tablet: every mode's panel is on screen and inside the viewport, the buttons sit above the sheet, the start card (Options open) scrolls inside the screen, the target is visible in the free map area, the end panel fits, the Stats panel scrolls. Screenshots for a look.
 4. **Docs.** README (Touch), `first-steps.md` (M15 row to Done, M15 changes, file layout, remove touch from "Later"), `design/milestone-15-notes.md` with the manual device checklist.
 

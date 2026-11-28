@@ -3,17 +3,17 @@
 Companion to `design/milestone-15.md` (the brief; treat this milestone as ✅ Done). Deviations are also summarised under "M15 changes" in `design/first-steps.md`.
 
 ## Commits
-1. `f17dad2` Touch gestures. 2. `6fee372` Touch targets and page behaviour. 3. `ec4967c` Narrow layout, bottom sheets, camera insets. 4. Docs. (A separate fix, `b8dd40f`, came out of step 3: `__geogame.target()` threw at the end of a capital game.)
+1. `f17dad2` Touch gestures. 2. `6fee372` Touch targets and page behaviour. 3. `ec4967c` Narrow layout, bottom sheets, camera insets. 4. `4ce21c2` Docs. (A separate fix, `b8dd40f`, came out of step 3: `__geogame.target()` threw at the end of a capital game.)
 
 ## Results
-- `node --test`: **389** passing. `npm run e2e`: **184** specs passing across two projects: 129 on desktop Chromium and 55 on the touch project (gestures, targets, and the phone-portrait, phone-landscape, tablet-portrait and tablet-landscape layouts). No `waitForTimeout`.
+- At M15: `node --test`: **389** passing (387 now, after the later refactor removed tests for unused functions). `npm run e2e`: **184** specs passing (still 184) across two projects: 129 on desktop Chromium and 55 on the touch project (gestures, targets, and the phone-portrait, phone-landscape, tablet-portrait and tablet-landscape layouts). No `waitForTimeout`.
 
 ## Deviations and findings
 - **Upright tablets use the sheets too.** The brief switched layouts at 700 px wide. On a 768 × 1024 tablet held upright the top-centre card covered the north of the map (Europe sits at the top of the world map), so the narrow query is now `(max-width: 700px), (max-aspect-ratio: 1/1) and (max-width: 1100px)`; tablets held sideways keep the side panels. `js/layout.js` and the CSS carry the same string, and a unit test checks they match.
 - **Short screens move the zoom buttons.** On a phone in landscape the right-docked panel (tall in Name the country's Medium list or Pick the flag) covered the `+` button, so under 500 px of height the buttons dock to the left edge and the padding tightens.
 - **`?debug` box hidden on touch.** It overlapped the map and swallowed taps, so it is hidden on `pointer: coarse`, narrow and short screens; specs read `window.__geogame`.
 - **Wide-screen framing is unchanged.** The new `viewport.fitClear` replaces `fitBeside` (a unit test shows it matches the old maths for a right inset), but the click games and the home view only use the panel's cover on narrow screens, so desktop cameras behave exactly as before.
-- **Touch end events are caught on the window** so a finger whose target element was replaced mid-touch can't leave a stale pointer that would turn the next tap into a pinch; a new touch also clears any pending click suppression.
+- **Touch end events are caught on the window** so a finger whose target element was replaced mid-touch can't leave a stale pointer that would turn the next tap into a pinch; a new touch also clears any pending click suppression. (The suppression itself is now `clickSuppressor` in `js/map/click-suppressor.js`, `arm(ms)` / `disarm()`, shared with the mouse module.)
 - **Hover:** the mouse module ignores touch `pointerover`, so a tap leaves no hover colour.
 - **E2E helper hardening:** `playRound` now checks that each answer counted and retries the click if not (a click can land while the camera is still moving). That surfaced the `target().capital` bug above.
 - **Not built, as decided:** double-tap and two-finger-tap gestures, a "rotate your device" prompt, keyboard handling beyond the browser's.

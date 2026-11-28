@@ -28,15 +28,15 @@ Complete v1 of "Find the country". A timer runs while you're answering. Progress
 | Time format | `m:ss` under an hour, `h:mm:ss` from an hour up. Status line: `87 / 198 found · 4 missed · 12:34` |
 | Saving | One in-progress game in `localStorage`. Saved after every result and on `pagehide` / tab hidden, plus every 10 s while the timer runs |
 | Reload | The start card shows **Continue** (with progress and time) and **New game**. Continue restores colours, order, current country, tries, stats and time. **The camera resets** (not saved) |
-| End game | An **End game** button. Two-step inline confirm (no browser dialogs). Remaining countries, including the current one, count as **missed** but are **not coloured** |
+| End game | An **End game** button. Two-step inline confirm (no browser dialogs). *(Since `4547ac1`, just after M4: it lives in the pause menu as "End game and see results", see "M4 changes".)* Remaining countries, including the current one, count as **missed** but are **not coloured** |
 | Accuracy | `found / total` as a percentage, plus **first try** count (found with 0 misses) |
 | End screen | **Side panel docked right**; the map stays usable. Summary + missed list. Clicking a name flies the map to that country and highlights it |
-| After the end | The save is cleared. A reload shows the plain start card (the result isn't kept: no personal bests in M4) |
-| Ready for settings | No settings UI in M4, but **tries per country is a game option** (default 3), the save has an empty **`settings: {}`** field, and a saved game may cover **any subset of countries** (not just all 198). Later settings (tries, timer off, timed rounds, short mode, regional games) then need no new save version. See "Later" in `first-steps.md` |
+| After the end | The save is cleared. A reload shows the plain start card (the result isn't kept: no personal bests in M4; since M11 each finished game goes into bests and history under `geogame.v1.stats`) |
+| Ready for settings | No settings UI in M4, but **tries per country is a game option** (default 3), the save has an empty **`settings: {}`** field, and a saved game may cover **any subset of countries** (not just all 198). Later settings (tries, timer off, timed rounds, short mode, regional games) then need no new save version. See "Later" in `first-steps.md`. *(So it proved: M5–M8, M14 and the Country names option all added settings, and M10, M11 and M14 added optional save fields, still at `v: 1`.)* |
 
 ## Deliverables
 ```
-js/modes/find-country.js   // CHANGED: maxTries option, results log, firstTry, endEarly(), toJSON(), restoreFindCountry()
+js/modes/find-country.js   // CHANGED: maxTries option, results log, firstTry, endEarly(), toJSON(), restoreFindCountry() (since M7 the shared parts live in js/modes/round.js)
 js/timer.js                // NEW: pausable timer + formatTime (pure, injectable clock)
 js/store.js                // NEW: localStorage wrapper, versioned, validated, never throws
 js/ui/game-panel.js        // CHANGED: tries dots from maxTries, timer in status, End game, Continue / New game start card
@@ -51,6 +51,7 @@ tests/game-panel.test.mjs    // CHANGED: formatStats with time
 ```
 
 ## 1. Game logic additions (`find-country.js`, pure)
+*(Since M7 (`820ebc7`) the tries, hint, log, `endEarly`, `toJSON` and the save check live in the shared `js/modes/round.js` (`createRound`, `validateRoundData`, `DEFAULT_MAX_TRIES`); `find-country.js` builds on it and still exports `createFindCountry` and `restoreFindCountry`.)*
 - **Tries option.** `createFindCountry(countries, { rng, distanceFn, maxTries = 3 })`. Replace the `MAX_TRIES` / `HINT_AFTER` constants (export `DEFAULT_MAX_TRIES = 3` instead):
   - The country is revealed after `maxTries` misses.
   - The hint shows on the **last try**: after `maxTries − 1` misses, and never when `maxTries` is 1. With the default 3 this is unchanged (after the 2nd miss).
@@ -86,24 +87,24 @@ loadGame()        // → saved object or null
 saveGame(data)
 clearGame()
 ```
-- Key `geogame.v1.game`. Value: `{ v: 1, savedAt: ISO string, seed, settings: {}, elapsedMs, game: game.toJSON() }`.
-- **`settings`** is empty in M4 and is where later options go (e.g. `{ maxTries: 5 }`). `loadGame` turns a missing or non-object `settings` into `{}`. `main.js` passes `saved.settings.maxTries` (if any) to `restoreFindCountry`, so the default 3 applies today.
+- Key `geogame.v1.game`. Value: `{ v: 1, savedAt: ISO string, seed, settings: {}, elapsedMs, game: game.toJSON() }`. *(Later additions, all optional: `kind: 'review'` with `round` (M10), `kind: 'practice'` (M11) and `countdownMs` (M14). `loadGame` checks them through the exported `normaliseSave`, which the M13 importer shares; reads and writes go through internal `readKey` / `writeKey` helpers.)*
+- **`settings`** is empty in M4 and is where later options go (e.g. `{ maxTries: 5 }`; since M5 it holds the game's full settings). `loadGame` turns a missing or non-object `settings` into `{}`. `main.js` passes `saved.settings.maxTries` (if any) to `restoreFindCountry`, so the default 3 applies today. *(Since M5 `main.js` runs `normaliseSettings(saved.settings)` first.)*
 - Never throws: wrap every `localStorage` call in `try/catch` (private mode, quota, JSON errors). Bad JSON or `v !== 1` → `null` and remove the key.
-- Takes an optional `storage` argument (defaults to `localStorage`) so tests can pass a `Map`-backed fake.
+- Takes an optional `storage` argument (defaults to `localStorage`) so tests can pass a `Map`-backed fake. *(`saveGame` returns `false` when storage refuses the write.)*
 - Validation against the country data lives in `restoreFindCountry`, not here. If it returns `null` (e.g. `countries.json` changed), `main.js` calls `clearGame()` and shows the plain start card.
 - Tests: round-trip (including `settings`); missing key → `null`; missing `settings` → `{}`; bad JSON → `null` and key removed; wrong version → `null`; a storage whose `setItem` throws doesn't throw.
 
 ## 4. Game panel changes (`game-panel.js`, markup, CSS)
 - **Tries dots:** `setTries(left, max = 3)` builds `max` dots if the count differs, then fills `left` of them. Remove the hard-coded dots from `index.html` (or keep 3 as the initial markup, rebuilt when needed).
 - **Status line:** `formatStats({ found, missed, total }, ms)` → `87 / 198 found · 4 missed · 12:34`. Add `setTime(ms)` that updates only the time part, called about once a second while running. While the timer is paused (on reveal), dim the time (`.paused` class).
-- **End game button:** small, low-emphasis, at the end of the actions row. First click changes its label to **Sure? End game** for 3 s; a second click within that window calls `onEndGame`. Hidden in `complete`.
+- **End game button:** small, low-emphasis, at the end of the actions row. First click changes its label to **Sure? End game** for 3 s; a second click within that window calls `onEndGame`. Hidden in `complete`. *(Removed from the game panel in `4547ac1`: End game is now in the pause menu (`js/ui/pause-menu.js`) with the same two-click "Sure? End game", via `confirmable` in `js/ui/confirm.js` (`CONFIRM_MS = 3000`).)*
 - **Start card:** `showStart({ onPlay, saved })`. With no `saved`: as now. With `saved = { found, missed, total, elapsedMs }`:
   ```
   Find the country
   Game in progress: 87 / 198 found · 4 missed · 12:34
   [Continue]  [New game]
   ```
-  Continue is autofocused. `onContinue` / `onNewGame` callbacks. New game needs no confirm (it's an explicit choice).
+  Continue is autofocused. `onContinue` / `onNewGame` callbacks. New game needs no confirm (it's an explicit choice). *(Since M7 the line names the mode, e.g. `Game in progress (Find the country): …`, built by `formatSavedLine`.)*
 - Remove the M3 placeholder `showComplete`; the end panel replaces it. When the game ends, hide the game panel.
 
 ## 5. End panel (`js/ui/end-panel.js`, markup, CSS)
@@ -123,25 +124,25 @@ Not reached (6)               (only after End game)
   …
 [Play again]
 ```
-- `showEnd({ stats, timeMs, endedEarly, missed: [{ id, name }], unreached: [{ id, name }] }, { onSelect, onPlayAgain })` and `hideEnd()`.
+- `showEnd({ stats, timeMs, endedEarly, missed: [{ id, name }], unreached: [{ id, name }] }, { onSelect, onPlayAgain })` and `hideEnd()`. *(Later options: `settingsLine` and `showTime` (M5), `showFlags` / `flagUrl` (M8), `kind`, `shaky` / `showShaky`, `reviewCount` and `onReview` (M10), `newBest` and `bestText` (M11). `percent` and `sortByName` are exported.)*
 - Percentage: `Math.floor(found / total * 100)`, so 197 / 198 shows 99%, not 100%.
 - Lists sorted alphabetically (`localeCompare` with `'en'`). Each name is a `<button>`; the selected one gets `aria-current="true"`. Empty "Missed" list shows "None. Perfect game!" *(As built: "None." after End game.)*
 - `role="region"` with `aria-labelledby` the heading; focus the heading when it opens.
-- **Select:** `onSelect(id)` → `main.js` flies to the country (`fitBox(countryBox(…))`) and calls `setCountryHighlight(svg, id)`.
+- **Select:** `onSelect(id)` → `main.js` flies to the country (`fitBox(countryBox(…))`; as built it fits the map area left of the panel, now via `vp.fitClear`) and calls `setCountryHighlight(svg, id)`.
 
 ## 6. Highlight (`render.js`, CSS)
 - `setCountryHighlight(svg, id | null)`: sets `data-highlight` on every element with that id (paths and microstate rings) and clears it from the previous one. It's a **separate attribute** from `data-state`, so it never clobbers green/red and works on uncoloured "not reached" countries.
-- CSS: thick outline in a new `--highlight` theme variable (plus a gentle pulse, off under `prefers-reduced-motion`). Make sure highlighted outlines draw above their neighbours (move the element to the end of its group, or draw a copy in a top layer, whichever is simpler with the 3 world copies).
+- CSS: thick outline in a new `--highlight` theme variable (plus a gentle pulse, off under `prefers-reduced-motion`). Make sure highlighted outlines draw above their neighbours (move the element to the end of its group, or draw a copy in a top layer, whichever is simpler with the 3 world copies). *(As built: each marked element moves to the end of its group.)*
 
 ## 7. Wiring (`main.js`)
-- **Timer rules:** one `syncTimer()` called on every relevant change. It runs the timer only when `game.phase === 'asking'` **and** `document.visibilityState === 'visible'` **and** `document.hasFocus()` **and** no overlay is open. Hook it to `visibilitychange`, `focus`, `blur`, every game result, Next, Continue and the end.
-- **Save:** `persist()` = `saveGame({ seed, settings, elapsedMs: timer.elapsed(), game: game.toJSON() })`, where `settings` is `{}` for a new game and the saved object for a continued one. Call it after every result that changes state (correct, wrong, reveal, skip, next), on `pagehide`, on `visibilitychange` → hidden, and every 10 s while the timer runs. Don't save `ignored` clicks.
+- **Timer rules:** one `syncTimer()` called on every relevant change. It runs the timer only when `game.phase === 'asking'` **and** `document.visibilityState === 'visible'` **and** `document.hasFocus()` **and** no overlay is open (since `4547ac1` that includes the pause menu; since M14 it drives the per-country countdown too). Hook it to `visibilitychange`, `focus`, `blur`, every game result, Next, Continue and the end.
+- **Save:** `persist()` = `saveGame({ seed, settings, elapsedMs: timer.elapsed(), game: game.toJSON() })` (now also `kind`, `round` and `countdownMs`), where `settings` is `{}` for a new game and the saved object for a continued one. Call it after every result that changes state (correct, wrong, reveal, skip, next), on `pagehide`, on `visibilitychange` → hidden, and every 10 s while the timer runs. Don't save `ignored` clicks.
 - **Load:** on start, `loadGame()` → `restoreFindCountry(countries, saved.game, { maxTries: saved.settings.maxTries })`. If that works, `showStart` with Continue / New game; otherwise `clearGame()` and the plain card.
   - **Continue:** reset the view; apply colours from `game.results` (`found` → `correct`, `missed` → `missed`); restore the timer from `elapsedMs`; then, if phase is `asking`, `showPrompt()`, or if `revealed`, show "Here is X" and Next **without** flying.
-  - **New game / Play / Play again:** `clearGame()`, then today's `startGame()`. The seed comes from the URL as now (a saved game keeps its own order, so `?seed` doesn't matter for Continue).
+  - **New game / Play / Play again:** `clearGame()`, then today's `startGame()` (now `beginGame()`, shared with review and practice; Play again goes back to the start card since `cf8fe56`). The seed comes from the URL as now (a saved game keeps its own order, so `?seed` doesn't matter for Continue).
 - Use `game.maxTries` everywhere the UI needs the try count (dots), not a literal 3, and `game.stats.total` for the total, not 198.
-- **End game:** `game.endEarly()`, then the end flow.
-- **End flow** (all countries done or ended early): pause the timer, `clearGame()`, hide the game panel, `showEnd` with lists built from `game.results`. Map clicks are already ignored in `complete`. Play again → `hideEnd()`, clear the highlight, new game.
+- **End game:** `game.endEarly()`, then the end flow. *(Now from the pause menu.)*
+- **End flow** (all countries done or ended early): pause the timer, `clearGame()`, hide the game panel, `showEnd` with lists built from `game.results`. Map clicks are already ignored in `complete`. Play again → `hideEnd()`, clear the highlight, new game. *(As built, after `cf8fe56`: Play again returns to the start card.)*
 - **Debug:** add the timer (running / paused, elapsed ms) and a **Clear save** button.
 
 ## Acceptance checklist

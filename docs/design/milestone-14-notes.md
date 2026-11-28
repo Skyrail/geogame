@@ -3,13 +3,13 @@
 Companion to `design/milestone-14.md` (the brief; treat this milestone as ✅ Done). Deviations are also summarised under "M14 changes" in `design/first-steps.md`.
 
 ## Commits
-1. `7048c3a` Pure pieces: `js/countdown.js`, `round.timeout()`, settings and the best-key segment. 2. `63c1317` The Time per country option (not wired). 3. `2bf155c` Wiring, the bar, save/restore and the fake-clock specs. 4. Docs.
+1. `7048c3a` Pure pieces: `js/countdown.js`, `round.timeout()`, settings and the best-key segment. 2. `63c1317` The Time per country option (not wired). 3. `2bf155c` Wiring, the bar, save/restore and the fake-clock specs. 4. `ad231ac` Docs.
 
 ## Results
 - `node --test`: **369** passing. `npm run e2e`: **128** specs passing (111 at M13, plus `countdown-option.spec.mjs` and `countdown.spec.mjs`). No `waitForTimeout`.
 
 ## Deviations and findings
-- **One countdown per country is keyed by the country's id** (`countdownId` in `main.js`): `syncTimer` creates a fresh countdown whenever the asked country isn't the one it was made for, so a correct answer, Next, a new game and a review all restart it without separate reset calls; Continue sets the id itself so the restored time survives.
+- **One countdown per country is keyed by the country's id** (`countdownId` in `main.js`): `syncTimer` creates a fresh countdown whenever the asked country isn't the one it was made for, so a correct answer, Next, a new game and a review all restart it without separate reset calls; Continue sets the id itself so the restored time survives. The countdown's `reset()` was never called by the shell and was later removed (`4454e91`).
 - **Saved time is only written for the country it belongs to.** Just after a correct answer the save already points at the next country while the countdown is still the last one's, so `persist()` omits `countdownMs` then and Continue starts a full countdown.
 - **`normaliseSave` validates `countdownMs`** against the game's own countdown (a timed game, 0 ≤ ms ≤ total); the loaded save always has `countdownMs` (null when absent or bad), so import fixtures carry it.
 - **Expiry is checked every 100 ms** by its own interval (the game timer's stays 250 ms), so a time-out lands close to zero.

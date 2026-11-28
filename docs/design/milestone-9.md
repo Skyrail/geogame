@@ -27,7 +27,7 @@ The game itself doesn't change, apart from one debug-only read hook.
 
 ## Hard rules
 - **One exception to "no npm packages":** `@playwright/test` as the only `devDependency`, pinned exactly, `package-lock.json` committed. Nothing else from npm without a new decision.
-- The **site** stays vanilla JS/CSS/HTML. Nothing under `index.html`, `css/`, `js/`, `data/` or `flags/` imports from `node_modules` (a unit test checks).
+- The **site** stays vanilla JS/CSS/HTML. Nothing under `index.html`, `css/`, `js/`, `data/` or `flags/` imports from `node_modules` (a unit test, `tests/no-runtime-deps.test.mjs`, checks `index.html`, `css/` and `js/`).
 - Unit tests stay `node --test` with Node built-ins only and pass without `npm install`.
 - Static site, desktop first, Chromium only (Firefox/WebKit at the end-of-project cross-browser pass).
 - One numbered step = one commit.
@@ -35,14 +35,14 @@ The game itself doesn't change, apart from one debug-only read hook.
 ## Decisions
 | Topic | Decision |
 |---|---|
-| Tool | Playwright Test, one `chromium` project: auto-waiting (no sleeps), headless, built-in web server, traces |
+| Tool | Playwright Test, one `chromium` project: auto-waiting (no sleeps), headless, built-in web server, traces (since M15 also a `touch` project, Pixel 7 profile, for `e2e/touch-*.spec.mjs`; `chromium` skips those) |
 | Layout | `e2e/*.spec.mjs`, helpers in `e2e/helpers.mjs`, config `playwright.config.mjs`. The `.spec.mjs` suffix keeps them out of `node --test`'s glob |
 | Scripts | `test` (`node --test`), `e2e` (`playwright test`), `e2e:ui` (`playwright test --ui`); `private`, `type: module` |
 | Server | `webServer`: `node tools/serve.mjs 8080`, `reuseExistingServer: true` |
 | Viewport / motion | 1280 × 720, `reducedMotion: 'reduce'` |
 | Isolation | Fresh browser context per test; a save is made by playing (or injected) then reloading |
 | Determinism | Every spec loads `/?seed=42&debug`; settings are set by clicking the start card; no `waitForTimeout` |
-| Reading the answer | `?debug` sets a frozen, read-only `window.__geogame = { target(), choices(), settings() }` (ids and plain data only). Specs never import game modules |
+| Reading the answer | `?debug` sets a frozen, read-only `window.__geogame = { target(), choices(), settings() }` (ids and plain data only; since M14 also `countdown()`, and since M12 `target()` adds the `capital` in the capital modes). Specs never import game modules |
 | Selectors | Roles and labels first, then existing ids, then `[data-id]` on the map. No ids or labels were added to the game |
 | Map clicks | `clickCountry` finds a point where the browser says the country is on top (its own geometry, no hard-coded pixels) |
 | Console | A shared fixture fails any test that logs a page error or `console.error` |
@@ -84,4 +84,4 @@ README.md                            // Testing section
 - A reload re-saves the live game (`pagehide`), so specs that need a clean start use a fresh context.
 
 ## Out of scope (later)
-Visual snapshot baselines, Firefox/WebKit projects, CI, accessibility scanning, performance budgets, touch emulation.
+Visual snapshot baselines, Firefox/WebKit projects, CI, accessibility scanning, performance budgets, touch emulation (since done in M15: the `touch` project).

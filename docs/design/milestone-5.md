@@ -24,8 +24,8 @@ Players choose how to play before a game starts: **tries per country** (1–5), 
 ## Decisions
 | Topic | Decision |
 |---|---|
-| Settings in M5 | **Tries** (1–5, default 3), **timer** (on/off, default on), **countries** (All / 50 / 20 / 10, default All). Regional games and the per-country countdown are later milestones (see `first-steps.md`) |
-| Shape | `settings = { maxTries: 1–5, timer: boolean, count: null \| 10 \| 20 \| 50 }`. `count: null` means all countries |
+| Settings in M5 | **Tries** (1–5, default 3), **timer** (on/off, default on), **countries** (All / 50 / 20 / 10, default All). Regional games and the per-country countdown are later milestones (see `first-steps.md`) *(both since built: region in M6, the countdown as "Time per country" in M14)* |
+| Shape | `settings = { maxTries: 1–5, timer: boolean, count: null \| 10 \| 20 \| 50 }`. `count: null` means all countries *(now also `region` (M6), `mode` and `level` (M7), `showFlags` (M8), `showNames` (`a6aecdc`, after M10) and `countdown` (M14))* |
 | Where | Start card. A collapsed **Options** disclosure whose summary line shows the current choice, e.g. `Options: 20 countries · 3 tries · timer on` |
 | Remembered | The last-chosen settings are kept in `localStorage` under a **separate key** (`geogame.v1.prefs`), saved as soon as an option changes. A reload shows them on the start card |
 | Per game | A game keeps the settings it started with. They go in its save (`settings` is no longer empty). Changing options never affects a game in progress; it applies to the next **Play** / **New game** |
@@ -37,7 +37,7 @@ Players choose how to play before a game starts: **tries per country** (1–5), 
 
 ## Deliverables
 ```
-js/settings.js             // NEW: defaults, options, normaliseSettings, describeSettings (pure)
+js/settings.js             // NEW: defaults, options, normaliseSettings, describeSettings (pure; later also triesText, kindTag and the mode lists)
 js/modes/find-country.js   // CHANGED: `limit` option for short mode
 js/store.js                // CHANGED: loadPrefs / savePrefs
 js/ui/game-panel.js        // CHANGED: Options disclosure on the start card, timer visibility
@@ -60,12 +60,13 @@ export const COUNT_OPTIONS = [null, 50, 20, 10];   // null = all
 normaliseSettings(raw)          // → a complete, valid settings object
 describeSettings(settings, totalCountries)  // → 'All 198 countries · 3 tries · timer on'
 ```
+*(Now: `DEFAULT_SETTINGS = { mode: 'find', level: 'medium', maxTries: 3, timer: true, count: null, region: null, showFlags: true, showNames: true, countdown: 0 }`, plus `MODE_OPTIONS`, `LEVEL_OPTIONS`, `COUNTDOWN_OPTIONS` and friends. `describeSettings(settings, poolSize, totalCountries = poolSize, { kind, round, total })` since M6/M10, and the line starts with the mode: `Find the country · All 198 countries · 3 tries · timer on`. The tries part comes from `triesText(n)`, built on `plural` in `js/util.js`.)*
 - `normaliseSettings`: start from `DEFAULT_SETTINGS`; take each known key only if valid (`maxTries` in `TRIES_OPTIONS`, `timer` a boolean, `count` in `COUNT_OPTIONS`). Anything else (missing, wrong type, out of range, non-object input) falls back to the default for that key. Unknown keys are dropped.
 - `describeSettings`: countries part is `All N countries` for `null`, else `20 countries`; tries part is `1 try` / `N tries`; timer part is `timer on` / `timer off`. Joined with ` · `.
 - Tests: `{}` and `null` → defaults; each valid value is kept; `maxTries: 0`, `6`, `2.5`, `'3'` → 3; `timer: 'no'` → true; `count: 15` → null; unknown keys dropped; `describeSettings` cases above, including `1 try`.
 
 ## 2. Short mode (`find-country.js`)
-- `createFindCountry(countries, { rng, limit = null, … })`: shuffle as now, then keep the first `limit` countries when `limit` is a positive integer smaller than `countries.length`. Otherwise all.
+- `createFindCountry(countries, { rng, limit = null, … })` (the shuffle and cut now live in `newRoundData` in `js/modes/round.js`): shuffle as now, then keep the first `limit` countries when `limit` is a positive integer smaller than `countries.length`. Otherwise all.
 - `stats.total` is then `limit`; everything else already works on `order.length`.
 - Restore needs no change (a subset `order` already restores).
 - Tests: `limit: 20` → `total` 20, 20 unique ids, plays to `complete` with `found + missed = 20`; same seed + same limit → same 20 in the same order; `limit: null`, `0` and `500` → all countries; a `limit: 20` game round-trips through `toJSON` / `restoreFindCountry`.
@@ -76,7 +77,7 @@ loadPrefs(storage?)        // → normalised settings (defaults if nothing saved
 savePrefs(settings, storage?)
 ```
 - Key `geogame.v1.prefs`. Value `{ v: 1, settings }`.
-- Same rules as the game save: never throws, bad JSON or wrong version → defaults and remove the key. Normalise with `normaliseSettings` on the way in **and** out.
+- Same rules as the game save: never throws, bad JSON or wrong version → defaults and remove the key. Normalise with `normaliseSettings` on the way in **and** out. *(As built `store.js` also exports `PREFS_KEY`; `savePrefs` returns `false` when storage refuses the write.)*
 - `loadGame` keeps returning `settings` as-is (an object); `main.js` normalises it. Leave the game key and its version alone.
 - Tests: round-trip; nothing saved → defaults; bad JSON → defaults and key removed; wrong version → defaults; a partly bad stored object (e.g. `maxTries: 9`) comes back with that key defaulted; throwing `setItem` doesn't throw; prefs and game save don't overwrite each other.
 
@@ -96,30 +97,31 @@ Expanded:
   Tries       [1] [2] [3] [4] [5]
   Timer       [On] [Off]
 ```
+*(Since then the card has gained mode tiles (M7, M8, M12), and the disclosure a Region select first (M6), then Difficulty, Countries, Tries, Timer, Time per country (M14), Flags beside answers (M8) and Country names on map, each shown only where it applies. The intro is `introText(mode, maxTries)`.)*
 - Use a native `<details>` / `<summary>` (keyboard and screen-reader support for free). Collapsed each time the card opens.
 - Each row is a `<fieldset>` with a `<legend>` and radio inputs styled as a segmented control (labels as buttons, the checked one filled with `--accent`). Arrow keys move within a group (native radio behaviour). Visible focus ring.
-- `showStart({ settings, totalCountries, onSettingsChange, onPlay, saved, onContinue, onNewGame })`:
+- `showStart({ settings, totalCountries, onSettingsChange, onPlay, saved, onContinue, onNewGame })` (later also `regionOptions` (M6), `bests`, `practiceCount`, `onPractice` and `onStats` (M11)):
   - Sets the radios from `settings` and updates the summary line and the intro line ("N tries each.") from them.
   - On any change: update the summary and intro, then call `onSettingsChange(newSettings)`.
-- **With a saved game** the card shows Continue / New game as now, and the Options disclosure stays below them, applying to **New game** only. The "Game in progress" line describes the saved game, using its own settings: `Game in progress: 12 / 20 found · 1 missed · 3:10` (time left out when that game's timer is off).
+- **With a saved game** the card shows Continue / New game as now, and the Options disclosure stays below them, applying to **New game** only. The "Game in progress" line describes the saved game, using its own settings: `Game in progress: 12 / 20 found · 1 missed · 3:10` (time left out when that game's timer is off). *(Now built by `formatSavedLine`, which names the mode and any review, practice or countdown: `Game in progress (Find the country): …`.)*
 - **Status line timer:** wrap the separator and time in one element (`<span id="gp-time-wrap"> · <span id="gp-time">0:00</span></span>`). Add `setTimerVisible(bool)` that hides the wrapper.
 - Keep the card compact: it should still fit comfortably at 1280 × 720 when expanded.
 
 ## 5. End panel (`end-panel.js`)
-- `showEnd({ stats, timeMs, endedEarly, missed, unreached, settingsLine = '', showTime = true }, …)`.
+- `showEnd({ stats, timeMs, endedEarly, missed, unreached, settingsLine = '', showTime = true }, …)` (later options are listed in `milestone-4.md` §5).
 - `settingsLine` shows as a small muted paragraph under the heading (hidden when empty).
 - The Time row is left out when `showTime` is false.
 
 ## 6. Wiring (`main.js`)
 - Keep `prefs` in memory: `let prefs = loadPrefs()`. `onSettingsChange(s)` → `prefs = s; savePrefs(s)`.
-- **New game / Play:** `settings = { ...prefs }` (a copy), then `createFindCountry(countries, { rng, maxTries: settings.maxTries, limit: settings.count })`. `persist()` already saves `settings`.
+- **New game / Play:** `settings = { ...prefs }` (a copy), then `createFindCountry(countries, { rng, maxTries: settings.maxTries, limit: settings.count })`. *(Now `newGame()` copies the prefs and calls `beginGame()`, which creates the game through the `MODES` table for the chosen mode.)* `persist()` already saves `settings`.
 - **Continue:** `settings = normaliseSettings(saved.settings)`; pass `settings.maxTries` to `restoreFindCountry` (replacing today's integer check). This is what makes `{}` saves continue with 3 tries.
 - **Timer off** (`settings.timer === false`):
   - `panel.setTimerVisible(false)` when a game starts or continues (and `true` for timer-on games).
   - The timer still runs and saves under the same rules as now (`syncTimer` unchanged).
   - Pause menu status and the start card "Game in progress" line use `formatStats(stats)` without a time.
   - `showEnd` gets `showTime: false`.
-- `showEnd` also gets `settingsLine: describeSettings(settings, countries.length)`.
+- `showEnd` also gets `settingsLine: describeSettings(settings, countries.length)` (since M6 with the pool size; now the `settingsLine()` helper in `main.js`).
 - Don't change prefs from a continued game, and don't change a game's settings from the start card.
 
 ## 7. Debug and docs

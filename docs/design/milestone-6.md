@@ -116,6 +116,7 @@ countriesInRegion(countries, id)       // → the countries in it (all for null 
 regionLabel(id)                        // → 'Europe', 'Western Africa', 'World'
 hasMixedSubregions(countries, id)      // → true when its countries span more than one UN subregion (hint is useful)
 ```
+*(As built every helper takes an optional last `table` argument (default `DEFAULT_TABLE`, the three tables above), which the fake-table tests use; `REGION_IDS` is `regionIds()`. A later fix (`6d7b2b0`) added `restorePool(countries, id, extraIds)`: a continued game's pool keeps any saved-order countries the region no longer holds.)*
 - Membership of a **region** comes only from `subregions`, so the four overridden countries are in `western-asia`. Membership of a **continent** uses `continentOf` (so they are in `europe`).
 - Everything (options, counts, membership, mixed-subregion check) is computed from the table and the country data. No counts or names are written anywhere else.
 - Tests (using `data/countries.json`), all rule-based:
@@ -134,6 +135,7 @@ hasMixedSubregions(countries, id)      // → true when its countries span more 
 export const DEFAULT_SETTINGS = { maxTries: 3, timer: true, count: null, region: null };
 describeSettings(settings, poolSize, totalCountries)
 ```
+*(Now `describeSettings(settings, poolSize, totalCountries = poolSize, { kind, round, total })`, and since M7 the line starts with the mode, e.g. `Find the country · Western Africa: 10 of 16 countries · 3 tries · timer on`.)*
 - `normaliseSettings`: `region` is kept only if it is in `REGION_IDS`, otherwise `null`. Everything else as before.
 - `poolSize` is how many countries the region has (main computes it with `countriesInRegion`). The countries part of the summary:
   - World, count `null`: `All 198 countries` (as today). World, count 20: `20 countries` (as today).
@@ -151,9 +153,10 @@ describeSettings(settings, poolSize, totalCountries)
 export const REGION_FRAMES = { /* id → [lon0, lat0, lon1, lat1] manual overrides, a few to start */ };
 regionFrame(countries, regionId, projection)  // → [x0, y0, x1, y1] in map units, or null for World
 ```
+*(As built: `regionFrame(countries, regionId, projection, frames = REGION_FRAMES)`, where `countries` are the region's own countries; `frameToBox` and `smallestSpan` are exported for the tests.)*
 - Automatic frame: the union of each member country's **largest polygon** (not all of its polygons), so overseas parts (French Guiana, Réunion, the Canary Islands) don't stretch it.
 - Handles the east–west wrap: finds the smallest circular span of longitudes holding all the boxes, so `micronesia-polynesia` (Kiribati, Tuvalu, Samoa, Tonga straddle ±180°) and `oceania` aren't framed as "the whole world". The result may sit outside ±W/2; `viewport.normalise` already wraps the centre.
-- `REGION_FRAMES` wins when an id has an entry. Start with the likely trouble spots, and add more when the checklist finds a bad frame: `europe` and `eastern-europe` (Russia's largest polygon runs to the Pacific), `americas` and `north-central-america` (Alaska, Arctic islands), `oceania`. Ids not in the table are automatic.
+- `REGION_FRAMES` wins when an id has an entry. Start with the likely trouble spots, and add more when the checklist finds a bad frame: `europe` and `eastern-europe` (Russia's largest polygon runs to the Pacific), `americas` and `north-central-america` (Alaska, Arctic islands), `oceania`. Ids not in the table are automatic. *(As built the table has `europe`, `eastern-europe`, `americas` and `north-central-america`; `oceania` frames well automatically across the antimeridian.)*
 - Camera: `vp.fitBox(frame, w, h)`, as for revealed countries; `pad` stays at its default.
 - Tests: Europe, Africa and Western Africa frames are smaller than the world; `micronesia-polynesia` and `oceania` frames are narrower than half the world width (wrap handled); a small region gives a valid box; World → `null`; a manual frame wins when present; every `REGION_FRAMES` key is in `REGION_IDS`.
 
@@ -161,7 +164,7 @@ regionFrame(countries, regionId, projection)  // → [x0, y0, x1, y1] in map uni
 ```js
 setOutsideRegion(svg, idSet | null)   // null clears it
 ```
-- Marks every country path **not** in the set with `data-outside` (a separate attribute, like `data-highlight`, so it doesn't fight `data-state`). Marks the matching microstate circles too and hides their rings.
+- Marks every country path **not** in the set with `data-outside` (a separate attribute, like `data-highlight`, so it doesn't fight `data-state`). Marks the matching microstate circles too and hides their rings (CSS `display: none`).
 - CSS: `#map .countries path[data-outside] { fill: var(--outside); pointer-events: none; }`. The `hover` state never applies to them. Add `--outside` (a muted grey, clearly different from `--land`, `--correct` and `--missed`) to `css/theme.css` with the other country-state colours.
 - The click path must also ignore outside countries (main checks the set; no try cost, no message, no state change).
 - Territories/scenery are unchanged.
@@ -175,9 +178,9 @@ setOutsideRegion(svg, idSet | null)   // null clears it
   Tries       [1] [2] [3] [4] [5]
   Timer       [On] [Off]
 ```
-- The Region row goes **first** in the disclosure, as a labelled `<select>` built in JS from `regionOptions` (one source, like the other rows). `World` is the first option; then an `optgroup` "Continents"; then one `optgroup` per continent with its regions.
+- The Region row goes **first** in the disclosure, as a labelled `<select>` built in JS from `regionOptions` (one source, like the other rows; the grouping is the exported, tested `regionChoices`). `World` is the first option (as built `World (198)`, value `''`); then an `optgroup` "Continents"; then one `optgroup` per continent with its regions.
 - `showStart({ settings, totalCountries, regionOptions, onSettingsChange, … })`: sets the select from `settings.region`; a change updates the summary and calls `onSettingsChange`, as the other controls do. The summary uses `describeSettings` with the pool size.
-- The intro line is unchanged ("Click each country as its name appears. 3 tries each.").
+- The intro line is unchanged ("Click each country as its name appears. 3 tries each."). *(Since M7 the intro follows the mode, and the mode tiles sit above the disclosure; Region is still its first row, with Difficulty (M7) next.)*
 - The saved-game "Game in progress" line still describes the saved game; Options still applies to **New game** only.
 - The card must still fit at 1280 × 720 when expanded. Keyboard: Tab to the select, arrows/typing to change it.
 
@@ -186,11 +189,11 @@ setOutsideRegion(svg, idSet | null)   // null clears it
   - `pool = countriesInRegion(countries, settings.region)`.
   - `createFindCountry(pool, { rng, maxTries, limit: settings.count, hints: hasMixedSubregions(countries, settings.region) })`. The existing `limit` handling already caps at the pool size.
   - `settings = { ...prefs }` as now, so `region` is saved with the game.
-- **Continue:** `settings = normaliseSettings(saved.settings)`; pass `hints` the same way. The saved `order` still wins over `count`. Rebuild the outside set and home view from `settings.region`.
+- **Continue:** `settings = normaliseSettings(saved.settings)`; pass `hints` the same way. The saved `order` still wins over `count`. Rebuild the outside set and home view from `settings.region`. *(As built both paths go through `applyRegion(region, extraIds)`; Continue passes the saved order as `extraIds` so those countries stay clickable.)*
 - **Outside set:** `setOutsideRegion(svg, new Set(pool ids))` when a game starts or continues; `setOutsideRegion(svg, null)` when the game is exited or the start card is shown with no game. After the game ends the grey stays on the end screen.
-- **Home view:** keep `homeView` (the frame from `regionFrame`, or `vp.reset` for World). Use it when a game starts or continues and in `flyToDefaultView()`. Don't change the manual reset control.
+- **Home view:** keep `homeView` (the frame from `regionFrame`, or `vp.reset` for World). Use it when a game starts or continues and in `flyToDefaultView()`. Don't change the manual reset control. *(Now `homeBox` holds the frame and `homeView()` fits it (on a narrow screen, above the sheet, since M15); `flyToDefaultView()` is gone: the click games `fly(homeView())` after a correct answer and after Next.)*
 - **Clicks:** a `countryclick` on an outside country is dropped before it reaches the game.
-- **End screen:** `settingsLine: describeSettings(settings, pool.length, countries.length)`.
+- **End screen:** `settingsLine: describeSettings(settings, pool.length, countries.length)` (now the `settingsLine()` helper, which also passes kind, round and total).
 - Don't change prefs from a continued game, and don't change a game's settings from the start card (as in M5).
 
 ## 8. Debug and docs

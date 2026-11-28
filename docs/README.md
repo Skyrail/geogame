@@ -1,11 +1,11 @@
 # Geography Browser Game: project docs
 
-A copy of the project's design docs, kept in the repo so they can be read outside claude.ai. The claude.ai Project holds the originals; last synced on 2026-11-28 (after M11).
+A copy of the project's design docs, kept in the repo so they can be read outside claude.ai. The claude.ai Project holds the originals; last synced on 2026-11-28 (after M15 and the post-M15 tidy-up).
 
 - `project.md`: project description, instructions and working preferences.
 - `design/first-steps.md`: overall design, constraints, milestone table, per-milestone changes and summaries, file layout, and the "Later" list. **Start here.**
-- `design/milestone-N.md`: the build brief for each milestone (1–15; 15 is a stub).
-- `design/milestone-N-notes.md`: as-built notes (deviations, commits, ticked checklists, testing notes) for milestones 2 and 7–11.
+- `design/milestone-N.md`: the build brief for each milestone (1–15), annotated as built.
+- `design/milestone-N-notes.md`: as-built notes (deviations, commits, ticked checklists, testing notes) for milestones 2 and 7–15.
 
 ## Milestone status
 | # | Milestone | Status |
@@ -26,4 +26,4 @@ A copy of the project's design docs, kept in the repo so they can be read outsid
 | 14 | Timed rounds | Done |
 | 15 | Touch support | Done |
 
-All milestone briefs and the table in `design/first-steps.md` now agree on status. Tests at M15: 389 unit (`node --test`) and 184 Playwright specs (`npm run e2e`, both projects).
+All milestone briefs and the table in `design/first-steps.md` now agree on status. Tests now: 387 unit (`node --test`; 389 at M15, two dropped with dead code in the post-M15 tidy-up) and 184 Playwright specs (`npm run e2e`, both projects).

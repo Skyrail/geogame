@@ -3,20 +3,20 @@
 Companion to `design/milestone-10.md` (the brief; treat this milestone as ✅ Done). Deviations are also summarised under "M10 changes" in `design/first-steps.md`.
 
 ## Steps
-1. `6d7b2b0` Continue keeps the region's choice pool.
+1. `6d7b2b0` Continue keeps the region's choice pool (`restorePool` in `regions.js`: the region's countries plus the saved order's ids).
 2. `354049b` `reviewIds` and `only`.
 3. `ac61cc3` Save fields and labels.
 4. `b2ba0a7` End panel: shaky list, Review button, review titles.
-5. Wiring in `main.js` (`startReview`, Continue of a review, Review again) with `e2e/review.spec.mjs`.
-6. Docs (README, `first-steps.md`, these notes).
+5. `4c04f13` Wiring in `main.js` (`startReview`, Continue of a review, Review again) with `e2e/review.spec.mjs`.
+6. `4c04f13` Docs (README, `first-steps.md`, these notes).
 
 ## Results
 - `node --test`: **259** passing. `npm run e2e`: **59** specs passing (49 before this step, 10 new in `review.spec.mjs`). No `waitForTimeout`.
 
 ## Deviations and findings
-- **`panel.show()`** was added to `game-panel.js`: only the start card's Play/Continue un-hid the game panel, so a review started from the end screen showed the map with no panel. Find reviews work through the map, so only the Name (Easy) and Pick the flag specs caught it (`#gp-easy` not visible).
+- **`panel.show()`** was added to `game-panel.js` (still called by `main.js`'s `beginGame`): only the start card's Play/Continue un-hid the game panel, so a review started from the end screen showed the map with no panel. Find reviews work through the map, so only the Name (Easy) and Pick the flag specs caught it (`#gp-easy` not visible).
 - **`end-screen.spec.mjs`** found the Not reached list by position (`nth(1)`); step 4 put the new list there. It now finds it by heading.
-- **Specs** retry the correct click with `toPass()`: after a skip the camera is still flying back, so a country may not be clickable for a moment. The wrong click tries each European country until one is on screen.
+- **Specs** retry the correct click with `toPass()`: after a skip the camera is still flying back, so a country may not be clickable for a moment. The wrong click tries each European country until one is on screen. (Both now live in the shared `playRound` / `answerWrongly` helpers in `e2e/helpers.mjs`.)
 - The first review is round 1 (`Review ·`); `Review 2 ·` is the review of a review, as the brief's labels say.
 
 ## Acceptance checklist

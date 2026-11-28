@@ -33,10 +33,10 @@ A wrong guess flashes the guessed country red with how far away it is, just as a
 | Topic | Decision |
 |---|---|
 | Scope | One new mode, Name the country, with three difficulty levels. Flags, capitals, review round, bests and the countdown stay in "Later" |
-| Mode picker | Two tiles at the top of the start card: **Find the country** ("Click the country you're asked for") and **Name the country** ("Name the highlighted country"). They form a radio group. The choice is remembered with the other options and applies to Play / New game |
+| Mode picker | Two tiles at the top of the start card: **Find the country** ("Click the country you're asked for") and **Name the country** ("Name the highlighted country"). They form a radio group. The choice is remembered with the other options and applies to Play / New game (since M8 four tiles in a 2 × 2 grid, since M12 six in a 2 × 3 grid) |
 | Shape | `settings = { mode, level, maxTries, timer, count, region }`, with `mode: 'find' \| 'name'` (default `'find'`) and `level: 'easy' \| 'medium' \| 'hard'` (default `'medium'`). `level` is ignored in Find games |
 | Options | Region, Countries, Tries and Timer apply to both modes. A new **Difficulty** row (`[Easy] [Medium] [Hard]`) shows only when Name is selected, with a one-line description under it that follows the choice ("Pick from 4 nearby countries" / "Pick from a list of all countries" / "Type the name, no suggestions") |
-| Target on the map | While a country is being asked, it's filled with a new `--target` colour and gets the thick `--highlight` outline. The camera **flies to it**, framed with its neighbours (`fitBox` with a larger pad and a lower `maxZoom`). A microstate's ring is **always shown, bold**, whatever the zoom. Pan and zoom stay free. Map clicks do nothing in a Name game |
+| Target on the map | While a country is being asked, it's filled with a new `--target` colour and gets the thick `--highlight` outline. The camera **flies to it**, framed with its neighbours (`fitBox` with a larger pad and a lower `maxZoom`; since M15 `fitClear`, which keeps the target clear of the side panel or bottom sheet). A microstate's ring is **always shown, bold**, whatever the zoom. Pan and zoom stay free. Map clicks do nothing in a Name game |
 | Easy | Four buttons (keys **1–4**): the answer plus 3 **nearby** countries, picked at random from the 6 closest playable countries (in the region's pool, found or not). The order is shuffled. A wrong pick is disabled. With a pool under 4, fewer buttons |
 | Medium | A filter box above a scrolling list of **all 198 countries**, in alphabetical order (not just the region's, so the list doesn't give the region away). Typing narrows the list to names that **contain** the text (accent- and case-insensitive; alt names match too, so "ivory" finds Côte d'Ivoire). Up/Down move through the list; Enter or a click picks. With no filter text the whole list shows. A wrong pick is struck through and disabled. The filter clears after each pick |
 | Hard | Text box + **Guess** button (Enter submits), no suggestions. Case, accents, punctuation, `&`/`and`, `St`/`Saint` and a leading "The" are ignored. Display names and alt names both match |
@@ -69,7 +69,7 @@ README.md                  // CHANGED
 ```
 
 ## 1. Shared round core (`js/modes/round.js`, pure, no behaviour change)
-- Move the parts of `buildGame` that don't depend on how an answer is given into `createRound(order, init, { maxTries })`: `index`, `misses`, `phase`, `log`, `done`, `stats`, `results`, `triesLeft`, `reveal`, `advance`, `skip`, `next`, `endEarly`, `toJSON`. Also move the shared part of the restore checks into `validateRoundData(countries, data, maxTries)`.
+- Move the parts of `buildGame` that don't depend on how an answer is given into `createRound(order, init, { maxTries })` (as built it also takes `onAdvance`, and later `hintFor` for each mode's last-try hint): `index`, `misses`, `phase`, `log`, `done`, `stats`, `results`, `triesLeft`, `reveal`, `advance`, `skip`, `next`, `endEarly`, `toJSON`. Also move the shared part of the restore checks into `validateRoundData(countries, data, maxTries)`.
 - `find-country.js` keeps its exports and signatures, and adds `click()` and the subregion `hint` on top of the core.
 - All existing `find-country` tests pass **unchanged**. Add `tests/round.test.mjs` for the core on its own (tiny fake countries).
 
@@ -100,16 +100,17 @@ filterCountries(text, countries, table?)   // Medium → countries whose name or
 countryDistanceKm(a, b)                    // border to border, 0 if they touch or overlap
 nearestCountries(target, pool, n)          // → the n closest others in pool, nearest first
 ```
-- `countryDistanceKm`: the smallest `distanceToBorderKm` from either country's vertices to the other's polygons. Skip the ±180° split edges, as `distance.js` does. Treat it as 0 when the result is under ~5 km (simplified borders don't quite meet).
+- `countryDistanceKm`: the smallest `distanceToBorderKm` from either country's vertices to the other's polygons. Skip the ±180° split edges, as `distance.js` does (since the refactor both use `isSplitEdge` from `distance.js`). As built it samples vertices and refines around the closest regions; see the notes. Treat it as 0 when the result is under ~5 km (simplified borders don't quite meet).
 - `nearestCountries`: rank by a cheap bounding-box gap first, then compute the exact distance for the closest ~15 only. Ties are broken by id, so the result is deterministic.
 - Tests: France–Spain and Mali–Niger are 0; UK–France is small but non-zero; Fiji–Tonga works across the antimeridian; `nearestCountries(Mali, all, 6)` includes all its neighbours that are in the top 6; Russia against all 198 runs in **under 50 ms** in Node (log the time, assert loosely).
 
 ## 4. Name mode logic (`js/modes/name-country.js`, pure)
 ```js
-createNameCountry(countries, { rng, limit, maxTries, level: 'easy'|'medium'|'hard', all, nearestFn })
+createNameCountry(countries, { rng, limit, maxTries, level: 'easy'|'medium'|'hard', all, nearestFn })   // later also only (M10 review rounds), answer (M12 Name the capital)
 restoreNameCountry(countries, data, { maxTries, level, all, rng, nearestFn })
 // game shape = round core plus:
 game.pick(id)          // Easy / Medium → { type: 'correct'|'wrong'|'ignored', id, km?, triesLeft, hint, revealed?, targetId? }
+                       // (as built: correct is { type, id } from round.correct(), ignored is just { type })
 game.guessText(str)    // Hard → { type: 'correct'|'wrong'|'repeat'|'unknown'|'ambiguous', id?, ids?, km?, triesLeft, hint, revealed?, targetId? }
 game.choices           // Easy: the current options [{ id, name }] in display order; null otherwise
 game.tried             // ids guessed wrongly for the current country
@@ -131,6 +132,7 @@ export const MODE_LABELS = { find: 'Find the country', name: 'Name the country' 
 export const LEVEL_LABELS = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 export const LEVEL_DESCRIPTIONS = { easy: 'Pick from 4 nearby countries', medium: 'Pick from a list of all countries', hard: 'Type the name, no suggestions' };
 ```
+- Later milestones add more modes and keys: M8 `flag-name`, `flag-pick`, `showFlags` and per-mode `LEVEL_DESCRIPTIONS[mode][level]`; after M10 `showNames`; M12 the capital modes; M14 `countdown`.
 - `normaliseSettings` keeps `mode` and `level` only if valid (else the defaults). A missing `mode` (old save or prefs) → `'find'`.
 - `describeSettings` puts the mode in front, with the level in brackets for Name games (see Decisions).
 - Tests: defaults; bad `mode`/`level` values → defaults; an M6 settings object → `find` with everything else kept; every `describeSettings` form; existing tests updated only for the new mode prefix. `store.test.mjs`: prefs round-trip with `mode` and `level`.
@@ -171,13 +173,13 @@ setCountryTarget(svg, id | null)   // data-target on paths and microstate circle
   - **Medium:** a labelled filter input plus a `role="listbox"` list (about 8 rows visible, scrolling) of `filterCountries` results. The first row is active by default; Up/Down move the active row (`aria-activedescendant`), Enter or a click picks it. Tried countries stay in the list, struck through and disabled. The filter clears and the list scrolls to the top after each pick. With no matches: "No country matches". Build the 198 rows once and hide rows on filter, so typing stays fast.
   - **Hard:** a labelled text input (autocomplete, autocorrect and spellcheck off), a **Guess** button; Enter submits; the input is cleared after a correct, wrong or repeat guess and kept after unknown/ambiguous.
   - The answer control is focused whenever a new country comes up and after each guess.
-- New panel methods (names are up to you): `setMode(mode, level)`, `setChoices([{ id, name }], onPick)`, `setCountryList(countries, onPick)`, `markTried(id)`, `onGuess(fn)`, `clearAnswer()`, `focusAnswer()`.
+- New panel methods (names are up to you): `setMode(mode, level)`, `setChoices([{ id, name }], onPick)`, `setCountryList(countries, onPick)`, `markTried(id)`, `onGuess(fn)`, `clearAnswer()`, `focusAnswer()`. (As built `clearAnswer` is internal; the panel exposes `resetAnswer()` and `lockAnswer()` instead.)
 - The start card still fits at 1280 × 720 with Options expanded; the game panel with the Medium list fits too, and doesn't cover the target when it's framed (move or narrow the panel if needed).
 
 ## 8. Wiring (`main.js`)
-- **Mode dispatch:** a small `MODES = { find: { create, restore }, name: { create, restore } }`. `newGame` and `showStartCard` pick by `settings.mode`. Name games get `level`, `all: countries` and `nearestFn: nearestCountries`.
+- **Mode dispatch:** a small `MODES = { find: { create, restore }, name: { create, restore } }`. `newGame` and `showStartCard` pick by `settings.mode`. Name games get `level`, `all: countries` and `nearestFn: nearestCountries` (as built `nearestFn` is left to its default, `nearestCountries`).
 - **Region:** `applyRegion` is unchanged and runs for both modes (grey-out, pool, home view at the start).
-- **Name camera:** each time a country comes up (start, Continue, after correct, after Next): `setCountryTarget(svg, id)` and fly to `fitBox(countryBox(target), …, { pad: 1.5, maxZoom: 6 })` (tune by eye; small countries should still show their neighbours). After a correct guess, fly straight to the next target (no home view in between). On reveal, clear the target and colour it red as in Find.
+- **Name camera:** each time a country comes up (start, Continue, after correct, after Next): `setCountryTarget(svg, id)` and fly to `fitBox(countryBox(target), …, { pad: 1.5, maxZoom: 6 })` (tune by eye; small countries should still show their neighbours). The pad and zoom stayed; as built it frames the target in the map area the panel doesn't cover (using the panel's width), and since M15 it goes through `fitClear` (`nameView` in `main.js`). After a correct guess, fly straight to the next target (no home view in between). On reveal, clear the target and colour it red as in Find.
 - **Results → UI:** `correct` → `setCountryState(id, 'correct')`, `✓ Name`. `wrong` → `flash(id)`, `markTried(id)`, message `That's X, N km away` / `That's X, a neighbour` (put the formatting in `game-panel.js` and test it), tries dots, hint. `repeat` → `You've tried X`. `unknown` → `Not a country I know`. `ambiguous` → `Which one? A or B`. `revealed` → as `reveal()` today, but the message is `It's X`. Only state changes are persisted (not unknown/ambiguous/repeat/ignored).
 - **Clicks:** `countryclick` does nothing in a Name game.
 - **Continue:** restore with the saved mode's `restore`; paint found/missed; set the target, or show `It's X` + Next if revealed; mark the `tried` countries in the Easy buttons or Medium list.
@@ -198,6 +200,8 @@ setCountryTarget(svg, id | null)   // data-target on paths and microstate circle
 - Alt names are a starter set. On Hard, missing ones show "Not a country I know" (no try cost); on Medium, the display name is still in the list. A gap is annoying but never unfair.
 
 ## Acceptance checklist
+Ticked, with what was and wasn't driven, in `design/milestone-7-notes.md`.
+
 Check in the built-in browser on the dev server (`localhost:8080`, `?seed=42&debug`).
 - [ ] The start card shows two mode tiles; the selected one sets the title, intro and Options summary; the Difficulty row (with its description line) appears only for Name; a reload keeps the choices; tiles and the Difficulty row work with the keyboard.
 - [ ] Every level, Europe: the target is filled and outlined, the camera frames it with neighbours, and countries outside Europe are grey.
@@ -226,4 +230,4 @@ Check in the built-in browser on the dev server (`localhost:8080`, `?seed=42&deb
 9. Debug readout, README, tick the checklist, update `first-steps.md`.
 
 ## Out of scope (later)
-Showing the guessed country's name on the map, a variant with labels, per-level personal bests, a review-missed round, flags/capitals, touch, more projections.
+Showing the guessed country's name on the map, a variant with labels, per-level personal bests, a review-missed round, flags/capitals, touch, more projections. (Since done: flags in M8, map labels in M8's Name the flag rework, the review round in M10, per-level bests in M11, capitals in M12, touch in M15.)

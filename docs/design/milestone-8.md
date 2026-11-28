@@ -2,7 +2,7 @@
 
 Build brief for an LLM coding agent. Read `design/first-steps.md` for the overall design, and `design/milestone-7.md` + `design/milestone-7-notes.md` for what exists (M7 is ✅ Done).
 
-**Status: ✅ Done** (as-built notes: `design/milestone-8-notes.md`; deviations are also under "M8 changes" in `first-steps.md`).
+**Status: ✅ Done** (as-built notes: `design/milestone-8-notes.md`; deviations are also under "M8 changes" in `first-steps.md`). **Name the flag was reworked after the first build:** it is played by clicking the country on a labelled map, with Find's game and no levels (see "Follow-ups" in the notes). The Name the flag rows below describe the first build.
 
 ## Goal
 Add **flags**, as two new game modes plus a small extra for the old ones:
@@ -33,22 +33,22 @@ The start card gets **four mode tiles**. Region, countries, tries and timer work
 |---|---|
 | Scope | Flags only: two modes, flags beside answers, flags in the missed list. No review round, bests, export/import or timed rounds (stay in "Later") |
 | Modes | `settings.mode: 'find' \| 'name' \| 'flag-name' \| 'flag-pick'`. Tile labels: **Find the country**, **Name the country**, **Name the flag** ("Name the country from its flag"), **Pick the flag** ("Pick the flag of the highlighted country"). Old saves/prefs keep working (unknown or missing mode → `'find'`) |
-| Mode picker | **Four tiles** in a 2 × 2 grid, still one radio group with arrow keys. The start card must still fit 1280 × 720 with Options expanded (shorten tile subtitles if needed) |
+| Mode picker | **Four tiles** in a 2 × 2 grid, still one radio group with arrow keys. The start card must still fit 1280 × 720 with Options expanded (shorten tile subtitles if needed). (Since M12 six tiles in a 2 × 3 grid) |
 | Shape | `settings = { mode, level, maxTries, timer, count, region, showFlags }`. `showFlags: true` by default; missing → `true`. `level` applies to every mode except Find |
-| Difficulty row | Shown for every mode except Find. The one-line description **follows mode and level** (see below), so `LEVEL_DESCRIPTIONS` becomes `LEVEL_DESCRIPTIONS[mode][level]` |
-| Flags beside answers | New **Flags beside answers** row `[On] [Off]`, shown only for Find and Name (the flag modes always show flags). Flag is a small inline image next to the message after a correct answer, a wrong guess (the **guessed** country's flag) and a reveal. Not in the prompt, so it never gives an answer away |
+| Difficulty row | Shown for every mode except Find (after the follow-up, not for Name the flag either). The one-line description **follows mode and level** (see below), so `LEVEL_DESCRIPTIONS` becomes `LEVEL_DESCRIPTIONS[mode][level]` |
+| Flags beside answers | New **Flags beside answers** row `[On] [Off]`, shown only for Find and Name (the flag modes always show flags; since M12 also for the capital modes). Flag is a small inline image next to the message after a correct answer, a wrong guess (the **guessed** country's flag) and a reveal. Not in the prompt, so it never gives an answer away |
 | Missed list flags | Each entry in the end-screen missed list gets a small flag (~24 px wide, aspect kept) before the name. Always in the flag modes; in Find and Name it follows the game's `showFlags`. Clicking the entry flies as before |
-| Flag files | `flags/<iso2>.svg` for all 198 countries, true proportions, from **hjnilsson/country-flags** at a **pinned commit**. Licence is checked per file group and recorded in `flags/CREDITS.md`. No emoji flags |
-| Name the flag: logic | Reuses `createNameCountry` **unchanged**: same levels, tries, hint, km message, typo rules. Only the presentation differs (a flag image instead of a highlight) |
+| Flag files | `flags/<iso2>.svg` for all 198 countries, true proportions, from **hjnilsson/country-flags** at a **pinned commit** (`COMMIT` in `tools/fetch-flags.mjs`). Licence is checked per file group and recorded in `flags/CREDITS.md`. No emoji flags |
+| Name the flag: logic | Reuses `createNameCountry` **unchanged**: same levels, tries, hint, km message, typo rules. Only the presentation differs (a flag image instead of a highlight). (Since the follow-up: Find's game, `createFindCountry`, with the subregion hint) |
 | Name the flag: map | The target is **not** highlighted and the camera does **not** fly to it (that would answer the question). The map stays at the region's home view, countries outside the region grey. Map clicks do nothing. After an answer (correct or revealed) the country is coloured green/red and the camera behaves as in Find (fly to it, then home when the next flag comes up) |
-| Name the flag: panel | Standard 300 px side panel. The flag fills the panel width (max height ~160 px, aspect kept), with the answer control (buttons / list / text box) under it. Label: `Name this flag:` |
+| Name the flag: panel | Standard 300 px side panel. The flag fills the panel width (max height ~160 px, aspect kept), with the answer control (buttons / list / text box) under it. Label: `Name this flag:` (since the follow-up: label `Whose flag?` and no answer control; the answer is a click on the map) |
 | Pick the flag: logic | New `js/modes/flag-pick.js`, built on `round.js`. API mirrors Name's Easy/Medium: `pick(id)`, `choices`, `tried`, `hint`. Hard levels here are **bigger choice sets**, since you can't type a flag |
 | Pick the flag: levels | **Easy:** 4 flags — the answer + 3 picked from its 6 nearest playable countries (same as Name Easy). **Medium:** 4 flags — the answer + up to 3 **look-alikes** (`SIMILAR_FLAGS`), topped up with random countries from all 198. **Hard:** 8 flags — the answer + up to 4 look-alikes, topped up randomly. All order-shuffled with `rng`; same seed + settings → same choices. Choices are always saved |
 | Pick the flag: map | Same as Name: target filled with `--target` and outlined, camera frames it with its neighbours, microstate ring always bold, clicks ignored |
 | Pick the flag: panel | **Wider side panel** (`gp-side gp-wide`, ~440 px; tune by eye) so flags are big enough to tell apart. Label `Pick the flag:`. Grid: Easy/Medium 2 × 2 (flags ~190 px wide), Hard 4 × 2 (~96 px wide). Each cell has a fixed-aspect box (3:2) with the flag letterboxed inside, so odd shapes (Nepal, Qatar, Switzerland) keep true proportions without uneven rows. Numbered 1–4 / 1–8 (keys pick, except while typing). A wrong flag is dimmed, crossed and disabled |
-| Camera with the wide panel | The target framing uses the **current** panel width, so it's framed in the map area left of the wider panel. One helper reads the panel's width (`panelInset()` or similar) for every framing call, rather than a 300 px constant |
+| Camera with the wide panel | The target framing uses the **current** panel width, so it's framed in the map area left of the wider panel. One helper reads the panel's width (`panelInset()` or similar) for every framing call, rather than a 300 px constant. (As built: the game panel's `width` getter; since M15 `main.js` measures the panels itself through `coverInset` in `js/layout.js` and the getter is gone) |
 | Wrong guess (all flag modes) | Costs a try. The **guessed** country flashes red on the map, and the message is `That's Mali, 1,240 km away` / `That's Mali, a neighbour` plus its flag, same wording as Name |
-| Hint | Last try, never with 1 try: `Starts with M` (the target country's initial) in both flag modes |
+| Hint | Last try, never with 1 try: `Starts with M` (the target country's initial) in both flag modes (since the follow-up, Name the flag gives Find's subregion hint) |
 | Reveal / correct | As Name: green `✓ Mali` + flag; out of tries or Skip: red `It's Mali` + flag, then **Next** |
 | Saves | `settings.mode` records the mode. Name the flag saves like Name; Pick the flag saves `tried` and `choices` like Name Easy. No new save version. Continue resumes the saved mode whatever tile is selected |
 | Status / end | Settings line gains the new labels: `Pick the flag (hard) · Europe: all 49 countries · 3 tries · timer on`. The line doesn't mention `showFlags` |
@@ -101,10 +101,10 @@ M7's notes list things that weren't driven in the browser. Before new work, do o
 ## 2. Flag helpers (`js/flags.js`, pure)
 ```js
 flagUrl(country)                      // 'flags/ml.svg' (lower-case iso2)
-export const SIMILAR_FLAGS = { /* id → [ids] */ };
+export const SIMILAR_FLAGS = { /* id → [ids] */ };   // as built: buildSimilarTable(SIMILAR_GROUPS), from a hand-written list of groups
 similarFlags(id, n, table?)           // up to n look-alike ids, in table order, never including id
 ```
-- Starter `SIMILAR_FLAGS` (check each id against the data; add freely; entries are mutual in practice): Romania/Chad/Andorra, Indonesia/Monaco/Poland, Ireland/Côte d'Ivoire/Italy, Netherlands/Luxembourg/Russia, Australia/New Zealand, Norway/Iceland/Finland/Sweden/Denmark, Venezuela/Colombia/Ecuador, Mali/Guinea/Senegal, Slovakia/Slovenia/Russia, Austria/Latvia/Lebanon, Yemen/Syria/Iraq/Egypt/Sudan, Bolivia/Ghana.
+- Starter `SIMILAR_FLAGS` (as built, the groups below are `SIMILAR_GROUPS`; check each id against the data; add freely; entries are mutual in practice): Romania/Chad/Andorra, Indonesia/Monaco/Poland, Ireland/Côte d'Ivoire/Italy, Netherlands/Luxembourg/Russia, Australia/New Zealand, Norway/Iceland/Finland/Sweden/Denmark, Venezuela/Colombia/Ecuador, Mali/Guinea/Senegal, Slovakia/Slovenia/Russia, Austria/Latvia/Lebanon, Yemen/Syria/Iraq/Egypt/Sudan, Bolivia/Ghana.
 - **Rule-based tests** (the table is meant to be tweaked): every key and every listed id is a country id; no id lists itself; no duplicates inside a list; `similarFlags` respects `n`, order and the `table` argument; a tiny fake table proves the logic doesn't depend on real data.
 
 ## 3. Pick the flag (`js/modes/flag-pick.js`, pure)
@@ -125,11 +125,11 @@ export const MODE_OPTIONS = ['find', 'name', 'flag-name', 'flag-pick'];
 export const MODE_LABELS = { find: 'Find the country', name: 'Name the country', 'flag-name': 'Name the flag', 'flag-pick': 'Pick the flag' };
 export const LEVEL_DESCRIPTIONS = {
   name:        { easy: 'Pick from 4 nearby countries', medium: 'Pick from a list of all countries', hard: 'Type the name, no suggestions' },
-  'flag-name': { easy: 'Pick from 4 nearby countries', medium: 'Pick from a list of all countries', hard: 'Type the name, no suggestions' },
+  'flag-name': { easy: 'Pick from 4 nearby countries', medium: 'Pick from a list of all countries', hard: 'Type the name, no suggestions' },   // dropped in the follow-up
   'flag-pick': { easy: 'Pick from 4 nearby flags', medium: 'Pick from 4 look-alike flags', hard: 'Pick from 8 flags, including look-alikes' },
 };
-export const DEFAULT_SETTINGS = { mode: 'find', level: 'medium', maxTries: 3, timer: true, count: null, region: null, showFlags: true };
-export const LEVEL_MODES = ['name', 'flag-name', 'flag-pick'];    // modes that use level
+export const DEFAULT_SETTINGS = { mode: 'find', level: 'medium', maxTries: 3, timer: true, count: null, region: null, showFlags: true };   // later + showNames (after M10), countdown (M14)
+export const LEVEL_MODES = ['name', 'flag-name', 'flag-pick'];    // modes that use level; after the follow-up ['name', 'flag-pick'], M12 adds 'capital-name'
 ```
 - `normaliseSettings`: `mode` and `level` as now with the new list; `showFlags` kept only if boolean, else `true`.
 - `describeSettings`: the mode label first, the level in brackets for every mode in `LEVEL_MODES`. Find unchanged (`Find the country · …`).
@@ -168,15 +168,15 @@ Pick the flag, Hard (wide panel, ~440 px):
 - Tiles built from `MODE_OPTIONS` / `MODE_LABELS`. Each has a short subtitle. `introText(mode, maxTries)` gets two new cases ("Name the country from each flag. 3 tries each." / "Pick the flag of each highlighted country. 3 tries each.").
 - Difficulty row description updates from `LEVEL_DESCRIPTIONS[mode][level]`; row hidden for Find. The **Flags beside answers** row is hidden for the two flag modes.
 - **Flag question** (Name the flag): `setFlagQuestion(url | null)` shows the flag image in the panel (empty alt, `aria-label`); the answer control below it is the existing Easy/Medium/Hard one, driven by the same panel methods as Name.
-- **Wide panel** (Pick the flag): `setWide(bool)` toggles `gp-wide`. The panel exposes its current width (or the map code reads it) so framing can use it.
+- **Wide panel** (Pick the flag): `setWide(bool)` toggles `gp-wide`. The panel exposes its current width (or the map code reads it) so framing can use it. (Since then `setWide` is gone, `setMode` toggles `gp-wide` from `modeUi(mode).wide`, which since M12 also covers Name the capital, and `main.js` reads the panel's width itself.)
 - **Flag grid** (Pick the flag): `setFlagChoices([{ id, url }], onPick)`, `markTried(id)` (existing). Grid 2 × 2 or 4 × 2, fixed 3:2 cells with letterboxed flags, keys 1–N pick (except while typing), focus handling as for Easy.
-- **Answer messages:** `formatAnswer(result, { name, flagUrl, showFlag })` (in `game-panel.js`, tested) returns the message plus an optional flag `<img>`. Correct: `✓ Mali` + flag. Wrong: `That's Mali, N km away` / `a neighbour` + the guessed country's flag. Reveal: `It's Mali` + flag. With `showFlag` false (Find/Name with the option Off) the text is unchanged from M7.
+- **Answer messages:** `formatAnswer(result, { name, flagUrl, showFlag })` (in `game-panel.js`, tested; later options add Find's and the capital modes' wording and the countdown's `Time's up!`) returns the message plus an optional flag `<img>`. Correct: `✓ Mali` + flag. Wrong: `That's Mali, N km away` / `a neighbour` + the guessed country's flag. Reveal: `It's Mali` + flag. With `showFlag` false (Find/Name with the option Off) the text is unchanged from M7.
 - **Missed list:** `end-panel.js` takes a `showFlags` flag and a `flagUrl` function; each missed entry gets a small flag before the name. Without flags it's unchanged from M7.
 - Fit at 1280 × 720: the start card with Options expanded; the wide Pick-the-flag panel (Hard grid included) leaves the framed target visible; the end panel with flags in a long missed list still scrolls.
 - Tests: `introText` for each mode; difficulty row/description per mode; flags row only for Find/Name; `formatAnswer` for each result with the option on and off; the question flag has no country name in `alt` or `aria-label`; missed-list entries have flags only when asked.
 
 ## 6. Wiring (`main.js`, `debug.js`)
-- **Dispatch:** `MODES` gains `'flag-name'` (uses `createNameCountry` / `restoreNameCountry`) and `'flag-pick'` (uses `createFlagPick` / `restoreFlagPick` with `similarFn: similarFlags`). `newGame`, `showStartCard`, Continue pick by `settings.mode`.
+- **Dispatch:** `MODES` gains `'flag-name'` (uses `createNameCountry` / `restoreNameCountry`; since the follow-up, Find's) and `'flag-pick'` (uses `createFlagPick` / `restoreFlagPick` with `similarFn: similarFlags`). `newGame`, `showStartCard`, Continue pick by `settings.mode`.
 - **Panel-width framing:** replace any fixed 300 px inset in camera framing with the panel's current width, so Name, Pick the flag (wide) and the end panel all frame in the visible map area.
 - **Name the flag:** on each new country, show its flag in the panel, **no** target highlight, **no** camera move (home view). After an answer: colour and fly as Find does. Result handling reuses Name's, with `formatAnswer` for messages.
 - **Pick the flag:** wide panel on; `setCountryTarget`, camera frame, flag buttons from `game.choices`. Wrong flag → `flash(id)` of the guessed country, `markTried`, `formatAnswer`. Wide panel off when the game ends or exits.
@@ -202,6 +202,8 @@ Pick the flag, Hard (wide panel, ~440 px):
 - The wide panel leaves less map for the target in Pick the flag; framing compensates, but very wide countries (Russia, Canada) may sit tight against the panel.
 
 ## Acceptance checklist
+Ticked, with what was and wasn't driven, in `design/milestone-8-notes.md`.
+
 Check in the built-in browser on the dev server (`localhost:8080`, `?seed=42&debug`).
 - [ ] The start card shows four tiles in a 2 × 2 grid; the selected one sets the title, intro and Options summary; arrow keys move between tiles; the card fits 1280 × 720 with Options open; a reload keeps the choices.
 - [ ] Difficulty row (with its mode-specific description) shows for Name, Name the flag and Pick the flag, not Find. **Flags beside answers** shows for Find and Name only.
@@ -229,4 +231,4 @@ Check in the built-in browser on the dev server (`localhost:8080`, `?seed=42&deb
 7. README, `first-steps.md`, M8 notes, tick the checklist.
 
 ## Out of scope (later)
-Flag-similarity logic for Name the flag's Easy names, capitals and languages, review-missed round, personal bests/history, export/import saves, timed rounds, touch, more projections.
+Flag-similarity logic for Name the flag's Easy names, capitals and languages, review-missed round, personal bests/history, export/import saves, timed rounds, touch, more projections. (Since done: the review round in M10, bests and history in M11, capitals in M12, export/import in M13, timed rounds in M14, touch in M15.)
