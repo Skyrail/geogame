@@ -16,11 +16,6 @@ export function createCountdown({ now = () => performance.now(), total, remainin
       base = left();
       startedAt = null;
     },
-    // A new countdown for the next country: full time again (or `ms` of it), paused until start().
-    reset(ms = full) {
-      startedAt = null;
-      base = clamp(ms);
-    },
     remaining: left,
     get expired() { return full > 0 && left() === 0; },
     get running() { return startedAt !== null; },

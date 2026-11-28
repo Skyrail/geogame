@@ -1,10 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createCountdown } from '../js/countdown.js';
+import { fakeClock as clock } from './helpers/util.mjs';
 
-function clock(t = 0) {
-  return { now: () => t, advance: (ms) => { t += ms; } };
-}
 
 test('starts full and paused; nothing moves until start()', () => {
   const c = clock();
@@ -71,20 +69,6 @@ test('restorable from a remaining value, clamped to 0..total; bad values give a 
   half.start();
   c.advance(1000);
   assert.equal(half.remaining(), 3000);
-});
-
-test('reset() gives the next country a full countdown, paused', () => {
-  const c = clock();
-  const cd = createCountdown({ now: c.now, total: 10000 });
-  cd.start();
-  c.advance(10000);
-  assert.equal(cd.expired, true);
-  cd.reset();
-  assert.equal(cd.remaining(), 10000);
-  assert.equal(cd.running, false);
-  assert.equal(cd.expired, false);
-  cd.reset(2500);
-  assert.equal(cd.remaining(), 2500);
 });
 
 test('a total of 0 (Off) never runs and never expires', () => {
