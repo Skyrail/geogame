@@ -74,6 +74,16 @@ export function countriesInRegion(countries, id, table = DEFAULT_TABLE) {
   return countries;
 }
 
+// The pool a continued game is played over: the region's countries plus any saved order ids that aren't in it (the region table
+// may have changed since the save). `all` stays the caller's full list. World → `countries` itself.
+export function restorePool(countries, id, extraIds = [], table = DEFAULT_TABLE) {
+  const pool = countriesInRegion(countries, id, table);
+  if (pool === countries || !Array.isArray(extraIds)) return pool;
+  const have = new Set(pool.map((c) => c.id));
+  const extra = countries.filter((c) => extraIds.includes(c.id) && !have.has(c.id));
+  return extra.length ? [...pool, ...extra] : pool;
+}
+
 // → 'Europe', 'Western Africa', or 'World' for null or an unknown id.
 export function regionLabel(id, table = DEFAULT_TABLE) {
   return [...table.continents, ...table.regions].find((x) => x.id === id)?.label ?? 'World';

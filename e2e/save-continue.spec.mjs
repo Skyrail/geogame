@@ -1,4 +1,4 @@
-import { test, expect, startGame, openGame, chooseSettings, target, choices, injectSave, clickCountry, wrongNeighbour } from './helpers.mjs';
+import { test, expect, startGame, openGame, chooseSettings, target, choices, injectSave, clickCountry, wrongNeighbour, answerCorrectly } from './helpers.mjs';
 
 const LABELS = { find: 'Find:', name: 'Name:', 'flag-name': 'Whose flag?', 'flag-pick': 'Pick the flag:' };
 const MODE_TITLES = { find: 'Find the country', name: 'Name the country', 'flag-name': 'Name the flag', 'flag-pick': 'Pick the flag' };
@@ -76,4 +76,23 @@ test('a save with a bad mode falls back to a Find game', async ({ page }) => {
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.locator('#gp-label')).toHaveText('Find:');
   await expect(page.locator('#gp-prompt')).toHaveText('France');
+});
+
+test('Continue keeps the region\'s choice pool: Easy choices stay in Western Africa', async ({ page }) => {
+  const region = new Set(await (async () => {
+    await openGame(page);
+    return page.evaluate(async () => (await (await fetch('data/countries.json')).json()).countries
+      .filter((c) => c.subregion === 'Western Africa').map((c) => c.id));
+  })());
+  await chooseSettings(page, { mode: 'name', level: 'easy', region: 'western-africa', count: null, tries: 3, timer: false });
+  await page.locator('#start-play:visible, #start-new:visible').click();
+  await answerCorrectly(page, { mode: 'name', level: 'easy' });
+  await page.reload();
+  await page.waitForFunction(() => window.__geogame);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  for (let i = 0; i < 4; i++) {
+    const offered = (await choices(page)).map((c) => c.id);
+    expect(offered.every((id) => region.has(id)), `question ${i}: ${offered}`).toBe(true);
+    await answerCorrectly(page, { mode: 'name', level: 'easy' });
+  }
 });

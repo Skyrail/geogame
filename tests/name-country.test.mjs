@@ -5,6 +5,7 @@ import { createNameCountry, restoreNameCountry } from '../js/modes/name-country.
 import { createFindCountry } from '../js/modes/find-country.js';
 import { nearestCountries } from '../js/geo/nearby.js';
 import { mulberry32 } from '../js/rng.js';
+import { restorePool } from '../js/regions.js';
 
 const { countries: all } = JSON.parse(readFileSync(new URL('../data/countries.json', import.meta.url), 'utf8'));
 const byId = (id) => all.find((c) => c.id === id);
@@ -165,3 +166,16 @@ test('limit: 10 gives 10 countries', () => {
   assert.equal(make('hard', { limit: 10 }).stats.total, 10);
 });
 
+
+test('a game restored over the region pool only offers in-region Easy choices (Continue)', () => {
+  const region = all.filter((c) => c.subregion === 'Western Africa');
+  const ids = new Set(region.map((c) => c.id));
+  const g0 = createNameCountry(region, { rng: mulberry32(3), level: 'easy', all, maxTries: 3 });
+  g0.pick(wrongOther(g0));
+  const saved = JSON.parse(JSON.stringify(g0));
+  const g = restoreNameCountry(restorePool(all, 'western-africa', saved.order), saved, { level: 'easy', all, maxTries: 3, rng: mulberry32(9) });
+  for (let i = 0; i < 4 && !g.isComplete(); i++) {
+    assert.ok(g.choices.every((c) => ids.has(c.id)), `choices at question ${i}`);
+    g.pick(g.current.id);
+  }
+});

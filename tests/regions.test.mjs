@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   CONTINENTS, REGIONS, CONTINENT_OVERRIDES, REGION_IDS, regionIds, regionOf, continentOf, regionOptions,
-  countriesInRegion, regionLabel, hasMixedSubregions,
+  countriesInRegion, restorePool, regionLabel, hasMixedSubregions,
 } from '../js/regions.js';
 
 const { countries } = JSON.parse(readFileSync(new URL('../data/countries.json', import.meta.url)));
@@ -132,4 +132,14 @@ test('fake table: membership, overrides, options, labels, hints', () => {
   assert.equal(regionLabel('hot', fake), 'Hot');
   assert.equal(hasMixedSubregions(fakeCountries, 'cold', fake), true);
   assert.equal(hasMixedSubregions(fakeCountries, 'hot', fake), false);
+});
+
+test('restorePool: the region plus saved ids outside it; World and non-arrays are plain', () => {
+  const region = countriesInRegion(countries, 'western-africa');
+  const pool = restorePool(countries, 'western-africa');
+  assert.deepEqual(pool.map((c) => c.id), region.map((c) => c.id));
+  const extra = restorePool(countries, 'western-africa', ['FRA', region[0].id, 'NOPE']);
+  assert.deepEqual(extra.map((c) => c.id), [...region.map((c) => c.id), 'FRA']);
+  assert.equal(restorePool(countries, null, ['FRA']), countries);
+  assert.deepEqual(restorePool(countries, 'western-africa', 'FRA').map((c) => c.id), region.map((c) => c.id));
 });

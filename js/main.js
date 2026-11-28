@@ -13,7 +13,7 @@ import { mulberry32 } from './rng.js';
 import { createTimer } from './timer.js';
 import { loadGame, saveGame, clearGame, loadPrefs, savePrefs } from './store.js';
 import { normaliseSettings, describeSettings, FLAG_MODES } from './settings.js';
-import { regionOptions, countriesInRegion, hasMixedSubregions } from './regions.js';
+import { regionOptions, countriesInRegion, restorePool, hasMixedSubregions } from './regions.js';
 import { regionFrame } from './map/region-view.js';
 import { initGamePanel, formatStats, formatAnswer, formatTried, formatAmbiguous, MSG_UNKNOWN } from './ui/game-panel.js';
 import { preloadFlags } from './ui/flag-img.js';
@@ -84,7 +84,7 @@ const endPanel = initEndPanel();
 // pick from all countries. Name the flag is Find's game: the question is a flag and the player clicks the labelled map.
 const gameMode = (create, restore, opts) => ({
   create: (pool, s, rng) => create(pool, { ...opts(s), rng, limit: s.count }),
-  restore: (data, s) => restore(countries, data, opts(s)),
+  restore: (data, s) => restore(restorePool(countries, s.region, data?.order), data, opts(s)), // the region's pool, as a new game has
 });
 const findMode = gameMode(createFindCountry, restoreFindCountry, (s) => ({ maxTries: s.maxTries, hints: hasMixedSubregions(countries, s.region) }));
 const namedOpts = (s) => ({ maxTries: s.maxTries, level: s.level, all: countries });
