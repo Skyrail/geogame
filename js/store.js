@@ -23,15 +23,11 @@ function removeKey(storage, key) {
 
 const remove = (storage) => removeKey(storage, KEY);
 
-// → { v, savedAt, seed, settings, elapsedMs, game, kind, round } or null. `kind` is 'game' unless the save says 'review' with a
-// valid `round` (an integer >= 1, the review's number) or 'practice' (no round); anything else is a normal game, and `round` is then null.
-export function loadGame(storage = defaultStorage()) {
-  let raw;
-  try { raw = storage?.getItem(KEY); } catch { return null; }
-  if (raw == null) return null;
-  let data;
-  try { data = JSON.parse(raw); } catch { remove(storage); return null; }
-  if (!isObject(data) || data.v !== VERSION || !isObject(data.game)) { remove(storage); return null; }
+// Pure: any parsed value → a checked save { v, savedAt, seed, settings, elapsedMs, game, kind, round }, or null when it isn't one.
+// `kind` is 'game' unless the save says 'review' with a valid `round` (an integer >= 1, the review's number) or 'practice'
+// (no round); anything else is a normal game, and `round` is then null. Shared by loadGame and the importer (transfer.js).
+export function normaliseSave(data) {
+  if (!isObject(data) || data.v !== VERSION || !isObject(data.game)) return null;
   const review = data.kind === 'review' && Number.isInteger(data.round) && data.round >= 1;
   return {
     ...data,
@@ -40,6 +36,18 @@ export function loadGame(storage = defaultStorage()) {
     settings: isObject(data.settings) ? data.settings : {},
     elapsedMs: Number.isFinite(data.elapsedMs) && data.elapsedMs >= 0 ? data.elapsedMs : 0,
   };
+}
+
+// → the checked save (see normaliseSave) or null. A save that isn't one is dropped from storage.
+export function loadGame(storage = defaultStorage()) {
+  let raw;
+  try { raw = storage?.getItem(KEY); } catch { return null; }
+  if (raw == null) return null;
+  let data;
+  try { data = JSON.parse(raw); } catch { remove(storage); return null; }
+  const save = normaliseSave(data);
+  if (!save) remove(storage);
+  return save;
 }
 
 // A review is saved with kind: 'review' and its round number, a practice game with kind: 'practice'; a normal game without either field.
