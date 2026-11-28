@@ -73,3 +73,19 @@ html, body {
 
 .zoom-controls button:hover { background: #f4f4f4; }
 .zoom-controls button:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+
+/* Microstate click circles: a faint ring at low zoom, transparent fill that still takes clicks. */
+.microstates circle {
+  fill: transparent;
+  stroke: var(--border);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  pointer-events: all;
+  opacity: var(--ring, 1);
+}
+
+.microstates circle.off { pointer-events: none; }
+.microstates circle[data-state="hover"] { stroke: var(--land-hover); stroke-width: 2; }
+.microstates circle[data-state="correct"] { stroke: var(--correct); }
+.microstates circle[data-state="missed"] { stroke: var(--missed); }
+.microstates circle[data-state="wrong"] { stroke: var(--wrong); }

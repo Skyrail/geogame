@@ -1,5 +1,5 @@
 import equalEarth from './map/projections/equal-earth.js';
-import { renderMap } from './map/render.js';
+import { renderMap, updateMicrostates } from './map/render.js';
 import * as vp from './map/viewport.js';
 import { hitTest } from './map/hit-test.js';
 import { initMouseInput } from './map/input-mouse.js';
@@ -8,7 +8,7 @@ const svg = document.getElementById('map');
 const res = await fetch('data/countries.json');
 if (!res.ok) throw new Error(`Failed to load countries.json: ${res.status}`);
 const { countries, territories } = await res.json();
-renderMap(svg, countries, equalEarth, territories);
+const { microstates } = renderMap(svg, countries, equalEarth, territories);
 
 // View controller: owns the state, applies it to the SVG once per animation frame.
 const size = () => [svg.clientWidth, svg.clientHeight];
@@ -32,6 +32,7 @@ const view = {
   onChange(fn) { viewListeners.push(fn); },
 };
 
+view.onChange((st, cw, ch) => updateMicrostates(svg, vp.unitsPerPx(st, cw, ch)));
 window.addEventListener('resize', () => view.set(vp.normalise(state, ...size())));
 applyView();
 

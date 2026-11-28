@@ -4,6 +4,60 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const SCALE = 100;
 const r2 = (n) => Math.round(n * 100) / 100;
 
+// Microstates: countries whose largest ring is smaller than MICRO_MAX map units (bounding-box max side)
+// get a click circle. 2 units ≈ 6 px at 1× on a 1440×800 window; gives ~34 countries. Tune by eye.
+export const MICRO_MAX = 2;
+export const MICRO_RADIUS_PX = 10;     // constant on-screen radius of the circle
+export const RING_FADE_START_PX = 8;   // ring fully visible at or below this on-screen country size
+export const RING_FADE_END_PX = 16;    // ring gone (and no longer clickable) at or above it
+
+function projectRing(ring, project) {
+  return ring.map((pt) => {
+    const [x, y] = project(pt);
+    return [x * SCALE, -y * SCALE];
+  });
+}
+
+const bbox = (pts) => {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 };
+};
+
+// Area centroid of a projected ring (falls back to the bbox centre for degenerate rings).
+function centroid(pts, b) {
+  let a = 0, cx = 0, cy = 0;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i], [xj, yj] = pts[j];
+    const f = xj * yi - xi * yj;
+    a += f; cx += (xj + xi) * f; cy += (yj + yi) * f;
+  }
+  if (Math.abs(a) < 1e-9) return [(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2];
+  return [cx / (3 * a), cy / (3 * a)];
+}
+
+// → [{ id, cx, cy, size }] in projected (×100, y-down) units, for countries under maxSize.
+// Uses each country's largest outer ring (by bounding-box area), so island groups such as Kiribati use their biggest island.
+export function selectMicrostates(countries, projection, maxSize = MICRO_MAX) {
+  const out = [];
+  for (const country of countries) {
+    let best = null;
+    for (const polygon of country.polygons) {
+      const pts = projectRing(polygon[0], projection.project);
+      const b = bbox(pts);
+      if (!best || b.w * b.h > best.b.w * best.b.h) best = { pts, b };
+    }
+    if (!best) continue;
+    const size = Math.max(best.b.w, best.b.h);
+    if (size >= maxSize) continue;
+    const [cx, cy] = centroid(best.pts, best.b);
+    out.push({ id: country.id, cx, cy, size });
+  }
+  return out;
+}
+
+const microCache = new WeakMap(); // svg → [{ el, size }]
+
 function pathData(polygons, project) {
   const parts = [];
   for (const polygon of polygons) {
@@ -43,10 +97,24 @@ export function renderMap(svg, countries, projection, territories = []) {
 
   const world = document.createElementNS(SVG_NS, 'g');
   world.setAttribute('class', 'world');
+  const micro = selectMicrostates(countries, projection);
+  const microGroup = document.createElementNS(SVG_NS, 'g');
+  microGroup.setAttribute('class', 'microstates');
+  // Smaller countries last, so their circles sit on top where circles overlap.
+  for (const m of [...micro].sort((a, b) => b.size - a.size)) {
+    const c = document.createElementNS(SVG_NS, 'circle');
+    c.setAttribute('class', 'micro');
+    c.setAttribute('data-id', m.id);
+    c.setAttribute('data-size', m.size);
+    c.setAttribute('cx', r2(m.cx));
+    c.setAttribute('cy', r2(m.cy));
+    c.setAttribute('r', 1);
+    microGroup.append(c);
+  }
   world.append(
     makeGroup('territories', territories, projection.project),
     makeGroup('countries', countries, projection.project),
-    makeGroup('microstates', [], projection.project),
+    microGroup,
   );
   svg.append(world);
 
@@ -58,8 +126,23 @@ export function renderMap(svg, countries, projection, territories = []) {
     svg.append(copy);
   }
   svg.querySelector('.world').setAttribute('transform', 'translate(0 0)');
+  microCache.set(svg, [...svg.querySelectorAll('.microstates circle')].map((el) => ({ el, size: Number(el.dataset.size) })));
   console.log(`Rendered ${countries.length} countries (+ ${territories.length} decorative territories)`);
-  return { world, worldWidth: 2 * w, worldHeight: 2 * h };
+  console.log(`Microstates (${micro.length}): ${micro.map((m) => m.id).join(' ')}`);
+  return { world, worldWidth: 2 * w, worldHeight: 2 * h, microstates: micro };
+}
+
+// Called on every view change: constant on-screen radius, ring fades out as the real outline grows,
+// and the circle stops taking clicks once the outline is big enough to click.
+export function updateMicrostates(svg, unitsPerPx) {
+  const r = MICRO_RADIUS_PX * unitsPerPx;
+  for (const { el, size } of microCache.get(svg) ?? []) {
+    const screenSize = size / unitsPerPx;
+    const fade = Math.min(1, Math.max(0, (RING_FADE_END_PX - screenSize) / (RING_FADE_END_PX - RING_FADE_START_PX)));
+    el.setAttribute('r', r);
+    el.style.setProperty('--ring', fade);
+    el.classList.toggle('off', screenSize >= RING_FADE_END_PX);
+  }
 }
 
 // state: 'hover' | 'correct' | 'missed' | 'wrong' | null.
