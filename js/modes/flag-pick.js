@@ -8,7 +8,7 @@ import { countryDistanceKm, nearestCountries } from '../geo/nearby.js';
 import { similarFlags } from '../flags.js';
 import { shuffle } from '../rng.js';
 import { createRound, extendRound, newRoundData, validateRoundData, DEFAULT_MAX_TRIES } from './round.js';
-import { nearbyChoices, firstLetterHint, validTried } from './name-country.js';
+import { nearbyChoices, firstLetterHint, validTried, validChoices } from './name-country.js';
 
 export const CHOICE_COUNT = { easy: 4, medium: 4, hard: 8 };
 export const LOOKALIKES = { easy: 0, medium: 3, hard: 4 };
@@ -32,8 +32,7 @@ export function restoreFlagPick(countries, data, { maxTries = DEFAULT_MAX_TRIES,
   const sizeOk = Array.isArray(choices) && (level === 'easy'
     ? choices.length <= size && choices.length >= Math.min(size, countries.length)
     : choices.length === Math.min(size, all.length));
-  const okChoices = sizeOk && new Set(choices).size === choices.length && choices.includes(valid.order[valid.init.index].id)
-    && choices.every((id) => typeof id === 'string' && allIds.has(id));
+  const okChoices = sizeOk && validChoices(choices, valid, allIds);
   // Every tried flag must have been one of the choices.
   if (okChoices && !tried.every((id) => choices.includes(id))) return null;
   return buildGame(valid.order, valid.init, { ...opts, maxTries, rng, pool: countries }, { tried, choices: okChoices ? [...choices] : null });
@@ -77,10 +76,7 @@ function buildGame(order, init, opts, restored) {
     pick(id) {
       if (round.phase !== 'asking' || !id || !choices || !choices.includes(id) || tried.includes(id)) return { type: 'ignored' };
       const target = round.current;
-      if (id === target.id) {
-        round.correct();
-        return { type: 'correct', id };
-      }
+      if (id === target.id) return round.correct();
       tried.push(id);
       return round.miss(id, distanceFn(byId.get(id), target));
     },

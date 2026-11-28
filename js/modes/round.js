@@ -10,13 +10,14 @@ export const DEFAULT_MAX_TRIES = 3;
 // the rest of `countries` stays the pool the modes draw their wrong answers from. Unknown ids are skipped.
 // → { order, init }, the same shape validateRoundData gives for a saved game.
 export function newRoundData(countries, { rng = Math.random, limit = null, only = null } = {}) {
+  const init = { index: 0, misses: 0, phase: null, log: [] };
   if (Array.isArray(only)) {
     const wanted = new Set(only);
-    return { order: shuffle(countries.filter((c) => wanted.has(c.id)), rng), init: { index: 0, misses: 0, phase: null, log: [] } };
+    return { order: shuffle(countries.filter((c) => wanted.has(c.id)), rng), init };
   }
   let order = shuffle(countries, rng);
   if (Number.isInteger(limit) && limit > 0 && limit < order.length) order = order.slice(0, limit);
-  return { order, init: { index: 0, misses: 0, phase: null, log: [] } };
+  return { order, init };
 }
 
 // Found, but only after a wrong try (tries >= 2): "shaky".
@@ -101,10 +102,12 @@ export function createRound(order, init, { maxTries = DEFAULT_MAX_TRIES, onAdvan
     isComplete: () => phase === 'complete',
     isDone: (id) => done.has(id),
 
-    // For modes: the current country was answered correctly.
+    // For modes: the current country was answered correctly. → { type: 'correct', id }
     correct() {
-      record(order[index].id, 'found', misses + 1);
+      const id = order[index].id;
+      record(id, 'found', misses + 1);
       advance();
+      return { type: 'correct', id };
     },
 
     // For modes: a wrong answer `id`, `km` from the target. Uses a try; on the last one the target is revealed.

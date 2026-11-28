@@ -26,10 +26,7 @@ function buildGame(order, init, { distanceFn = distanceToBorderKm, maxTries = DE
     click(id, lonLat) {
       if (round.phase !== 'asking' || !id || round.isDone(id)) return { type: 'ignored' };
       const target = round.current;
-      if (id === target.id) {
-        round.correct();
-        return { type: 'correct', id };
-      }
+      if (id === target.id) return round.correct();
       return round.miss(id, lonLat ? distanceFn(lonLat, target.polygons) : null);
     },
   });

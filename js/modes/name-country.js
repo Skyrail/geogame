@@ -31,6 +31,10 @@ export function validTried(tried, valid, knownIds) {
   return [...tried];
 }
 
+// Saved choices: unique known ids, the target among them.
+export const validChoices = (choices, valid, knownIds) => Array.isArray(choices) && new Set(choices).size === choices.length
+  && choices.includes(valid.order[valid.init.index].id) && choices.every((id) => typeof id === 'string' && knownIds.has(id));
+
 export function createNameCountry(countries, { rng = Math.random, limit, only, ...opts } = {}) {
   const { order, init } = newRoundData(countries, { rng, limit, only });
   return buildGame(order, init, { ...opts, rng, pool: countries }, {});
@@ -43,10 +47,8 @@ export function restoreNameCountry(countries, data, { maxTries = DEFAULT_MAX_TRI
   const known = new Set([...(opts.all ?? countries), ...countries].map((c) => c.id));
   const tried = validTried(data.tried, valid, known);
   if (!tried) return null;
-  const { choices } = data;
-  const okChoices = Array.isArray(choices) && choices.length > 0 && new Set(choices).size === choices.length
-    && choices.includes(valid.order[valid.init.index].id) && choices.every((id) => typeof id === 'string' && known.has(id));
-  return buildGame(valid.order, valid.init, { ...opts, maxTries, rng, pool: countries }, { tried, choices: okChoices ? [...choices] : null });
+  const choices = validChoices(data.choices, valid, known) ? [...data.choices] : null;
+  return buildGame(valid.order, valid.init, { ...opts, maxTries, rng, pool: countries }, { tried, choices });
 }
 
 function buildGame(order, init, opts, restored) {
@@ -75,11 +77,6 @@ function buildGame(order, init, opts, restored) {
     return round.miss(id, distanceFn(byId.get(id), round.current));
   }
 
-  function correct(id) {
-    round.correct();
-    return { type: 'correct', id };
-  }
-
   const status = () => ({ triesLeft: round.triesLeft, hint: round.hint });
 
   // Hard, capitals: match the typed text against every country's accepted capital names. A name two countries share
@@ -88,7 +85,7 @@ function buildGame(order, init, opts, restored) {
     const m = matchCountry(text, answer.list, answer.table ?? ALT_NAMES);
     if (m.type === 'unknown') return { type: 'unknown', ...status() };
     const ids = m.type === 'match' ? [m.id] : m.ids;
-    if (ids.includes(round.current.id)) return correct(round.current.id);
+    if (ids.includes(round.current.id)) return round.correct();
     const fresh = ids.filter((id) => !tried.includes(id));
     if (!fresh.length) return { type: 'repeat', id: ids[0], ...status() };
     return wrong(fresh[0]);
@@ -103,7 +100,7 @@ function buildGame(order, init, opts, restored) {
     pick(id) {
       if (round.phase !== 'asking' || level === 'hard' || !id || tried.includes(id)) return { type: 'ignored' };
       if (easy ? !choices.includes(id) : !all.some((c) => c.id === id)) return { type: 'ignored' };
-      return id === round.current.id ? correct(id) : wrong(id);
+      return id === round.current.id ? round.correct() : wrong(id);
     },
 
     // Hard: the player typed a name.
@@ -113,7 +110,7 @@ function buildGame(order, init, opts, restored) {
       const m = matchCountry(text, all);
       if (m.type === 'unknown') return { type: 'unknown', ...status() };
       if (m.type === 'ambiguous') return { type: 'ambiguous', ids: m.ids, ...status() };
-      if (m.id === round.current.id) return correct(m.id);
+      if (m.id === round.current.id) return round.correct();
       if (tried.includes(m.id)) return { type: 'repeat', id: m.id, ...status() };
       return wrong(m.id);
     },
