@@ -19,7 +19,11 @@ hint appears, and after the 3rd (or **Skip**) the country turns red (and stays r
 continue. The status line shows `found / total · missed · time`. The timer only runs while you're answering: it pauses
 while a revealed country waits for Next, when the tab is hidden or the window loses focus, and on the start card.
 
-**End game** (two clicks: the first asks "Sure?") stops early; the remaining countries count as missed and stay uncoloured.
+**Pause** (the ❚❚ button above the zoom controls, or Esc) stops the timer and opens a menu: **Resume**, **Save**
+(save and carry on), **Save and exit** (back to the start screen, where Continue picks the game up), **Exit** (two
+clicks: quits without keeping the game) and **End game and see results** (two clicks: the remaining countries count as
+missed, stay uncoloured and are listed as not reached).
+
 When the game ends, a panel on the right shows your time, found / total with a percentage, first-try finds and the
 missed (and not reached) countries. Click a name to fly the map there and outline it. **Play again** goes back to the start screen.
 

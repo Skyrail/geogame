@@ -61,6 +61,8 @@ html, body {
 }
 
 .zoom-controls button:hover { background: var(--btn-hover); }
+.zoom-controls .pause-btn { display: grid; place-items: center; margin-bottom: 8px; } /* a gap sets it apart from zoom */
+.pause-btn svg { fill: currentColor; }
 .zoom-controls button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* Microstate click circles: a faint ring at low zoom, transparent fill that still takes clicks. */
@@ -179,16 +181,6 @@ html, body {
 /* Time in the status line: dimmed while the timer is paused (e.g. a revealed country waiting for Next). */
 .gp-time.paused { opacity: 0.45; }
 
-/* End game: low emphasis until the first click turns it into the confirm step. */
-.game-panel .gp-end {
-  padding: 3px 8px;
-  font-size: 12px;
-  border-color: transparent;
-  background: transparent;
-  color: var(--text-muted);
-}
-.game-panel .gp-end:hover { background: var(--btn-hover); }
-.game-panel .gp-end.confirm { color: var(--msg-wrong); border-color: var(--msg-wrong); background: var(--btn-bg); }
 
 /* Start overlay */
 .overlay {
@@ -278,3 +270,18 @@ html, body {
 
 /* Keep the zoom buttons clear of the end panel. */
 body.end-open .zoom-controls { right: calc(320px + 16px); }
+
+/* Pause menu */
+.overlay .pause-card { min-width: 260px; }
+.pause-actions { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.overlay .pause-actions button { font-size: 16px; padding: 7px 20px; }
+.overlay .pause-actions button.confirm { color: var(--msg-wrong); border-color: var(--msg-wrong); background: var(--btn-bg); }
+.overlay .pause-actions button.link {
+  margin-top: 6px;
+  font-size: 14px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--text-muted);
+}
+.overlay .pause-actions button.link:hover { background: var(--btn-hover); }
+#pause-status { font-variant-numeric: tabular-nums; }

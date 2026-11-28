@@ -10,6 +10,7 @@
 <body>
   <svg id="map" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" role="img" aria-label="World map"></svg>
   <div class="zoom-controls">
+    <button type="button" id="pause-btn" class="pause-btn" aria-label="Pause" aria-haspopup="dialog" aria-expanded="false" hidden><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg></button>
     <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
     <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
     <button type="button" id="zoom-reset" aria-label="Reset view">⟲</button>
@@ -25,7 +26,6 @@
       <span id="gp-message" class="gp-message" aria-live="polite"></span>
       <button type="button" id="gp-skip">Skip</button>
       <button type="button" id="gp-next" hidden>Next →</button>
-      <button type="button" id="gp-end" class="gp-end">End game</button>
     </div>
     <div id="gp-status" class="gp-status"><span id="gp-counts"></span> · <span id="gp-time" class="gp-time">0:00</span></div>
   </div>
@@ -44,6 +44,19 @@
         <button type="button" id="start-play">Play</button>
         <button type="button" id="start-continue" hidden>Continue</button>
         <button type="button" id="start-new" class="secondary" hidden>New game</button>
+      </div>
+    </div>
+  </div>
+  <div id="pause-overlay" class="overlay" hidden>
+    <div class="card pause-card" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <h1 id="pause-title">Paused</h1>
+      <p id="pause-status"></p>
+      <div class="pause-actions">
+        <button type="button" id="pause-resume">Resume</button>
+        <button type="button" id="pause-save" class="secondary">Save</button>
+        <button type="button" id="pause-save-exit" class="secondary">Save and exit</button>
+        <button type="button" id="pause-exit" class="secondary">Exit</button>
+        <button type="button" id="pause-end" class="link">End game and see results</button>
       </div>
     </div>
   </div>

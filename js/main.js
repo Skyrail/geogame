@@ -8,8 +8,9 @@ import { createFindCountry, restoreFindCountry } from './modes/find-country.js';
 import { mulberry32 } from './rng.js';
 import { createTimer } from './timer.js';
 import { loadGame, saveGame, clearGame } from './store.js';
-import { initGamePanel, formatKm } from './ui/game-panel.js';
+import { initGamePanel, formatKm, formatStats } from './ui/game-panel.js';
 import { initEndPanel } from './ui/end-panel.js';
+import { initPauseMenu } from './ui/pause-menu.js';
 
 const svg = document.getElementById('map');
 const res = await fetch('data/countries.json');
@@ -65,6 +66,14 @@ const seed = seedParam !== null && seedParam !== '' && Number.isFinite(Number(se
 const byId = new Map(countries.map((c) => [c.id, c]));
 const panel = initGamePanel();
 const endPanel = initEndPanel();
+const pauseMenu = initPauseMenu({
+  onPause: pause,
+  onResume: resume,
+  onSave() { persist(); resume(); panel.setMessage('Game saved'); },
+  onSaveExit() { persist(); pauseMenu.close(); exitToStart(); },
+  onExit() { clearGame(); pauseMenu.close(); exitToStart(); },
+  onEnd() { pauseMenu.close(); if (game?.endEarly().type === 'ended') showEnd(); },
+});
 const FLASH_MS = 1000;
 const SAVE_EVERY_MS = 10000; // of running time
 let game = null;
@@ -83,16 +92,41 @@ svg.addEventListener('wheel', () => cancelFly(), { passive: true });
 for (const id of ['zoom-in', 'zoom-out', 'zoom-reset']) document.getElementById(id).addEventListener('click', () => cancelFly());
 window.addEventListener('keydown', (e) => { if (CANCEL_KEYS.has(e.key)) cancelFly(); });
 
+const gameLive = () => !!game && (game.phase === 'asking' || game.phase === 'revealed');
+
 // The timer runs only while answering, with the page visible and focused and no overlay open.
+// Also keeps the pause button in step: shown while a game is live and the start card is closed.
 function syncTimer() {
+  pauseMenu.setAvailable(gameLive() && !panel.overlayOpen);
   const run = !!game && game.phase === 'asking' && document.visibilityState === 'visible'
-    && document.hasFocus() && !panel.overlayOpen;
+    && document.hasFocus() && !panel.overlayOpen && !pauseMenu.isOpen;
   if (run) timer.start();
   else timer.pause();
   panel.setTime(timer.elapsed());
   panel.setPaused(!run);
   debug?.refresh();
 }
+
+function pause() {
+  if (!gameLive() || pauseMenu.isOpen || panel.overlayOpen) return;
+  cancelFly();
+  pauseMenu.open(formatStats(game.stats, timer.elapsed()));
+  syncTimer();
+  persist();
+}
+
+function resume() {
+  pauseMenu.close();
+  syncTimer();
+  document.getElementById('pause-btn').focus();
+}
+
+// Esc opens the pause menu, and closes it again.
+window.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (pauseMenu.isOpen) resume();
+  else pause();
+});
 
 function persist() {
   if (!game || game.isComplete()) return;
@@ -242,9 +276,6 @@ panel.onSkip(() => {
   syncTimer();
 });
 
-panel.onEndGame(() => {
-  if (game?.endEarly().type === 'ended') showEnd();
-});
 
 svg.addEventListener('countryclick', (e) => {
   if (!game) return;

@@ -2,8 +2,6 @@
 
 import { formatTime } from '../timer.js';
 
-const END_CONFIRM_MS = 3000;
-
 export function formatKm(km) {
   if (km == null) return 'Not that one';
   if (km < 1) return 'under 1 km out';
@@ -21,12 +19,10 @@ export function initGamePanel(doc = document) {
   const panel = $('game-panel'), overlay = $('start-overlay');
   const prompt = $('gp-prompt'), tries = $('gp-tries'), hint = $('gp-hint'), message = $('gp-message');
   const counts = $('gp-counts'), time = $('gp-time');
-  const skip = $('gp-skip'), next = $('gp-next'), end = $('gp-end');
+  const skip = $('gp-skip'), next = $('gp-next');
   const play = $('start-play'), cont = $('start-continue'), fresh = $('start-new');
   const intro = $('start-intro'), savedLine = $('start-saved');
   let onNext = null;
-  let onEndGame = null;
-  let endTimer = 0;
 
   // Enter triggers Next from anywhere (a focused Next button already does it natively).
   doc.addEventListener('keydown', (e) => {
@@ -36,24 +32,6 @@ export function initGamePanel(doc = document) {
     }
   });
   next.addEventListener('click', () => onNext?.());
-
-  // End game: two-step inline confirm, no browser dialogs.
-  function resetEnd() {
-    clearTimeout(endTimer);
-    endTimer = 0;
-    end.textContent = 'End game';
-    end.classList.remove('confirm');
-  }
-  end.addEventListener('click', () => {
-    if (!endTimer) {
-      end.textContent = 'Sure? End game';
-      end.classList.add('confirm');
-      endTimer = setTimeout(resetEnd, END_CONFIRM_MS);
-      return;
-    }
-    resetEnd();
-    onEndGame?.();
-  });
 
   function closeOverlay(fn) {
     return () => {
@@ -66,7 +44,6 @@ export function initGamePanel(doc = document) {
   return {
     // saved: { found, missed, total, elapsedMs } shows Continue / New game instead of Play.
     showStart({ onPlay, saved = null, onContinue, onNewGame } = {}) {
-      resetEnd();
       panel.hidden = true;
       overlay.hidden = false;
       intro.hidden = !!saved;
@@ -86,12 +63,10 @@ export function initGamePanel(doc = document) {
     },
     get overlayOpen() { return !overlay.hidden; },
     hide() {
-      resetEnd();
       onNext = null;
       panel.hidden = true;
     },
     onSkip(fn) { skip.onclick = fn; },
-    onEndGame(fn) { onEndGame = fn; },
     setPrompt(name) {
       prompt.textContent = name;
     },
