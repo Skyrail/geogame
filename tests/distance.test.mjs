@@ -1,11 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { haversineKm, pointInCountry, distanceToBorderKm } from '../js/geo/distance.js';
+import { country } from './helpers/data.mjs';
+import { near } from './helpers/util.mjs';
 
-const data = JSON.parse(readFileSync(new URL('../data/countries.json', import.meta.url)));
-const byId = (id) => data.countries.find((c) => c.id === id).polygons;
-const near = (a, b, tol, msg = '') => assert.ok(Math.abs(a - b) <= tol, `${msg} ${a} vs ${b}`);
+const byId = (id) => country(id).polygons;
 
 test('haversine London–Paris ≈ 344 km', () => {
   near(haversineKm([-0.1276, 51.5072], [2.3522, 48.8566]), 344, 2);

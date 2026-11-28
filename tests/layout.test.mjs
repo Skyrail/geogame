@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { coverInset, sheetHeight, isNarrow, NARROW_QUERY, SHEET_MARGIN } from '../js/layout.js';
 import * as vp from '../js/map/viewport.js';
 import { readFileSync } from 'node:fs';
+import { near } from './helpers/util.mjs';
 
 test('isNarrow follows the media query', () => {
   const win = (matches) => ({ matchMedia: (q) => { assert.equal(q, NARROW_QUERY); return { matches }; } });
@@ -35,7 +36,6 @@ test('sheetHeight: the tallest visible panel on a narrow screen, else 0', () => 
 
 // --- fitClear (the camera in the part of the map a panel leaves free) ---
 const W = 400, H = 800, box = [-10, -5, 10, 5];
-const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} vs ${b}`);
 
 test('fitClear with no inset is fitBox', () => {
   assert.deepEqual(vp.fitClear(box, 1000, 700), vp.fitBox(box, 1000, 700));

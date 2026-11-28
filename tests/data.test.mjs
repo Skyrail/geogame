@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { countryData as data } from './helpers/data.mjs';
 
-const data = JSON.parse(readFileSync(new URL('../data/countries.json', import.meta.url), 'utf8'));
 const { countries } = data;
 
 test('exactly 198 countries', () => {

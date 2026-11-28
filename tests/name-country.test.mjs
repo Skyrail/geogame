@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { roundTrip } from './helpers/util.mjs';
 import { createNameCountry, restoreNameCountry } from '../js/modes/name-country.js';
 import { createFindCountry } from '../js/modes/find-country.js';
 import { nearestCountries } from '../js/geo/nearby.js';
 import { mulberry32 } from '../js/rng.js';
 import { restorePool } from '../js/regions.js';
+import { countries as all, capitals } from './helpers/data.mjs';
 
-const { countries: all } = JSON.parse(readFileSync(new URL('../data/countries.json', import.meta.url), 'utf8'));
 const byId = (id) => all.find((c) => c.id === id);
 
 // Fast stand-ins so most tests don't depend on geometry.
@@ -132,7 +132,7 @@ test('toJSON / restore round trip keeps tried and choices', () => {
   const g = make('easy', { limit: 5 });
   g.pick(g.current.id);
   g.pick(wrongOther(g));
-  const data = JSON.parse(JSON.stringify(g.toJSON()));
+  const data = roundTrip(g.toJSON());
   assert.equal(data.tried.length, 1);
   assert.equal(data.choices.length, 4);
   const r = restoreNameCountry(all, data, { level: 'easy', all, nearestFn, distanceFn, maxTries: 3 });
@@ -172,7 +172,7 @@ test('a game restored over the region pool only offers in-region Easy choices (C
   const ids = new Set(region.map((c) => c.id));
   const g0 = createNameCountry(region, { rng: mulberry32(3), level: 'easy', all, maxTries: 3 });
   g0.pick(wrongOther(g0));
-  const saved = JSON.parse(JSON.stringify(g0));
+  const saved = roundTrip(g0);
   const g = restoreNameCountry(restorePool(all, 'western-africa', saved.order), saved, { level: 'easy', all, maxTries: 3, rng: mulberry32(9) });
   for (let i = 0; i < 4 && !g.isComplete(); i++) {
     assert.ok(g.choices.every((c) => ids.has(c.id)), `choices at question ${i}`);
@@ -191,7 +191,6 @@ test('review (only): a 1-country Easy Name game still offers 4 choices from the 
 });
 
 // --- Name the capital: the same game with an answer-name source ---
-const { capitals } = JSON.parse(readFileSync(new URL('../data/capitals.json', import.meta.url), 'utf8'));
 const { capitalEntries, capitalName } = await import('../js/capitals.js');
 const answer = { nameOf: (c) => capitalName(capitals, c.id), list: capitalEntries(capitals, all), table: {} };
 const makeCap = (level, opts = {}) => make(level, { answer, ...opts });
@@ -258,7 +257,7 @@ test('capital game: an also name (Cape Town for South Africa) is correct', () =>
 test('capital game saves and restores like Name', () => {
   const g = makeCap('easy', { limit: 5 });
   g.pick(wrongOther(g));
-  const json = JSON.parse(JSON.stringify(g.toJSON()));
+  const json = roundTrip(g.toJSON());
   const back = restoreNameCountry(all, json, { level: 'easy', all, nearestFn, distanceFn, answer, maxTries: 3 });
   assert.deepEqual(back.tried, g.tried);
   assert.deepEqual(back.choices, g.choices);

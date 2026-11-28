@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { roundTrip } from './helpers/util.mjs';
 import { bestKey, isBetter, recordGame, weakest, formatBest, formatDate, emptyStats, parseStats, HISTORY_LIMIT } from '../js/stats.js';
 
 const base = { mode: 'find', level: 'medium', region: null, count: null, maxTries: 3, poolSize: 198, kind: 'game', endedEarly: false,
@@ -116,7 +117,7 @@ test('formatBest and formatDate', () => {
 
 test('parseStats: a recorded object passes; wrong version or shape → null', () => {
   const st = recordGame(emptyStats(), { ...base, results: [res('FRA', 'found', 1)] }).stats;
-  assert.deepEqual(parseStats(JSON.parse(JSON.stringify(st))), st);
+  assert.deepEqual(parseStats(roundTrip(st)), st);
   assert.deepEqual(parseStats(emptyStats()), emptyStats());
   for (const bad of [null, 5, [], {}, { ...st, v: 2 }, { ...st, bests: [] }, { ...st, history: {} }, { ...st, countries: [] },
     { ...st, history: [{ nope: 1 }] }, { ...st, countries: { find: { FRA: [1, 0] } } }, { ...st, countries: { find: { FRA: [0, 0, 0] } } },

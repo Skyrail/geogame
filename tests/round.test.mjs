@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { roundTrip } from './helpers/util.mjs';
 import { createRound, extendRound, isShaky, newRoundData, reviewIds, validateRoundData } from '../js/modes/round.js';
 import { mulberry32 } from '../js/rng.js';
 
@@ -96,7 +97,7 @@ test('newRoundData: seeded shuffle, cut to a valid limit', () => {
 test('toJSON round-trips through validateRoundData', () => {
   const r = fresh();
   r.correct(); r.miss();
-  const v = validateRoundData(countries, JSON.parse(JSON.stringify(r.toJSON())), 3);
+  const v = validateRoundData(countries, roundTrip(r.toJSON()), 3);
   assert.deepEqual(v.order.map((c) => c.id), ['A', 'B', 'C']);
   const r2 = createRound(v.order, v.init, { maxTries: 3 });
   assert.deepEqual(r2.toJSON(), r.toJSON());
@@ -226,7 +227,7 @@ test('a timed-out country is counted as missed and is saved in a shape validateR
   r.timeout();
   assert.deepEqual(r.stats, { found: 0, missed: 1, total: 3, remaining: 2, firstTry: 0 });
   assert.ok(r.isDone('A'));
-  const json = JSON.parse(JSON.stringify(r.toJSON()));
+  const json = roundTrip(r.toJSON());
   assert.ok(validateRoundData(countries, json, 3));
   const one = createRound(countries, { index: 0, misses: 0, phase: null, log: [] }, { maxTries: 1 });
   one.timeout();

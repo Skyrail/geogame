@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { roundTrip } from './helpers/util.mjs';
 import { DEFAULT_SETTINGS, MODE_OPTIONS, LEVEL_MODES, LEVEL_OPTIONS, MODE_LABELS, LEVEL_LABELS, LEVEL_DESCRIPTIONS, LABEL_MODES, COUNTDOWN_OPTIONS, normaliseSettings, describeSettings } from '../js/settings.js';
 
 test('empty, null and non-object input give the defaults', () => {
@@ -98,7 +99,7 @@ test('the capital modes normalise, describe and round-trip; an unknown mode is s
   assert.equal(describeSettings({ ...eu, mode: 'capital-find', level: 'hard' }, 49, 198), 'Find the capital · Europe: all 49 countries · 3 tries · timer on'); // no level
   assert.equal(describeSettings({ ...eu, mode: 'capital-name', level: 'easy' }, 49, 198, { kind: 'review', total: 3 }), 'Review · Name the capital (easy) · Europe: 3 countries · 3 tries · timer on');
   const s = { ...DEFAULT_SETTINGS, mode: 'capital-name', level: 'hard', showNames: false, showFlags: false };
-  assert.deepEqual(normaliseSettings(JSON.parse(JSON.stringify(s))), s);
+  assert.deepEqual(normaliseSettings(roundTrip(s)), s);
 });
 
 test('showFlags: default on; booleans kept; anything else is on', () => {
@@ -111,7 +112,7 @@ test('showFlags: default on; booleans kept; anything else is on', () => {
 
 test('settings survive a JSON round trip (prefs) with showFlags', () => {
   const s = { ...DEFAULT_SETTINGS, mode: 'flag-pick', level: 'hard', showFlags: false, region: 'europe' };
-  assert.deepEqual(normaliseSettings(JSON.parse(JSON.stringify(s))), s);
+  assert.deepEqual(normaliseSettings(roundTrip(s)), s);
 });
 
 test('LEVEL_DESCRIPTIONS covers every level mode and level', () => {
@@ -178,5 +179,5 @@ test('describeSettings: a countdown adds "· 20 s per country" last, and only wh
 
 test('a countdown survives a prefs round trip through JSON', () => {
   const s = { ...DEFAULT_SETTINGS, mode: 'capital-find', countdown: 30 };
-  assert.deepEqual(normaliseSettings(JSON.parse(JSON.stringify(s))), s);
+  assert.deepEqual(normaliseSettings(roundTrip(s)), s);
 });

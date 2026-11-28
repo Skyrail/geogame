@@ -1,19 +1,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { roundTrip } from './helpers/util.mjs';
 import { createFindCountry, restoreFindCountry } from '../js/modes/find-country.js';
 import { mulberry32 } from '../js/rng.js';
+import { countries } from './helpers/data.mjs';
 
-const { countries } = JSON.parse(readFileSync(new URL('../data/countries.json', import.meta.url)));
 const make = (seed = 42, extra = {}) => createFindCountry(countries, { rng: mulberry32(seed), distanceFn: () => 123.4, ...extra });
 const wrongId = (game) => countries.find((c) => c.id !== game.current.id).id;
 
-function collectOrder(seed) {
-  const g = make(seed);
+// Answers every country correctly. → the ids in the order they were asked.
+function playOut(g) {
   const ids = [];
   while (!g.isComplete()) { ids.push(g.current.id); g.click(g.current.id, [0, 0]); }
   return ids;
 }
+const collectOrder = (seed) => playOut(make(seed));
 
 test('same seed → same order; every country appears exactly once', () => {
   const a = collectOrder(42), b = collectOrder(42), c = collectOrder(7);
@@ -170,7 +171,7 @@ test('toJSON → restore round-trip mid-game (with hint) plays on to complete', 
   for (let i = 0; i < 5; i++) g.click(g.current.id, [0, 0]);
   g.skip(); g.next();
   const w = wrongId(g); g.click(w, [0, 0]); g.click(w, [0, 0]); // asking, hint showing
-  const r = restoreFindCountry(countries, JSON.parse(JSON.stringify(g.toJSON())), { distanceFn: () => 1 });
+  const r = restoreFindCountry(countries, roundTrip(g.toJSON()), { distanceFn: () => 1 });
   assert.ok(r);
   assert.deepEqual(snapshot(r), snapshot(g));
   assert.ok(r.hint);
@@ -215,11 +216,6 @@ test('restore honours maxTries', () => {
 });
 
 // --- short mode (limit) ---
-function playOut(g) {
-  const ids = [];
-  while (!g.isComplete()) { ids.push(g.current.id); g.click(g.current.id, [0, 0]); }
-  return ids;
-}
 
 test('limit 20: 20 unique countries, total 20, plays to complete', () => {
   const g = make(42, { limit: 20 });
@@ -234,12 +230,12 @@ test('limit 20: 20 unique countries, total 20, plays to complete', () => {
 test('a limit-20 game round-trips through toJSON / restoreFindCountry', () => {
   const g = make(42, { limit: 20 });
   for (let i = 0; i < 5; i++) g.click(g.current.id, [0, 0]);
-  const r = restoreFindCountry(countries, JSON.parse(JSON.stringify(g.toJSON())), { distanceFn: () => 1 });
+  const r = restoreFindCountry(countries, roundTrip(g.toJSON()), { distanceFn: () => 1 });
   assert.ok(r);
   assert.equal(r.stats.total, 20);
   assert.deepEqual(r.stats, g.stats);
   assert.equal(r.current.id, g.current.id);
-  assert.deepEqual(playOut(r).length, 15);
+  assert.equal(playOut(r).length, 15);
 });
 
 test('hints: false keeps the hint null, including on the last try and in the click result', () => {
@@ -255,7 +251,7 @@ test('hints: false works through restoreFindCountry, and the default is unchange
   const g = make(42);
   g.click(wrongId(g), [0, 0]);
   g.click(wrongId(g), [0, 0]);
-  const data = JSON.parse(JSON.stringify(g.toJSON()));
+  const data = roundTrip(g.toJSON());
   assert.equal(restoreFindCountry(countries, data, { maxTries: 3, hints: false }).hint, null);
   assert.equal(restoreFindCountry(countries, data, { maxTries: 3 }).hint, g.current.subregion);
 });

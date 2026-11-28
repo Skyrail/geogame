@@ -52,9 +52,8 @@ test('labelAnchors: one anchor per country, at the largest ring, sized by it', (
 
 // Rule: a label never sits outside its own country (Vietnam's centroid used to land in Laos).
 test('every country\'s label anchor lies inside its largest ring', async () => {
-  const { readFileSync } = await import('node:fs');
   const ee = (await import('../js/map/projections/equal-earth.js')).default;
-  const { countries } = JSON.parse(readFileSync(new URL('../data/countries.json', import.meta.url)));
+  const { countries } = await import('./helpers/data.mjs');
   const inside = ([x, y], ring) => {
     let on = false;
     for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {

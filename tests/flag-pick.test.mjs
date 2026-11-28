@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { roundTrip } from './helpers/util.mjs';
 import { createFlagPick, restoreFlagPick, CHOICE_COUNT } from '../js/modes/flag-pick.js';
 import { createNameCountry } from '../js/modes/name-country.js';
 import { nearestCountries } from '../js/geo/nearby.js';
 import { similarFlags } from '../js/flags.js';
 import { mulberry32 } from '../js/rng.js';
+import { countries as all } from './helpers/data.mjs';
 
-const { countries: all } = JSON.parse(readFileSync(new URL('../data/countries.json', import.meta.url), 'utf8'));
 const byId = (id) => all.find((c) => c.id === id);
 
 // Fast stand-ins so most tests don't depend on geometry.
@@ -150,7 +150,7 @@ test('toJSON / restore round trip keeps tried and choices, at every level', () =
     const g = make(level, { limit: 5 });
     g.pick(g.current.id);
     g.pick(wrongOther(g));
-    const data = JSON.parse(JSON.stringify(g.toJSON()));
+    const data = roundTrip(g.toJSON());
     assert.equal(data.tried.length, 1);
     assert.equal(data.choices.length, CHOICE_COUNT[level]);
     const r = restoreFlagPick(all, data, { level, all, nearestFn, distanceFn, maxTries: 3 });

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import ee from '../js/map/projections/equal-earth.js';
 import { selectMicrostates, countryBox, MICRO_MAX } from '../js/map/render.js';
+import { countries } from './helpers/data.mjs';
 
-const { countries } = JSON.parse(readFileSync(new URL('../data/countries.json', import.meta.url)));
 const picked = selectMicrostates(countries, ee, MICRO_MAX);
 const ids = new Set(picked.map((m) => m.id));
 

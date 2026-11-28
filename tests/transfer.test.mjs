@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { roundTrip } from './helpers/util.mjs';
 import { readFileSync } from 'node:fs';
 import {
   buildExport, parseImport, mergeStats, describeImport, describeGame, exportFileName, MAX_IMPORT_BYTES,
@@ -140,7 +141,7 @@ test('mergeStats: better best wins, a tie keeps the local one; inputs are never 
   assert.equal(m.bests['find|-|world|all|3'].firstTry, 9); // the imported one is better
   assert.equal(m.bests['find|-|world|all|1'].line, 'L1'); // tie → local
   assert.equal(m.bests['find|-|world|all|2'].found, 7);   // only in the file
-  assert.ok(parseStats(JSON.parse(JSON.stringify(m)))); // still a valid stats object
+  assert.ok(parseStats(roundTrip(m))); // still a valid stats object
 });
 
 test('mergeStats: history is the union without duplicates, newest first, capped at 20; counts add', () => {

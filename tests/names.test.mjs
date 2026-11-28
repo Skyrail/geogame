@@ -1,11 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { countries } from './helpers/data.mjs';
 import {
   ALT_NAMES, AMBIGUOUS, normaliseName, allowedEdits, editDistance, matchCountry, filterCountries,
 } from '../js/names.js';
 
-const { countries } = JSON.parse(readFileSync(new URL('../data/countries.json', import.meta.url), 'utf8'));
 const ids = new Set(countries.map((c) => c.id));
 const namesOf = (c) => [c.name, ...(c.altNames ?? []), ...(ALT_NAMES[c.id] ?? [])];
 const match = (t) => matchCountry(t, countries);

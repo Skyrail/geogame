@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import ee from '../js/map/projections/equal-earth.js';
+import { near } from './helpers/util.mjs';
 
-const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg ?? ''} ${a} vs ${b}`);
 
 test('round trip invert(project(p)) ≈ p', () => {
   for (let lon = -180; lon <= 180; lon += 15) {

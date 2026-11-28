@@ -1,9 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { flagUrl, SIMILAR_FLAGS, SIMILAR_GROUPS, buildSimilarTable, similarFlags } from '../js/flags.js';
+import { countries } from './helpers/data.mjs';
 
-const { countries } = JSON.parse(readFileSync(new URL('../data/countries.json', import.meta.url), 'utf8'));
 const ids = new Set(countries.map((c) => c.id));
 
 test('flagUrl uses the lower-case iso2', () => {

@@ -1,12 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { distanceToBorderKm, pointInCountry } from '../js/geo/distance.js';
 import { SHARED_NAMES } from '../tools/capital-overrides.mjs';
+import { countries, capitals } from './helpers/data.mjs';
 
-const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
-const { countries } = read('../data/countries.json');
-const { capitals } = read('../data/capitals.json');
 const key = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').trim().toLowerCase();
 
 test('every country has a capital, and nothing else is listed', () => {

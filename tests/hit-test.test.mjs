@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import ee from '../js/map/projections/equal-earth.js';
 import * as vp from '../js/map/viewport.js';
 import { clientToLonLat } from '../js/map/hit-test.js';
+import { near } from './helpers/util.mjs';
 
 const CW = 1440, CH = 800;
-const near = (a, b, tol, msg = '') => assert.ok(Math.abs(a - b) <= tol, `${msg} ${a} vs ${b}`);
 
 // Pixel where a lon/lat appears in the middle copy for a given view.
 function pixelOf(state, lon, lat, copy = 0) {

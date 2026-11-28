@@ -1,12 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import equalEarth from '../js/map/projections/equal-earth.js';
 import { W, H } from '../js/map/viewport.js';
 import { REGION_IDS, countriesInRegion } from '../js/regions.js';
 import { REGION_FRAMES, regionFrame, frameToBox, smallestSpan } from '../js/map/region-view.js';
+import { countries } from './helpers/data.mjs';
 
-const { countries } = JSON.parse(readFileSync(new URL('../data/countries.json', import.meta.url)));
 const frame = (id, frames) => regionFrame(countriesInRegion(countries, id), id, equalEarth, frames);
 const valid = ([x0, y0, x1, y1]) => [x0, y0, x1, y1].every(Number.isFinite) && x1 > x0 && y1 > y0;
 

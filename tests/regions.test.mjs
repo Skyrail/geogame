@@ -1,12 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { countries } from './helpers/data.mjs';
 import {
   CONTINENTS, REGIONS, CONTINENT_OVERRIDES, REGION_IDS, regionIds, regionOf, continentOf, regionOptions,
   countriesInRegion, restorePool, regionLabel, hasMixedSubregions,
 } from '../js/regions.js';
 
-const { countries } = JSON.parse(readFileSync(new URL('../data/countries.json', import.meta.url)));
 const byId = new Map(countries.map((c) => [c.id, c]));
 const dataSubregions = [...new Set(countries.map((c) => c.subregion))];
 const ids = (list) => new Set(list.map((c) => c.id));

@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as vp from '../js/map/viewport.js';
+import { near } from './helpers/util.mjs';
 
 const CW = 1440, CH = 800;
-const near = (a, b, tol = 1e-9, msg = '') => assert.ok(Math.abs(a - b) <= tol, `${msg} ${a} vs ${b}`);
 
 test('world size matches the Equal Earth extent (aspect ≈ 2.054)', () => {
   near(vp.W / vp.H, 2.054, 0.005);

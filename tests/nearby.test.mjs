@@ -1,9 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { countryDistanceKm, nearestCountries } from '../js/geo/nearby.js';
+import { countries } from './helpers/data.mjs';
 
-const { countries } = JSON.parse(readFileSync(new URL('../data/countries.json', import.meta.url), 'utf8'));
 const c = (id) => countries.find((x) => x.id === id);
 
 test('neighbours are 0 km apart', () => {

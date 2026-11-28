@@ -2,10 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pinchView, isDrag, TOUCH_SLOP, MIN_PINCH_PX } from '../js/map/gesture.js';
 import * as vp from '../js/map/viewport.js';
+import { near } from './helpers/util.mjs';
 
 const W = 400, H = 800;
 const start = { cx: 20, cy: 10, zoom: 4 };
-const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} vs ${b}`);
 
 test('spreading the fingers zooms in by the ratio of their distances', () => {
   const r = pinchView(start, [[150, 400], [250, 400]], [[100, 400], [300, 400]], W, H); // 100 px apart → 200 px apart
