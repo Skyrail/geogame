@@ -8,7 +8,8 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 ## Constraints
 - Vanilla JS (ES modules), CSS and HTML. **No CDNs or third-party code, and no npm packages at runtime.** The one exception is **dev-only**: `@playwright/test` (pinned) for the browser tests (M9). The site never imports from `node_modules`; a unit test checks.
 - Node is used for one-off data scripts, unit tests (`node --test`, built-ins only, no install needed), the dev server (`node tools/serve.mjs`) and, with `npm install`, the Playwright specs (`npm run e2e`).
-- Static site: runs from any static host. Needs a server because ES modules and `fetch` don't work over `file://`.
+- Static site: runs from any static host. Needs a server because ES modules and `fetch` don't work over `file://`. No URL may start with `/` (the site runs under a sub-path on GitHub Pages; a unit test checks). `npm run build` makes the host-ready copy in `dist/` (M16).
+- CI (M16): `.github/workflows/pages.yml` tests, builds and deploys to GitHub Pages using **GitHub's own `actions/*` only**. They're CI infrastructure, not part of the site, so the no-third-party-code rule isn't affected.
 - Targets recent Chrome and Firefox only; the browser tests run Chromium only until an end-of-project cross-browser pass.
 - Desktop first. Input uses Pointer Events and sits in its own modules (`input-mouse.js`, `input-touch.js`); M15 added touch and the small-screen layout.
 - All assets (map data, flags) are vendored into the repo. Nothing is fetched from third parties at runtime.
@@ -33,7 +34,7 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 | 13 | Export / import: download everything (game, settings, stats) or just the saved game as a JSON file, and load it back from the Stats panel with a summary, Replace / Merge for stats, and the same validation as `localStorage` | ✅ Done | `design/milestone-13.md` |
 | 14 | Timed rounds: an optional per-country countdown (Off / 10 / 20 / 30 / 60 s); time's up reveals the country as missed; pauses with the game, saved and resumed; separate bests per countdown | ✅ Done | `design/milestone-14.md` |
 | 15 | Touch support (pinch, drag, tap in `js/map/input-touch.js`) and small-screen layout | ✅ Done | `design/milestone-15.md` |
-| 16 | Packaging and hosting: `npm run build` → `dist/` with a versioned asset folder, `npm run release` (tests + full specs against `dist/` under `/geogame/` + zip), GitHub Pages workflow | 📝 Planned (brief written, questions settled) | `design/milestone-16.md` |
+| 16 | Packaging and hosting: `npm run build` → `dist/` with a versioned asset folder, `npm run release` (tests + full specs against `dist/` under `/geogame/` + zip), GitHub Pages workflow | ✅ Done | `design/milestone-16.md`, `design/milestone-16-notes.md` |
 
 **M1 extras** (beyond its brief): dependencies and territories are drawn as non-interactive scenery, so the map looks complete. `tools/serve.mjs` replaces `python3 -m http.server`.
 
@@ -129,6 +130,13 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 - Removed as unused: `capitalAnswers` and `isCapitalAnswer` (`capitals.js`), `countdown.reset()`, and the `open` / `width` getters on the end panel and `width` on the game panel.
 - Tests share `tests/helpers/data.mjs` (the data files) and `tests/helpers/util.mjs` (`near`, `roundTrip`, `fakeClock`). Now 387 unit tests, 184 Playwright specs.
 
+**M16 changes** (from its brief): packaging and hosting, built in the brief's seven steps (commits `7084d8b`, `0df5007`, `9aab0e6`, `dae0604`, `e295dee`, `7a065a9`, then the docs). Details and the ticked checklist are in `design/milestone-16-notes.md`.
+- `npm run build` (`tools/build-site.mjs`) → `dist/`: `index.html` (tags pointed at `<version>/`), `.nojekyll`, `version.txt`, and `css/`, `js/`, `data/`, `flags/` under `dist/<version>/`. Data and flag URLs resolve against the module, so they follow the code. The version (short hash, `-dirty`) shows in `?debug`.
+- `tools/serve.mjs` gained `--root` and `--base`; `npm run e2e:dist` (`E2E_DIST=1`) runs every spec against `dist/` at `localhost:8081/geogame/`. Specs open `./?seed=…` and load the country list next to `js/`.
+- `npm run release`: unit tests → build → dist specs → `release/geogame-<version>.zip` (`tools/zip.mjs`, a zip writer on `node:zlib`).
+- `.github/workflows/pages.yml` deploys `dist/` to Pages after the unit tests and dist specs pass. Not run for real yet: the repo has no remote.
+- Tests: 410 unit, 185 Playwright specs (130 + 55 touch), passing against the source and against `dist/`.
+
 **M15 changes** (from its brief): touch support, built in the brief's four steps (commits `f17dad2`, `6fee372`, `ec4967c`, then the docs). Details, the decisions and a manual device checklist are in `design/milestone-15-notes.md`.
 - Gestures: `js/map/input-touch.js` (one-finger pan, two-finger pinch about the midpoint, a gesture never ends in an answer) over the pure `js/map/gesture.js`; the mouse module is mouse and pen only and touch never shows hover.
 - Touch targets: 44 px buttons and 16 px microstate rings on a coarse pointer, `touch-action: manipulation`, `100dvh`, no overscroll.
@@ -169,7 +177,7 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 - `game-panel.js` gets `show()`: a review starts from the end screen, so nothing else un-hides the game panel.
 - Tests: 259 unit, 59 Playwright specs (`e2e/review.spec.mjs` is new; `end-screen.spec.mjs` finds lists by heading).
 
-## Game summary: v1 "Find the country" (named → click), plus M7 "Name the country", M8 flag modes, M10 review, M11 stats, M12 capitals, M13 export / import and M14 timed rounds
+## Game summary: v1 "Find the country" (named → click), plus M7 "Name the country", M8 flag modes, M10 review, M11 stats, M12 capitals, M13 export / import, M14 timed rounds, M15 touch and M16 hosting
 - A start screen opens the game. Six **mode tiles** at the top choose Find the country, Name the country (M7), Name the flag or Pick the flag (M8), Name the capital or Find the capital (M12); see the M7, M8 and M12 summaries. A collapsed **Options** section on the card sets **difficulty** (Name the country, Pick the flag and Name the capital: Easy / Medium / Hard), **flags beside answers** (Find, Name and the capital modes), **country names on map** (the flag and capital modes), **region** (World / a continent / a region), **countries** (All / 50 / 20 / 10), **tries** (1–5), **timer** (on/off) and **time per country** (Off / 10 / 20 / 30 / 60 s, M14); choices are remembered, and each game keeps its own. Everything below describes Find unless it says otherwise (Name the flag plays the same way, with a flag as the question and a labelled map).
 - The map is blank: outlines only, no labels (except in the flag and capital modes, where Country names on map is On by default), **no hover tooltips** (they would give the answer away).
 - The game shows a country's name, and the player clicks it.
@@ -242,8 +250,8 @@ Modes are pure logic (no DOM): they take input and return result objects, and th
 ## File layout
 ```
 index.html
-package.json, package-lock.json    // dev-only: @playwright/test, scripts (M9)
-playwright.config.mjs              // chromium, 1280×720, reduced motion, webServer on 8080 (M9); touch project (M15)
+package.json, package-lock.json    // dev-only: @playwright/test, scripts (M9); build, e2e:dist, zip, release (M16)
+playwright.config.mjs              // chromium, 1280×720, reduced motion, webServer on 8080 (M9); touch project (M15); E2E_DIST: dist/ at 8081/geogame/ (M16)
 css/theme.css                      // colour variables, ?theme= overrides (M3), --target (M7)
 css/main.css
 js/main.js                         // app shell, wiring, mode dispatch
@@ -289,7 +297,10 @@ data/capitals.json                 // generated from Natural Earth + hand ruling
 js/capitals.js                     // pure: capital names, accepted answers, matcher stand-ins (M12)
 tools/build-capitals.mjs, tools/capital-overrides.mjs // M12
 flags/<iso2>.svg, flags/CREDITS.md // M8
-tools/build-map.mjs, tools/country-list.mjs, tools/serve.mjs
+tools/build-map.mjs, tools/country-list.mjs, tools/serve.mjs // serve: --root, --base (M16)
+tools/build-site.mjs, tools/zip.mjs // npm run build → dist/, the release zip (M16)
+.github/workflows/pages.yml        // test, build, deploy to GitHub Pages (M16)
+dist/, release/                    // build output, git-ignored (M16)
 tools/fetch-flags.mjs, tools/check-flags.mjs // M8
 tools/source/                      // raw Natural Earth download, git-ignored
 tests/*.test.mjs                   // unit tests (node --test), incl. no-runtime-deps and debug-hook (M9)

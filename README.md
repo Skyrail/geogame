@@ -126,7 +126,7 @@ All colours live as CSS variables in `css/theme.css`: edit the defaults there, o
 ### Debug mode
 
 Open `/?debug` for a small panel showing the hovered country, the last click (country · lon, lat), the zoom level and
-the microstate count, the country currently being asked, the seed, the current game's settings (mode and level; on Easy also the four current choices) and the timer (running / paused, elapsed ms), with a
+the microstate count, the country currently being asked, the seed, the version (`dev` from source; a build's version from `version.txt`), the current game's settings (mode and level; on Easy also the four current choices) and the timer (running / paused, elapsed ms), with a
 **Clear save** and **Clear stats** buttons. Pick a target country to see the distance from each click to its border (km, or `inside`).
 
 With `?debug` the page also sets a read-only `window.__geogame` with `target()` (`{ id, name }`, plus `capital` in the capital modes, or `null`), `choices()` (`[{ id, name }]` or `null`) and `settings()` (the settings line, or `null`). The browser tests use it to know the right answer; normal play never loads it.
@@ -169,7 +169,32 @@ npm run e2e                         # headless, about a minute
 npm run e2e:ui                      # Playwright's UI mode
 ```
 
-Specs live in `e2e/*.spec.mjs` (helpers in `e2e/helpers.mjs`) and cover the start card, all six modes, save/Continue, the end screen, the review round, bests, practice, the Stats panel, export / import and the countdown (with Playwright's fake clock). `e2e/touch-*.spec.mjs` run in a second Playwright project, `touch` (a Pixel 7 profile with touch events), and cover gestures, touch targets and the phone, landscape and tablet layouts; drag and pinch use raw touch events through the DevTools protocol. `npm run e2e` runs both projects. They load `/?seed=42&debug`, so every run plays the same game, and read the right answer from `window.__geogame` (see Debug mode). `npm run e2e` starts `node tools/serve.mjs 8080` itself, or reuses a server already running there. Reduced motion is on, so the camera jumps instead of flying. Any console error fails a test. After a failure, `npx playwright show-report` opens the report; traces and screenshots are in `test-results/`.
+Specs live in `e2e/*.spec.mjs` (helpers in `e2e/helpers.mjs`) and cover the start card, all six modes, save/Continue, the end screen, the review round, bests, practice, the Stats panel, export / import and the countdown (with Playwright's fake clock). `e2e/touch-*.spec.mjs` run in a second Playwright project, `touch` (a Pixel 7 profile with touch events), and cover gestures, touch targets and the phone, landscape and tablet layouts; drag and pinch use raw touch events through the DevTools protocol. `npm run e2e` runs both projects. They load `./?seed=42&debug` (relative, so they also run under `/geogame/`), so every run plays the same game, and read the right answer from `window.__geogame` (see Debug mode). `npm run e2e` starts `node tools/serve.mjs 8080` itself, or reuses a server already running there. Reduced motion is on, so the camera jumps instead of flying. Any console error fails a test. After a failure, `npx playwright show-report` opens the report; traces and screenshots are in `test-results/`.
+
+## Building and deploying
+
+The source tree runs as it is (see **Run**). For hosting, one command makes a clean copy with only the files the game needs:
+
+```
+npm run build       # → dist/
+npm run release     # unit tests → build → every spec against dist/ → release/geogame-<version>.zip
+```
+
+**What's in `dist/`:** `index.html`, `.nojekyll`, `version.txt`, and a folder named after the version (`dist/<version>/`) holding `css/`, `js/`, `data/` and `flags/` (with `flags/CREDITS.md`). Nothing else is copied: the build uses an allowlist, so `tools/`, `tests/`, `docs/` and the like never leak in. No minifying: hosts compress files for us.
+
+**Why a versioned folder:** each release lives in a new folder, so returning players get the new code, data and flags straight away instead of stale cached copies. Only `index.html` keeps its name (GitHub Pages caches it for 10 minutes). Data and flags are resolved relative to the code (`new URL('../data/…', import.meta.url)`), so they follow it into the folder. The version is the short commit hash, with `-dirty` when there are uncommitted changes (`node tools/build-site.mjs --version <v>` overrides it). `?debug` shows it.
+
+**Checks:** `npm run e2e:dist` runs the full Playwright suite (both projects) against `dist/` served at `http://localhost:8081/geogame/`, like GitHub Pages, so a missing file or a URL starting with `/` fails. Build first. `npm run release` stops at the first failing stage and writes no zip. A unit test also fails on any root-absolute URL in `index.html`, `css/` or `js/`. To look at a build by hand: `node tools/serve.mjs 8081 --root dist --base /geogame/`.
+
+**GitHub Pages:** `.github/workflows/pages.yml` runs the unit tests, the build and the dist specs on every push to `main` (or by hand from the Actions tab), then deploys `dist/`. It uses GitHub's own actions only. One-time setup:
+1. Create the GitHub repo, add it as `origin` and push `main`.
+2. In the repo's **Settings → Pages**, set **Source: GitHub Actions**.
+
+The site then lives at `https://<user>.github.io/<repo>/`. If a run fails, its Playwright report is attached to the run.
+
+**Other hosts** (Netlify, Cloudflare Pages, itch.io, any static host): upload the zip from `release/` (or the contents of `dist/`). The zip holds `dist/`'s contents, so it unzips straight into the web root, and any sub-path works.
+
+**Saves on a shared domain:** `localStorage` belongs to the whole origin, and every GitHub project site under `<user>.github.io` shares one. The game's keys all start with `geogame.v1.`, so they don't clash with other sites there.
 
 ## Rebuild the map data
 

@@ -2,7 +2,7 @@
 
 Build brief for an LLM coding agent. Read `design/first-steps.md` for the overall design. M1–M15 are ✅ Done (387 unit tests, 184 Playwright specs).
 
-**Status: 📝 Planned (brief written, questions settled).**
+**Status: ✅ Done** (as-built notes: `design/milestone-16-notes.md`).
 
 ## Goal
 One command turns the repo into a host-ready static site, and every push to `main` deploys it to GitHub Pages after the tests pass against the built copy.
@@ -66,14 +66,14 @@ README.md                      // CHANGED: Building and deploying
 7. **Docs.** README "Building and deploying": `npm run build`, `npm run release`, what's in `dist/` and why it's versioned, the GitHub Pages setup steps, uploading the zip elsewhere, and the shared-origin note on saves. Update `first-steps.md`: the M16 row, the constraints (CI uses GitHub's own actions) and the file layout. Write `design/milestone-16-notes.md`.
 
 ## Acceptance checklist
-- [ ] `npm run build` makes `dist/` with only runtime files under `dist/<version>/`, plus `index.html`, `.nojekyll` and `version.txt` (unit)
-- [ ] No root-absolute URLs anywhere in the site (unit)
-- [ ] The full Playwright suite passes against `dist/` served at `/geogame/` (e2e:dist)
-- [ ] The source tree still runs and passes as before with `node tools/serve.mjs` and `npm run e2e`
-- [ ] `npm run release` stops at the first failing stage and leaves no zip; on success it writes `release/geogame-<version>.zip`, which unzips into a working site (unit + look)
-- [ ] `?debug` shows the version (`dev` from source)
-- [ ] The workflow file deploys only after the unit tests and dist specs pass (read-through; real run once the repo is on GitHub)
-- [ ] README explains building, releasing and the Pages setup
+- [x] `npm run build` makes `dist/` with only runtime files under `dist/<version>/`, plus `index.html`, `.nojekyll` and `version.txt` (unit)
+- [x] No root-absolute URLs anywhere in the site (unit)
+- [x] The full Playwright suite passes against `dist/` served at `/geogame/` (e2e:dist)
+- [x] The source tree still runs and passes as before with `node tools/serve.mjs` and `npm run e2e`
+- [x] `npm run release` stops at the first failing stage and leaves no zip; on success it writes `release/geogame-<version>.zip`, which unzips into a working site (unit + look)
+- [x] `?debug` shows the version (`dev` from source)
+- [x] The workflow file deploys only after the unit tests and dist specs pass (read-through; real run once the repo is on GitHub)
+- [x] README explains building, releasing and the Pages setup
 
 ## Known quirks (accepted)
 - A player with the game open across a release keeps the old code but may get a 404 for a flag or the debug module that the old page asks for later. A reload fixes it. Old version folders aren't kept.
