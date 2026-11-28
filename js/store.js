@@ -29,8 +29,13 @@ const remove = (storage) => removeKey(storage, KEY);
 export function normaliseSave(data) {
   if (!isObject(data) || data.v !== VERSION || !isObject(data.game)) return null;
   const review = data.kind === 'review' && Number.isInteger(data.round) && data.round >= 1;
+  // countdownMs: the time left for the current country in a timed game. Valid only within the game's own countdown (0..total);
+  // anything else (or a save from before timed rounds) is null, and Continue starts that country's full countdown.
+  const total = normaliseSettings(isObject(data.settings) ? data.settings : {}).countdown * 1000;
+  const countdownMs = total > 0 && Number.isFinite(data.countdownMs) && data.countdownMs >= 0 && data.countdownMs <= total ? data.countdownMs : null;
   return {
     ...data,
+    countdownMs,
     kind: review ? 'review' : data.kind === 'practice' ? 'practice' : 'game',
     round: review ? data.round : null,
     settings: isObject(data.settings) ? data.settings : {},
@@ -51,8 +56,9 @@ export function loadGame(storage = defaultStorage()) {
 }
 
 // A review is saved with kind: 'review' and its round number, a practice game with kind: 'practice'; a normal game without either field.
-export function saveGame({ seed = null, settings = {}, elapsedMs = 0, game, kind = 'game', round = null }, storage = defaultStorage()) {
+export function saveGame({ seed = null, settings = {}, elapsedMs = 0, game, kind = 'game', round = null, countdownMs = null }, storage = defaultStorage()) {
   const value = { v: VERSION, savedAt: new Date().toISOString(), seed, settings, elapsedMs, game };
+  if (Number.isFinite(countdownMs) && countdownMs >= 0) value.countdownMs = Math.round(countdownMs); // the time left for the current country
   if (kind === 'review') Object.assign(value, { kind, round: Number.isInteger(round) && round >= 1 ? round : 1 });
   else if (kind === 'practice') value.kind = kind;
   try {

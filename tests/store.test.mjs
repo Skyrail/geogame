@@ -272,3 +272,26 @@ test('applyImport never throws: no storage, or storage that throws on read', () 
   const boom = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); }, removeItem() { throw new Error('x'); } };
   assert.equal(applyImport({ stats: emptyStats() }, boom), false);
 });
+
+// --- countdownMs (timed rounds) ---
+const timed = (extra = {}) => ({ v: 1, settings: { countdown: 20 }, elapsedMs: 0, game, ...extra });
+const loadRaw = (obj) => { const s = fakeStorage(); s.setItem(KEY, JSON.stringify(obj)); return loadGame(s); };
+
+test('countdownMs: saved when given, loaded within 0..total, else null; an old save has none', () => {
+  const s = fakeStorage();
+  saveGame({ settings: { countdown: 20 }, game, countdownMs: 12345.6 }, s);
+  assert.equal(JSON.parse(s.map.get(KEY)).countdownMs, 12346);
+  assert.equal(loadGame(s).countdownMs, 12346);
+  saveGame({ settings: {}, game }, s);
+  assert.equal('countdownMs' in JSON.parse(s.map.get(KEY)), false);
+  assert.equal(loadGame(s).countdownMs, null);
+  assert.equal(loadRaw(timed({ countdownMs: 0 })).countdownMs, 0);
+  assert.equal(loadRaw(timed({ countdownMs: 20000 })).countdownMs, 20000);
+});
+
+test('countdownMs: a bad value, or one outside the game\'s own countdown, loads as null (a full countdown)', () => {
+  for (const bad of [-1, 20001, NaN, '5000', null, [], {}, Infinity, true]) assert.equal(loadRaw(timed({ countdownMs: bad })).countdownMs, null, String(bad));
+  assert.equal(loadRaw({ v: 1, settings: { countdown: 0 }, game, countdownMs: 5000 }).countdownMs, null);   // not a timed game
+  assert.equal(loadRaw({ v: 1, settings: {}, game, countdownMs: 5000 }).countdownMs, null);
+  assert.equal(loadRaw({ v: 1, settings: { countdown: 7 }, game, countdownMs: 5000 }).countdownMs, null);   // 7 is not an option: Off
+});

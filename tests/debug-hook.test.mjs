@@ -52,3 +52,12 @@ test('target() adds the capital only when getCapital gives one', () => {
   make({ getTarget: () => ({ id: 'FRA', name: 'France', polygons: [] }) });
   assert.deepEqual(globalThis.__geogame.target(), { id: 'FRA', name: 'France' });
 });
+
+test('countdown() gives the ms left from getCountdown, or null', () => {
+  delete globalThis.__geogame;
+  make({ getCountdown: () => 12345 });
+  assert.equal(globalThis.__geogame.countdown(), 12345);
+  delete globalThis.__geogame;
+  make({});
+  assert.equal(globalThis.__geogame.countdown(), null);
+});

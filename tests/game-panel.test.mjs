@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatKm, formatStats, introText, MODE_BLURBS, settingsRows, modeUi, formatAnswer, regionChoices, formatSavedLine, bestLine, formatWrongGuess, formatWrongCapital, formatTried, formatReveal, formatAmbiguous, MSG_UNKNOWN } from '../js/ui/game-panel.js';
+import { formatKm, formatStats, introText, MODE_BLURBS, settingsRows, modeUi, formatAnswer, regionChoices, formatSavedLine, countdownView, bestLine, formatWrongGuess, formatWrongCapital, formatTried, formatReveal, formatAmbiguous, MSG_UNKNOWN } from '../js/ui/game-panel.js';
 
 test('formatKm: rounded, grouped, under 1 km, null guard', () => {
   assert.equal(formatKm(412.4), '412 km out');
@@ -194,4 +194,29 @@ test('formatSavedLine: a saved timed game names its countdown, after the kind', 
   assert.equal(formatSavedLine({ ...s, mode: 'find', countdown: 20 }), 'Game in progress (Find the country, 20 s per country): 2 / 7 found · 1 missed · 0:41');
   assert.equal(formatSavedLine({ ...s, mode: 'name', kind: 'review', countdown: 10, timer: false }), 'Game in progress (Name the country, review, 10 s per country): 2 / 7 found · 1 missed');
   assert.equal(formatSavedLine({ ...s, mode: 'find', countdown: 0 }), 'Game in progress (Find the country): 2 / 7 found · 1 missed · 0:41'); // unchanged when Off
+});
+
+test('countdownView: whole seconds rounded up, the fill, and red in the last 5 s', () => {
+  assert.deepEqual(countdownView(20000, 20000), { secs: 20, fill: 1, low: false });
+  assert.deepEqual(countdownView(18200, 20000), { secs: 19, fill: 0.91, low: false });
+  assert.deepEqual(countdownView(5000, 20000), { secs: 5, fill: 0.25, low: true });
+  assert.deepEqual(countdownView(1, 20000), { secs: 1, fill: 0.00005, low: true });
+  assert.deepEqual(countdownView(0, 20000), { secs: 0, fill: 0, low: true });
+  assert.equal(countdownView(5001, 20000).low, false);
+  assert.deepEqual(countdownView(-50, 10000), { secs: 0, fill: 0, low: true }); // never negative
+  assert.equal(countdownView(99999, 10000).secs, 10); // never above the total
+});
+
+test('countdownView: stepped (reduced motion) moves the fill once a second', () => {
+  assert.equal(countdownView(18200, 20000, true).fill, 0.95); // 19 s of 20
+  assert.equal(countdownView(18900, 20000, true).fill, 0.95); // the same second: the same fill
+  assert.equal(countdownView(18000, 20000, true).fill, 0.9);
+  assert.equal(countdownView(0, 20000, true).fill, 0);
+});
+
+test('formatAnswer: a timed-out reveal says "Time\'s up!" in every mode\'s wording', () => {
+  assert.equal(formatAnswer({ type: 'reveal' }, { name: 'Kenya', find: true, timedOut: true }).text, "Time's up! It's Kenya"); // Find: not "Here is"
+  assert.equal(formatAnswer({ type: 'reveal' }, { name: 'Nairobi', timedOut: true, capitalOf: 'Kenya', flagName: 'Kenya' }).text, "Time's up! It's Nairobi");
+  assert.equal(formatAnswer({ type: 'reveal' }, { name: 'Kenya', find: true }).text, 'Here is Kenya');
+  assert.equal(formatAnswer({ type: 'reveal' }, { name: 'Kenya', flagUrl: 'k.svg', showFlag: true, timedOut: true }).flag.alt, 'Flag of Kenya');
 });

@@ -19,6 +19,8 @@
   --outside: #b9bcc0; /* countries outside the chosen region */
   --target: #ffe14d;  /* the country being asked in Name the country */
   --highlight: #1f4fd1; /* outline of a country picked from the end-screen lists */
+  --countdown: #3a7bd5;     /* the per-country countdown bar */
+  --countdown-low: #c43c3c; /* … in its last 5 seconds */
   --capital-correct: #1d6b34; /* a capital's dot after a correct answer */
   --capital-missed: #8f1d1d;  /* … and after a reveal or on a missed country */
 

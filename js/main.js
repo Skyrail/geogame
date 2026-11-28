@@ -11,6 +11,7 @@ import { createFlagPick, restoreFlagPick } from './modes/flag-pick.js';
 import { flagUrl } from './flags.js';
 import { mulberry32 } from './rng.js';
 import { createTimer } from './timer.js';
+import { createCountdown } from './countdown.js';
 import { loadGame, saveGame, clearGame, loadPrefs, savePrefs, loadStats, saveStats, clearStats, readExportParts, applyImport } from './store.js';
 import { buildExport, exportFileName, parseImport, mergeStats, describeImport, describeGame } from './transfer.js';
 import { downloadText } from './ui/download.js';
@@ -115,13 +116,13 @@ const isCapitalMode = () => settings.mode === 'capital-find' || settings.mode ==
 // A flag beside the answer: the flag modes always show it; Find and Name follow the game's own setting.
 const showFlagNow = () => settings.showFlags || FLAG_MODES.includes(settings.mode);
 // Shows the message for an answer ('correct' | 'wrong' | 'reveal') about country `id` (null: a Find click that missed every country).
-function say(type, id, km) {
+function say(type, id, km, timedOut = false) {
   const c = id ? byId.get(id) : null;
   if (c && settings.mode === 'capital-name') { // the capital is the answer: "✓ Nairobi", "That's Lima, the capital of Peru, 1,240 km away"
-    const a = formatAnswer({ type, km }, { name: capitalName(capitals, id), capitalOf: c.name, flagName: c.name, flagUrl: flagUrl(c), showFlag: showFlagNow() });
+    const a = formatAnswer({ type, km }, { name: capitalName(capitals, id), capitalOf: c.name, flagName: c.name, flagUrl: flagUrl(c), showFlag: showFlagNow(), timedOut });
     return panel.setMessage(a.text, a.kind, a.flag);
   }
-  const a = formatAnswer({ type, km }, { name: c?.name ?? null, flagUrl: c ? flagUrl(c) : null, showFlag: showFlagNow(), find: isClickGame(), capital: settings.mode === 'capital-find' });
+  const a = formatAnswer({ type, km }, { name: c?.name ?? null, flagUrl: c ? flagUrl(c) : null, showFlag: showFlagNow(), find: isClickGame(), capital: settings.mode === 'capital-find', timedOut });
   panel.setMessage(a.text, a.kind, a.flag);
 }
 // A capital game shows the capital's dot for the country just answered: green after a correct answer (until the next answer
@@ -210,6 +211,8 @@ let pool = countries;      // the countries this game is played over (the region
 let outsideIds = null;     // Set of ids that can be clicked in a regional game; null = everything (World)
 let homeBox = null;        // the region's camera frame (map units), or null for the whole world
 let timer = createTimer();
+let countdown = createCountdown({ total: 0 }); // the current country's time limit (Time per country); a total of 0 is Off
+let countdownId = null;                        // the country the countdown is for: a new one resets it
 let savedAtElapsed = 0;
 let cancelFly = () => {};
 let debug = null;
@@ -230,11 +233,34 @@ function syncTimer() {
   pauseMenu.setAvailable(gameLive() && !panel.overlayOpen);
   const run = !!game && game.phase === 'asking' && document.visibilityState === 'visible'
     && document.hasFocus() && !panel.overlayOpen && !pauseMenu.isOpen;
-  if (run) timer.start();
-  else timer.pause();
+  // The countdown follows the same rule, one country at a time: a new question gets a full one.
+  if (game?.phase === 'asking' && game.current.id !== countdownId) {
+    countdownId = game.current.id;
+    countdown = createCountdown({ total: settings.countdown * 1000 });
+  }
+  if (run) { timer.start(); countdown.start(); }
+  else { timer.pause(); countdown.pause(); }
   panel.setTime(timer.elapsed());
   panel.setPaused(!run);
+  showCountdown();
   debug?.refresh();
+}
+
+// The bar and seconds: only while a timed country is being asked, never after the answer.
+const timedAsking = () => !!game && game.phase === 'asking' && settings.countdown > 0 && countdownId === game.current.id;
+function showCountdown() {
+  panel.setCountdown(timedAsking() ? { remainingMs: countdown.remaining(), totalMs: countdown.total } : null);
+}
+
+// The time ran out: the country is revealed as missed, as after the last wrong try. (Whatever was typed or half-typed is ignored:
+// the answer controls lock with the reveal.)
+function onCountdownExpired() {
+  if (!timedAsking() || !countdown.expired) return;
+  const r = game.timeout();
+  if (r.type !== 'revealed') return;
+  reveal(r.id, true);
+  persist();
+  syncTimer();
 }
 
 function pause() {
@@ -261,7 +287,9 @@ window.addEventListener('keydown', (e) => {
 function persist() {
   if (!game || game.isComplete()) return;
   savedAtElapsed = timer.elapsed();
-  saveGame({ seed: gameSeed, settings, elapsedMs: savedAtElapsed, game: game.toJSON(), kind: gameKind, round: reviewRound });
+  // The time left for the current country, only if the countdown is for it (just after an answer it is still the last one's).
+  const countdownMs = timedAsking() ? countdown.remaining() : null;
+  saveGame({ seed: gameSeed, settings, elapsedMs: savedAtElapsed, game: game.toJSON(), kind: gameKind, round: reviewRound, countdownMs });
 }
 
 // Display tick, plus a save every 10 s of running time.
@@ -270,6 +298,12 @@ setInterval(() => {
   panel.setTime(timer.elapsed());
   if (timer.elapsed() - savedAtElapsed >= SAVE_EVERY_MS) persist();
 }, 250);
+// The countdown is checked more often, so a time-out lands close to zero.
+setInterval(() => {
+  if (!countdown.running) return;
+  showCountdown();
+  if (countdown.expired) onCountdownExpired();
+}, 100);
 
 document.addEventListener('visibilitychange', () => {
   syncTimer();
@@ -371,7 +405,7 @@ function showEnd() {
   const toReview = reviewIds(results);
   const { stats: updated, newBest } = recordGame(stats, {
     mode: settings.mode, level: settings.level, region: settings.region, count: settings.count, maxTries: settings.maxTries,
-    poolSize: pool.length, kind: gameKind, endedEarly: game.endedEarly, found: game.stats.found, total: game.stats.total,
+    poolSize: pool.length, countdown: settings.countdown, kind: gameKind, endedEarly: game.endedEarly, found: game.stats.found, total: game.stats.total,
     firstTry: game.stats.firstTry, missed: game.stats.missed, timeMs: settings.timer ? timer.elapsed() : null,
     line: settingsLine(), results, date: new Date().toISOString(),
   });
@@ -401,12 +435,12 @@ function showEnd() {
   debug?.refresh();
 }
 
-function reveal(id) {
+function reveal(id, timedOut = false) {
   const country = byId.get(id);
   setCountryTarget(svg, null);
   setCountryState(svg, id, 'missed');
   showCapitalDot(id, 'missed');
-  say('reveal', id);
+  say('reveal', id, undefined, timedOut);
   panel.setStats(game.stats);
   if (!isClickGame()) panel.lockAnswer();
   cancelFly();
@@ -477,6 +511,7 @@ function resetBoard() {
 function exitToStart() {
   resetBoard();
   game = null;
+  countdownId = null;
   gameKind = 'game';
   reviewRound = null;
   timer = createTimer();
@@ -493,6 +528,7 @@ function newGame() {
   applyRegion(settings.region);
   gameKind = 'game';
   reviewRound = null;
+  countdownId = null; // the first country gets a full countdown
   game = MODES[settings.mode].create(pool, settings, seed === null ? Math.random : mulberry32(seed));
   setupAnswerUi();
   panel.setTimerVisible(settings.timer);
@@ -512,6 +548,7 @@ function startFixedSet(ids, kind, round = null) {
   applyRegion(settings.region);
   gameKind = kind;
   reviewRound = round;
+  countdownId = null;
   game = MODES[settings.mode].create(pool, settings, seed === null ? Math.random : mulberry32(seed), ids);
   setupAnswerUi();
   panel.show(); // showEnd hid it
@@ -543,6 +580,9 @@ function continueGame(restored, saved) {
   reviewRound = saved.round;
   settings = normaliseSettings(saved.settings); // {} (an M4 save) continues with the defaults; no region = World, no mode = Find
   applyRegion(settings.region, saved.game.order);
+  // The same country with the same time left (a save without countdownMs, or a revealed country, starts a full countdown / none).
+  countdownId = game.phase === 'asking' ? game.current.id : null;
+  countdown = createCountdown({ total: settings.countdown * 1000, remaining: saved.countdownMs ?? undefined });
   setupAnswerUi();
   panel.setTimerVisible(settings.timer);
   timer = createTimer({ elapsed: saved.elapsedMs });
@@ -641,5 +681,5 @@ showStartCard();
 // ?debug: readout panel with a target-distance picker. Loaded lazily; normal play never fetches it.
 if (params.has('debug')) {
   const { initDebug } = await import('./debug.js');
-  debug = initDebug({ svg, countries, view, microstateCount: microstates.length, seed, getTarget: () => game?.current ?? null, getTimer: () => timer, getSettings: () => (game ? settingsLine() : null), getChoices: () => game?.choices ?? null, getCapital: () => (game && isCapitalMode() ? capitalName(capitals, game.current.id) : null), onClearSave: clearGame, onClearStats: resetStats });
+  debug = initDebug({ svg, countries, view, microstateCount: microstates.length, seed, getTarget: () => game?.current ?? null, getTimer: () => timer, getSettings: () => (game ? settingsLine() : null), getChoices: () => game?.choices ?? null, getCountdown: () => (timedAsking() ? countdown.remaining() : null), getCapital: () => (game && isCapitalMode() ? capitalName(capitals, game.current.id) : null), onClearSave: clearGame, onClearStats: resetStats });
 }

@@ -78,16 +78,25 @@ export function modeUi(mode, level = 'medium') {
   };
 }
 
+// What the countdown bar and seconds show: whole seconds left (rounded up, so 0 only at zero), the bar's fill 0..1, and whether it
+// is in its red last 5 s. With `stepped` (reduced motion) the fill follows the whole seconds, so the bar moves once a second.
+export function countdownView(remainingMs, totalMs, stepped = false) {
+  const ms = Math.min(Math.max(0, remainingMs), totalMs);
+  const secs = Math.ceil(ms / 1000);
+  const fill = totalMs > 0 ? (stepped ? Math.min(1, (secs * 1000) / totalMs) : ms / totalMs) : 0;
+  return { secs, fill, low: ms <= 5000 };
+}
+
 // The message for an answer and the flag to show beside it (null for none).
 // result.type is 'correct' | 'wrong' | 'reveal'. `name` is the country the message is about: the target for correct and
 // reveal, the guessed country for wrong (null when a Find click missed every country). `find` uses Find's wording, except that
-// `capital` (Find the capital) reveals with "It's Kenya". Name the capital passes the capital as `name`, `capitalOf` (the country
+// `capital` (Find the capital) reveals with "It's Kenya"; `timedOut` (the countdown ran out) with "Time's up! It's Kenya" in every mode. Name the capital passes the capital as `name`, `capitalOf` (the country
 // the guessed capital belongs to, for the wrong-answer wording) and `flagName` (the country, for the flag's alt text).
-export function formatAnswer(result, { name = null, flagUrl = null, showFlag = false, find = false, capital = false, capitalOf = null, flagName = name } = {}) {
+export function formatAnswer(result, { name = null, flagUrl = null, showFlag = false, find = false, capital = false, capitalOf = null, flagName = name, timedOut = false } = {}) {
   let text, kind;
   if (result.type === 'correct') { text = `✓ ${name}`; kind = 'correct'; }
   else if (result.type === 'wrong') { text = find ? formatKm(result.km) : capitalOf ? formatWrongCapital(name, capitalOf, result.km) : formatWrongGuess(name, result.km); kind = 'wrong'; }
-  else { text = find && !capital ? `Here is ${name}` : formatReveal(name); kind = 'reveal'; } // Find the capital says "It's Kenya"
+  else { text = timedOut ? `Time's up! ${formatReveal(name)}` : find && !capital ? `Here is ${name}` : formatReveal(name); kind = 'reveal'; } // Find the capital says "It's Kenya"
   const flag = showFlag && flagUrl && flagName ? answerFlagProps(flagUrl, flagName) : null;
   return { text, kind, flag };
 }
@@ -152,6 +161,9 @@ export function initGamePanel(doc = document) {
   const panel = $('game-panel'), overlay = $('start-overlay');
   const prompt = $('gp-prompt'), tries = $('gp-tries'), hint = $('gp-hint'), message = $('gp-message');
   const counts = $('gp-counts'), time = $('gp-time'), timeWrap = $('gp-time-wrap');
+  const cdBox = $('gp-countdown'), cdFill = $('gp-cd-fill'), cdSecs = $('gp-cd-secs'), cdLive = $('gp-cd-live');
+  const cdAnnounced = new Set();
+  const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const skip = $('gp-skip'), next = $('gp-next');
   const play = $('start-play'), cont = $('start-continue'), fresh = $('start-new'), practice = $('start-practice'), statsBtn = $('start-stats');
   const intro = $('start-intro'), savedLine = $('start-saved'), bestEl = $('start-best');
@@ -612,6 +624,22 @@ export function initGamePanel(doc = document) {
     },
     setPaused(paused) { time.classList.toggle('paused', paused); },
     setTimerVisible(visible) { timeWrap.hidden = !visible; },
+    // The per-country countdown: { remainingMs, totalMs } shows the bar and seconds, null hides them. Screen readers are told at
+    // 10 s and 5 s left (the time's-up message covers zero), not every second.
+    setCountdown(state) {
+      cdBox.hidden = !state;
+      if (!state) { cdAnnounced.clear(); return; }
+      const v = countdownView(state.remainingMs, state.totalMs, reducedMotion());
+      cdFill.style.width = `${Math.round(v.fill * 1000) / 10}%`;
+      cdSecs.textContent = String(v.secs);
+      cdBox.classList.toggle('low', v.low);
+      if (state.remainingMs >= state.totalMs) cdAnnounced.clear(); // a fresh countdown
+      let say = null;
+      for (const at of [10, 5]) {
+        if (v.secs <= at && v.secs > 0 && state.totalMs > at * 1000 && !cdAnnounced.has(at)) { cdAnnounced.add(at); say = `${v.secs} seconds left`; }
+      }
+      if (say) cdLive.textContent = say;
+    },
     showNext(fn) {
       onNext = fn;
       skip.hidden = true;

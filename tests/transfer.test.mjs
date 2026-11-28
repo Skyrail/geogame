@@ -11,7 +11,7 @@ import { DEFAULT_SETTINGS } from '../js/settings.js';
 const NOW = new Date(2026, 10, 28, 18, 15); // local 28 Nov 2026
 const save = (extra = {}) => ({
   v: 1, savedAt: '2026-11-28T18:00:00Z', seed: 42, settings: { mode: 'name', level: 'medium', maxTries: 3, timer: false, count: null, region: 'europe' },
-  elapsedMs: 5000, kind: 'game', round: null,
+  elapsedMs: 5000, kind: 'game', round: null, countdownMs: null,
   game: { order: ['FRA', 'DEU', 'ITA'], index: 1, misses: 0, phase: 'asking', log: [['FRA', 'found', 1]], tried: [] }, ...extra,
 });
 const g = { mode: 'find', level: 'medium', region: null, count: null, maxTries: 3, poolSize: 198, kind: 'game', endedEarly: false, found: 10, total: 10,
