@@ -13,7 +13,7 @@ export function badgesFor(entry) {
   return BADGES.filter(([k]) => (k.startsWith('kind:') ? entry.kind === k.slice(5) : entry[k])).map(([, label]) => label);
 }
 
-// getTime: injectable for tests of the confirm timeout. onClose runs when the panel closes (the caller restores focus);
+// onClose runs when the panel closes (the caller restores focus);
 // onReset runs after a confirmed reset (the caller clears the stored stats and returns the fresh stats object).
 // Import is a conversation with the caller:
 //   onPrepareImport(text) → { ok: false, error } or { ok: true, lines (what the file holds), left (what was dropped), exportedAt,

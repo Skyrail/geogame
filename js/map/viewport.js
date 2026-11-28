@@ -5,8 +5,8 @@
 import equalEarth from './projections/equal-earth.js';
 
 const SCALE = 100;
-export const W = 2 * equalEarth.project([180, 0])[0] * SCALE; // world width  ≈ 544.14
-export const H = 2 * equalEarth.project([0, 90])[1] * SCALE;  // world height ≈ 263.46
+export const W = 2 * equalEarth.project([180, 0])[0] * SCALE; // world width  ≈ 541.33
+export const H = 2 * equalEarth.project([0, 90])[1] * SCALE;  // world height ≈ 263.47
 export const MIN_ZOOM = 1;
 export const MAX_ZOOM = 40;
 
