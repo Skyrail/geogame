@@ -108,9 +108,9 @@ test('modeUi: what each mode shows in the game panel', () => {
   assert.equal(modeUi('nonsense').label, 'Find:');
 });
 
-test('modeUi: only Pick the flag is wide; Name the flag keeps the 300 px panel', () => {
-  for (const m of ['find', 'name', 'flag-name']) assert.equal(modeUi(m).wide, false, m);
-  assert.equal(modeUi('flag-pick').wide, true);
+test('modeUi: Pick the flag and Name the capital are wide; the others keep the 300 px panel', () => {
+  for (const m of ['find', 'name', 'flag-name', 'capital-find']) assert.equal(modeUi(m).wide, false, m);
+  for (const m of ['flag-pick', 'capital-name']) assert.equal(modeUi(m).wide, true, m);
 });
 
 test('formatAnswer: Name wording with the flag on', () => {
@@ -163,7 +163,7 @@ test('capital modes: intro text, option rows and panel parts', () => {
   // Difficulty only for Name the capital; Flags beside answers and Country names on map for both capital modes
   assert.deepEqual(settingsRows('capital-name'), { level: true, flags: true, names: true });
   assert.deepEqual(settingsRows('capital-find'), { level: false, flags: true, names: true });
-  assert.deepEqual(modeUi('capital-name', 'hard'), { label: 'Capital?', prompt: false, side: true, wide: false, answer: true, flagQuestion: false, flagGrid: false, easy: false, medium: false, hard: true });
+  assert.deepEqual(modeUi('capital-name', 'hard'), { label: 'Capital?', prompt: false, side: true, wide: true, answer: true, flagQuestion: false, flagGrid: false, easy: false, medium: false, hard: true });
   assert.deepEqual(modeUi('capital-name', 'easy').easy, true);
   assert.deepEqual(modeUi('capital-find', 'hard'), { label: 'Capital:', prompt: true, side: false, wide: false, answer: false, flagQuestion: false, flagGrid: false, easy: false, medium: false, hard: false });
 });

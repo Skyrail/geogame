@@ -68,7 +68,7 @@ export function modeUi(mode, level = 'medium') {
     label: { find: 'Find:', name: 'Name:', 'flag-name': 'Whose flag?', 'flag-pick': 'Pick the flag:', 'capital-name': 'Capital?', 'capital-find': 'Capital:' }[m],
     prompt: clickPrompt,             // Find shows the country's name, Find the capital its capital
     side: !clickPrompt,              // docked right
-    wide: m === 'flag-pick',         // bigger, so the flags are easy to tell apart
+    wide: m === 'flag-pick' || m === 'capital-name', // bigger: the flags are easy to tell apart, and capitals (Copenhagen) fit a button
     answer: !clickPrompt,
     flagQuestion: m === 'flag-name',
     flagGrid: m === 'flag-pick',
@@ -81,13 +81,14 @@ export function modeUi(mode, level = 'medium') {
 // The message for an answer and the flag to show beside it (null for none).
 // result.type is 'correct' | 'wrong' | 'reveal'. `name` is the country the message is about: the target for correct and
 // reveal, the guessed country for wrong (null when a Find click missed every country). `find` uses Find's wording, except that
-// `capital` (Find the capital) reveals with "It's Kenya".
-export function formatAnswer(result, { name = null, flagUrl = null, showFlag = false, find = false, capital = false } = {}) {
+// `capital` (Find the capital) reveals with "It's Kenya". Name the capital passes the capital as `name`, `capitalOf` (the country
+// the guessed capital belongs to, for the wrong-answer wording) and `flagName` (the country, for the flag's alt text).
+export function formatAnswer(result, { name = null, flagUrl = null, showFlag = false, find = false, capital = false, capitalOf = null, flagName = name } = {}) {
   let text, kind;
   if (result.type === 'correct') { text = `✓ ${name}`; kind = 'correct'; }
-  else if (result.type === 'wrong') { text = find ? formatKm(result.km) : formatWrongGuess(name, result.km); kind = 'wrong'; }
+  else if (result.type === 'wrong') { text = find ? formatKm(result.km) : capitalOf ? formatWrongCapital(name, capitalOf, result.km) : formatWrongGuess(name, result.km); kind = 'wrong'; }
   else { text = find && !capital ? `Here is ${name}` : formatReveal(name); kind = 'reveal'; } // Find the capital says "It's Kenya"
-  const flag = showFlag && flagUrl && name ? answerFlagProps(flagUrl, name) : null;
+  const flag = showFlag && flagUrl && flagName ? answerFlagProps(flagUrl, flagName) : null;
   return { text, kind, flag };
 }
 
@@ -99,6 +100,7 @@ export function formatSavedLine({ mode = 'find', kind = 'game', found, missed, t
 
 // Messages for Name the country.
 export const MSG_UNKNOWN = 'Not a country I know';
+export const MSG_UNKNOWN_CAPITAL = 'Not a capital I know';
 // "That's Mali, 1,240 km away" / "That's Mali, a neighbour" (0 km) / "That's Mali" (no distance).
 export function formatWrongGuess(name, km) {
   if (km == null) return `That's ${name}`;
@@ -297,6 +299,7 @@ export function initGamePanel(doc = document) {
   let locked = false;
   let listCountries = [];     // the Medium list's countries
   let listKey = '';
+  let listTable;             // alternative spellings for the Medium filter (undefined: the country table)
   const rows = new Map();     // id → <li>
   const tried = new Set();
   let activeId = null;
@@ -321,7 +324,7 @@ export function initGamePanel(doc = document) {
 
   // Rows are built once; typing only hides and shows them.
   function applyFilter() {
-    const hits = new Set(filterCountries(filter.value, listCountries).map((c) => c.id));
+    const hits = new Set(filterCountries(filter.value, listCountries, listTable).map((c) => c.id));
     for (const [id, li] of rows) li.hidden = !hits.has(id);
     emptyNote.hidden = hits.size > 0;
     list.hidden = hits.size === 0;
@@ -480,6 +483,12 @@ export function initGamePanel(doc = document) {
     setMode(mode, lvl = 'medium') {
       const ui = modeUi(mode, lvl);
       level = ui.easy ? 'easy' : ui.medium ? 'medium' : ui.hard ? 'hard' : null;
+      const noun = mode === 'capital-name' ? 'capital' : 'country'; // what the answer controls ask for
+      $('gp-filter-label').textContent = $('gp-text-label').textContent = noun === 'capital' ? 'Capital' : 'Country';
+      easyBox.setAttribute('aria-label', `Choose the ${noun}`);
+      list.setAttribute('aria-label', noun === 'capital' ? 'Capitals' : 'Countries');
+      emptyNote.textContent = `No ${noun} matches`;
+      textInput.placeholder = noun === 'capital' ? 'Type the capital' : 'Type the name';
       flagGrid = ui.flagGrid;
       label.textContent = ui.label;
       prompt.hidden = !ui.prompt;
@@ -528,14 +537,16 @@ export function initGamePanel(doc = document) {
       setLocked(false);
     },
     // Medium: every country, alphabetical, built once (a new list rebuilds the rows).
-    setCountryList(countries, onPick) {
+    // `table`: the alt-spelling table to filter with (capitals pass theirs; default the country names').
+    setCountryList(countries, onPick, table) {
       pickFn = onPick;
-      const key = countries.map((c) => c.id).join();
-      if (key !== listKey) {
+      const key = countries.map((c) => `${c.id}:${c.name}`).join();
+      if (key !== listKey || table !== listTable) {
         listKey = key;
         listCountries = countries;
+        listTable = table;
         rows.clear();
-        list.replaceChildren(...filterCountries('', countries).map((c) => {
+        list.replaceChildren(...filterCountries('', countries, table).map((c) => {
           const li = doc.createElement('li');
           li.id = `gp-opt-${c.id}`;
           li.dataset.id = c.id;

@@ -27,13 +27,13 @@
       <div id="gp-flags" class="gp-flags" role="group" aria-label="Choose the flag" hidden></div>
       <div id="gp-easy" class="gp-easy" role="group" aria-label="Choose the country" hidden></div>
       <div id="gp-medium" class="gp-medium" hidden>
-        <label for="gp-filter" class="gp-field-label">Country</label>
+        <label for="gp-filter" id="gp-filter-label" class="gp-field-label">Country</label>
         <input id="gp-filter" type="text" role="combobox" aria-controls="gp-list" aria-expanded="true" aria-autocomplete="list" placeholder="Type to filter" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
         <ul id="gp-list" class="gp-list" role="listbox" aria-label="Countries"></ul>
         <p id="gp-empty" class="gp-empty" role="status" hidden>No country matches</p>
       </div>
       <form id="gp-hard" class="gp-hard" autocomplete="off" hidden>
-        <label for="gp-text" class="gp-field-label">Country</label>
+        <label for="gp-text" id="gp-text-label" class="gp-field-label">Country</label>
         <div class="gp-hard-row">
           <input id="gp-text" type="text" placeholder="Type the name" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
           <button type="submit" id="gp-guess">Guess</button>

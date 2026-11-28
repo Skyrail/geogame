@@ -141,7 +141,7 @@ export async function answerCorrectly(page, { mode, level }) {
   if (mode === 'flag-pick') return page.locator(`#gp-flags button[data-id="${t.id}"]`).click();
   if (level === 'easy') return page.locator(`#gp-easy button[data-id="${t.id}"]`).click();
   if (level === 'medium') return page.locator(`#gp-list li[data-id="${t.id}"]`).click();
-  await page.locator('#gp-text').fill(t.name);
+  await page.locator('#gp-text').fill(mode === 'capital-name' ? t.capital : t.name);
   await page.locator('#gp-text').press('Enter');
 }
 

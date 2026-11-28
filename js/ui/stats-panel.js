@@ -53,11 +53,11 @@ export function initStatsPanel({ onClose, onReset } = {}, doc = document) {
   function renderMissed({ stats, nameOf, flagUrl }) {
     const mode = modeSelect.value;
     const world = Object.keys(stats.countries[mode] ?? {});
-    const items = weakest(stats, mode, world, undefined, nameOf).map((w) => {
+    const items = weakest(stats, mode, world, undefined, (id) => nameOf(id, mode)).map((w) => {
       const li = el('li', 'stats-row');
       const name = el('span', 'stats-line');
       if (flagUrl) name.append(buildFlagImg(doc, listFlagProps(flagUrl(w.id))));
-      name.append(nameOf(w.id));
+      name.append(nameOf(w.id, mode));
       li.append(name, el('span', 'stats-result', `missed ${w.missed} of ${w.seen}${w.shaky ? ` · shaky ${w.shaky}` : ''}`));
       return li;
     });
@@ -89,7 +89,7 @@ export function initStatsPanel({ onClose, onReset } = {}, doc = document) {
 
   const panel = {
     get isOpen() { return !overlay.hidden; },
-    // data: { stats, mode (the Most missed mode to show first), nameOf(id), flagUrl(id) | null }
+    // data: { stats, mode (the Most missed mode to show first), nameOf(id, mode) (the capital in the capital modes), flagUrl(id) | null }
     open(d) {
       data = d;
       fillModes(d.mode);

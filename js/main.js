@@ -14,10 +14,10 @@ import { createTimer } from './timer.js';
 import { loadGame, saveGame, clearGame, loadPrefs, savePrefs, loadStats, saveStats, clearStats } from './store.js';
 import { bestKey, recordGame, formatBest, weakest } from './stats.js';
 import { normaliseSettings, describeSettings, FLAG_MODES, LABEL_MODES } from './settings.js';
-import { capitalName, capitalLonLat } from './capitals.js';
+import { capitalName, capitalLonLat, capitalEntries, CAPITAL_ALT_NAMES } from './capitals.js';
 import { regionOptions, countriesInRegion, restorePool, hasMixedSubregions } from './regions.js';
 import { regionFrame } from './map/region-view.js';
-import { initGamePanel, formatStats, formatAnswer, formatTried, formatAmbiguous, MSG_UNKNOWN } from './ui/game-panel.js';
+import { initGamePanel, formatStats, formatAnswer, formatTried, formatAmbiguous, MSG_UNKNOWN, MSG_UNKNOWN_CAPITAL } from './ui/game-panel.js';
 import { preloadFlags } from './ui/flag-img.js';
 import { initEndPanel } from './ui/end-panel.js';
 import { initStatsPanel } from './ui/stats-panel.js';
@@ -96,11 +96,15 @@ const gameMode = (create, restore, opts) => ({
 });
 const findMode = gameMode(createFindCountry, restoreFindCountry, (s) => ({ maxTries: s.maxTries, hints: hasMixedSubregions(countries, s.region) }));
 const namedOpts = (s) => ({ maxTries: s.maxTries, level: s.level, all: countries });
+// Name the capital is Name's game with the capitals as the answers: every country's accepted capital names are matched and listed.
+const capitalList = capitalEntries(capitals, countries);
+const capitalOpts = (s) => ({ ...namedOpts(s), answer: { nameOf: (c) => capitalName(capitals, c.id), list: capitalList, table: CAPITAL_ALT_NAMES } });
 const MODES = {
   find: findMode,
   name: gameMode(createNameCountry, restoreNameCountry, namedOpts),
   'flag-name': findMode,
   'capital-find': findMode,
+  'capital-name': gameMode(createNameCountry, restoreNameCountry, capitalOpts),
   'flag-pick': gameMode(createFlagPick, restoreFlagPick, namedOpts),
 };
 // Games played by clicking the map: Find, Name the flag (whose map carries country-name labels) and Find the capital.
@@ -111,6 +115,10 @@ const showFlagNow = () => settings.showFlags || FLAG_MODES.includes(settings.mod
 // Shows the message for an answer ('correct' | 'wrong' | 'reveal') about country `id` (null: a Find click that missed every country).
 function say(type, id, km) {
   const c = id ? byId.get(id) : null;
+  if (c && settings.mode === 'capital-name') { // the capital is the answer: "✓ Nairobi", "That's Lima, the capital of Peru, 1,240 km away"
+    const a = formatAnswer({ type, km }, { name: capitalName(capitals, id), capitalOf: c.name, flagName: c.name, flagUrl: flagUrl(c), showFlag: showFlagNow() });
+    return panel.setMessage(a.text, a.kind, a.flag);
+  }
   const a = formatAnswer({ type, km }, { name: c?.name ?? null, flagUrl: c ? flagUrl(c) : null, showFlag: showFlagNow(), find: isClickGame(), capital: settings.mode === 'capital-find' });
   panel.setMessage(a.text, a.kind, a.flag);
 }
@@ -289,7 +297,10 @@ function setupAnswerUi() {
   panel.setMode(settings.mode, settings.level);
   setLabelsActive(svg, LABEL_MODES.includes(settings.mode) && settings.showNames); // the country-name overlay: the flag and capital modes' map, unless turned off
   if (isClickGame() || settings.mode === 'flag-pick') return;
-  if (settings.level === 'medium') panel.setCountryList(countries, onPick);
+  if (settings.level === 'medium') {
+    if (settings.mode === 'capital-name') panel.setCountryList(capitalList, onPick, CAPITAL_ALT_NAMES);
+    else panel.setCountryList(countries, onPick);
+  }
   if (settings.level === 'hard') panel.onGuess(onGuessText);
 }
 
@@ -301,10 +312,13 @@ function showEnd() {
   syncTimer();
   clearGame();
   setCountryTarget(svg, null);
+  setCapitalMarker(svg, null);
   setLabelsActive(svg, false);
   panel.hide();
   const results = game.results;
-  const named = (pred) => results.filter(pred).map(({ id }) => ({ id, name: byId.get(id).name }));
+  // The capital modes list "Kenya · Nairobi".
+  const label = (id) => (isCapitalMode() ? `${byId.get(id).name} · ${capitalName(capitals, id)}` : byId.get(id).name);
+  const named = (pred) => results.filter(pred).map(({ id }) => ({ id, name: label(id) }));
   const toReview = reviewIds(results);
   const { stats: updated, newBest } = recordGame(stats, {
     mode: settings.mode, level: settings.level, region: settings.region, count: settings.count, maxTries: settings.maxTries,
@@ -327,6 +341,7 @@ function showEnd() {
     {
       onSelect(id) {
         setCountryHighlight(svg, id);
+        showCapitalDot(id, results.find((r) => r.id === id)?.outcome === 'missed' ? 'missed' : 'correct'); // the capital modes show its dot
         cancelFly();
         cancelFly = flyTo(view, fitBeside(countryBox(byId.get(id), equalEarth), endPanel.width));
       },
@@ -503,10 +518,10 @@ panel.onSkip(() => {
 // What the game said about an answer: a map click (Find, Name the flag), a pick (Easy, Medium, Pick the flag) or a typed guess (Hard).
 function onResult(r) {
   if (r.type === 'ignored') return; // ignored answers aren't saved
-  if (r.type === 'unknown') return panel.setMessage(MSG_UNKNOWN, 'wrong'); // no try used, the text stays so it can be fixed
+  if (r.type === 'unknown') return panel.setMessage(settings.mode === 'capital-name' ? MSG_UNKNOWN_CAPITAL : MSG_UNKNOWN, 'wrong'); // no try used, the text stays so it can be fixed
   if (r.type === 'ambiguous') return panel.setMessage(formatAmbiguous(r.ids.map((id) => byId.get(id).name)), 'wrong');
   if (r.type === 'repeat') {
-    panel.setMessage(formatTried(byId.get(r.id).name), 'wrong');
+    panel.setMessage(formatTried(settings.mode === 'capital-name' ? capitalName(capitals, r.id) : byId.get(r.id).name), 'wrong');
     panel.clearAnswer();
     return;
   }
@@ -558,7 +573,7 @@ function showStartCard() {
     practiceCount: (s) => weakestFor(s).length,
     onPractice: startPractice,
     hasStats: stats.history.length > 0,
-    onStats: () => statsPanel.open({ stats, mode: prefs.mode, nameOf: (id) => byId.get(id).name, flagUrl: (id) => flagUrl(byId.get(id)) }),
+    onStats: () => statsPanel.open({ stats, mode: prefs.mode, nameOf: (id, mode) => (mode === 'capital-name' || mode === 'capital-find' ? capitalName(capitals, id) : byId.get(id).name), flagUrl: (id) => flagUrl(byId.get(id)) }),
     onSettingsChange(s) { prefs = s; savePrefs(s); },
   };
   if (restored) {
