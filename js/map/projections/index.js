@@ -4,8 +4,9 @@
 
 import equalEarth from './equal-earth.js';
 import mercator from './mercator.js';
+import winkelTripel from './winkel-tripel.js';
 
-export const PROJECTIONS = { 'equal-earth': equalEarth, mercator };
+export const PROJECTIONS = { 'equal-earth': equalEarth, mercator, 'winkel-tripel': winkelTripel };
 export const DEFAULT_PROJECTION = 'equal-earth';
 
 // → the id when it is a known projection, else the default.
