@@ -90,3 +90,13 @@ test('Reset needs two clicks, clears stats and leaves a saved game alone', async
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.locator('#game-panel')).toBeVisible();
 });
+
+test('the debug panel has a Clear stats button', async ({ page }) => {
+  await injectStats(page, STATS);
+  await openGame(page);
+  await expect(stats(page)).toBeVisible();
+  // The start card's scrim covers the debug panel, so dispatch the click rather than aiming at it.
+  await page.getByRole('button', { name: 'Clear stats' }).dispatchEvent('click');
+  await expect(stats(page)).toBeHidden();
+  await expect(page.locator('#start-best')).toHaveText('No best yet for these options');
+});

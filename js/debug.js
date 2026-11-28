@@ -2,7 +2,7 @@
 
 import { distanceToBorderKm } from './geo/distance.js';
 
-export function initDebug({ svg, countries, view, microstateCount, seed = null, getTarget = () => null, getTimer = () => null, getSettings = () => null, getChoices = () => null, onClearSave = () => {} }) {
+export function initDebug({ svg, countries, view, microstateCount, seed = null, getTarget = () => null, getTimer = () => null, getSettings = () => null, getChoices = () => null, onClearSave = () => {}, onClearStats = () => {} }) {
   const byId = new Map(countries.map((c) => [c.id, c]));
 
   const panel = document.createElement('div');
@@ -18,7 +18,7 @@ export function initDebug({ svg, countries, view, microstateCount, seed = null, 
     <div data-f="distance">Target – · click to measure</div>
     <div>Settings: <b data-f="settings">no game</b></div>
     <div data-row="choices" hidden>Choices: <b data-f="choices">–</b></div>
-    <div>Timer: <b data-f="timer">–</b> <button type="button" data-f="clear">Clear save</button></div>`;
+    <div>Timer: <b data-f="timer">–</b> <button type="button" data-f="clear">Clear save</button> <button type="button" data-f="clear-stats">Clear stats</button></div>`;
   document.body.append(panel);
 
   const f = (name) => panel.querySelector(`[data-f="${name}"]`);
@@ -49,6 +49,11 @@ export function initDebug({ svg, countries, view, microstateCount, seed = null, 
     showDistance();
   });
 
+  f('clear-stats').addEventListener('click', () => {
+    onClearStats();
+    f('clear-stats').textContent = 'Cleared';
+    setTimeout(() => { f('clear-stats').textContent = 'Clear stats'; }, 1000);
+  });
   f('clear').addEventListener('click', () => {
     onClearSave();
     f('clear').textContent = 'Cleared';

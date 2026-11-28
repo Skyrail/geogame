@@ -112,15 +112,14 @@ function preloadUpcoming() {
   const { order, index } = game.toJSON();
   preloadFlags([order[index], order[index + 1]].filter(Boolean).map((id) => flagUrl(byId.get(id))));
 }
-const statsPanel = initStatsPanel({
-  onClose: () => panel.focusStart(),
-  onReset() { // clears the stats key only: the saved game and prefs stay
-    clearStats();
-    stats = loadStats();
-    panel.refreshStart({ bests: stats.bests, practiceCount: (s) => weakestFor(s).length, hasStats: false });
-    return stats;
-  },
-});
+// Clears the stats key only (the saved game and prefs stay) and brings an open start card up to date.
+function resetStats() {
+  clearStats();
+  stats = loadStats();
+  panel.refreshStart({ bests: stats.bests, practiceCount: (s) => weakestFor(s).length, hasStats: false });
+  return stats;
+}
+const statsPanel = initStatsPanel({ onClose: () => panel.focusStart(), onReset: resetStats });
 const pauseMenu = initPauseMenu({
   onPause: pause,
   onResume: resume,
@@ -561,5 +560,5 @@ showStartCard();
 // ?debug: readout panel with a target-distance picker. Loaded lazily; normal play never fetches it.
 if (params.has('debug')) {
   const { initDebug } = await import('./debug.js');
-  debug = initDebug({ svg, countries, view, microstateCount: microstates.length, seed, getTarget: () => game?.current ?? null, getTimer: () => timer, getSettings: () => (game ? settingsLine() : null), getChoices: () => game?.choices ?? null, onClearSave: clearGame });
+  debug = initDebug({ svg, countries, view, microstateCount: microstates.length, seed, getTarget: () => game?.current ?? null, getTimer: () => timer, getSettings: () => (game ? settingsLine() : null), getChoices: () => game?.choices ?? null, onClearSave: clearGame, onClearStats: resetStats });
 }
