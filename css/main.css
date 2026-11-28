@@ -1,7 +1,14 @@
+:root {
+  --ocean: #cfe6f5;
+  --land: #e9e4d4;
+  --land-hover: #f2c46d;
+  --border: #7a7568;
+}
+
 html, body {
   margin: 0;
   height: 100%;
-  background: #cfe6f5;
+  background: var(--ocean);
   font-family: system-ui, sans-serif;
 }
 
@@ -9,4 +16,16 @@ html, body {
   display: block;
   width: 100vw;
   height: 100vh;
+}
+
+#map path {
+  fill: var(--land);
+  stroke: var(--border);
+  stroke-width: 0.6;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+#map path:hover {
+  fill: var(--land-hover);
 }
