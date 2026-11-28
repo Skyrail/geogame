@@ -1,7 +1,10 @@
-// One in-progress game in localStorage. Versioned and never throws (private mode, quota, bad JSON).
-// Checking the game against the country data is restoreFindCountry's job, not this module's.
+// One in-progress game, and the last-chosen options ("prefs"), in localStorage. Versioned and never throws
+// (private mode, quota, bad JSON). Checking the game against the country data is restoreFindCountry's job, not this module's.
+
+import { normaliseSettings } from './settings.js';
 
 export const KEY = 'geogame.v1.game';
+export const PREFS_KEY = 'geogame.v1.prefs';
 const VERSION = 1;
 
 function defaultStorage() {
@@ -10,9 +13,11 @@ function defaultStorage() {
 
 const isObject = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
 
-function remove(storage) {
-  try { storage?.removeItem(KEY); } catch { /* ignore */ }
+function removeKey(storage, key) {
+  try { storage?.removeItem(key); } catch { /* ignore */ }
 }
+
+const remove = (storage) => removeKey(storage, KEY);
 
 // → { v, savedAt, seed, settings, elapsedMs, game } or null.
 export function loadGame(storage = defaultStorage()) {
@@ -41,4 +46,24 @@ export function saveGame({ seed = null, settings = {}, elapsedMs = 0, game }, st
 
 export function clearGame(storage = defaultStorage()) {
   remove(storage);
+}
+
+// The last-chosen game options, kept apart from the game save. Always a complete, valid settings object.
+export function loadPrefs(storage = defaultStorage()) {
+  let raw;
+  try { raw = storage?.getItem(PREFS_KEY); } catch { return normaliseSettings(null); }
+  if (raw == null) return normaliseSettings(null);
+  let data;
+  try { data = JSON.parse(raw); } catch { removeKey(storage, PREFS_KEY); return normaliseSettings(null); }
+  if (!isObject(data) || data.v !== VERSION) { removeKey(storage, PREFS_KEY); return normaliseSettings(null); }
+  return normaliseSettings(data.settings);
+}
+
+export function savePrefs(settings, storage = defaultStorage()) {
+  try {
+    storage?.setItem(PREFS_KEY, JSON.stringify({ v: VERSION, settings: normaliseSettings(settings) }));
+    return true;
+  } catch {
+    return false;
+  }
 }

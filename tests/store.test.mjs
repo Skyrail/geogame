@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadGame, saveGame, clearGame, KEY } from '../js/store.js';
+import { loadGame, saveGame, clearGame, loadPrefs, savePrefs, KEY, PREFS_KEY } from '../js/store.js';
+import { DEFAULT_SETTINGS } from '../js/settings.js';
 
 function fakeStorage() {
   const m = new Map();
@@ -67,4 +68,57 @@ test('throwing storage never throws', () => {
   assert.equal(loadGame(s), null);
   assert.doesNotThrow(() => clearGame(s));
   assert.equal(loadGame(), null); // no localStorage in Node
+});
+
+// --- prefs ---
+test('prefs: round-trip', () => {
+  const s = fakeStorage();
+  const prefs = { maxTries: 5, timer: false, count: 20 };
+  assert.equal(savePrefs(prefs, s), true);
+  assert.deepEqual(loadPrefs(s), prefs);
+  assert.deepEqual(JSON.parse(s.map.get(PREFS_KEY)), { v: 1, settings: prefs });
+});
+
+test('prefs: nothing saved → defaults', () => {
+  assert.deepEqual(loadPrefs(fakeStorage()), DEFAULT_SETTINGS);
+});
+
+test('prefs: bad JSON → defaults and the key is removed', () => {
+  const s = fakeStorage();
+  s.setItem(PREFS_KEY, '{nope');
+  assert.deepEqual(loadPrefs(s), DEFAULT_SETTINGS);
+  assert.equal(s.map.has(PREFS_KEY), false);
+});
+
+test('prefs: wrong version or shape → defaults and the key is removed', () => {
+  for (const bad of [{ v: 2, settings: { maxTries: 5 } }, [], 'x', null]) {
+    const s = fakeStorage();
+    s.setItem(PREFS_KEY, JSON.stringify(bad));
+    assert.deepEqual(loadPrefs(s), DEFAULT_SETTINGS);
+    assert.equal(s.map.has(PREFS_KEY), false);
+  }
+});
+
+test('prefs: a partly bad stored object defaults only the bad key', () => {
+  const s = fakeStorage();
+  s.setItem(PREFS_KEY, JSON.stringify({ v: 1, settings: { maxTries: 9, timer: false, count: 10, extra: 1 } }));
+  assert.deepEqual(loadPrefs(s), { maxTries: 3, timer: false, count: 10 });
+});
+
+test('prefs: a throwing storage never throws', () => {
+  const boom = { getItem() { throw new Error('x'); }, setItem() { throw new Error('x'); }, removeItem() { throw new Error('x'); } };
+  assert.equal(savePrefs({ maxTries: 2 }, boom), false);
+  assert.deepEqual(loadPrefs(boom), DEFAULT_SETTINGS);
+  assert.deepEqual(loadPrefs(null), DEFAULT_SETTINGS);
+});
+
+test('prefs and the game save do not overwrite each other', () => {
+  const s = fakeStorage();
+  saveGame({ seed: 1, settings: { maxTries: 2 }, elapsedMs: 5, game }, s);
+  savePrefs({ maxTries: 5, timer: true, count: 50 }, s);
+  assert.deepEqual(loadGame(s).settings, { maxTries: 2 });
+  assert.equal(loadPrefs(s).maxTries, 5);
+  clearGame(s);
+  assert.equal(loadPrefs(s).count, 50);
+  assert.equal(loadGame(s), null);
 });
