@@ -45,10 +45,10 @@ html, body {
 }
 
 /* State is set from JS via setCountryState(), so a hovered microstate circle lights its outline too. */
-.countries path[data-state="hover"] { fill: var(--land-hover); }
-.countries path[data-state="correct"] { fill: var(--correct); }
-.countries path[data-state="missed"] { fill: var(--missed); }
-.countries path[data-state="wrong"] { fill: var(--wrong); }
+#map .countries path[data-state="hover"] { fill: var(--land-hover); }
+#map .countries path[data-state="correct"] { fill: var(--correct); }
+#map .countries path[data-state="missed"] { fill: var(--missed); }
+#map .countries path[data-state="wrong"] { fill: var(--wrong); }
 
 .zoom-controls {
   position: fixed;
