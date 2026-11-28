@@ -15,7 +15,7 @@ Then open http://localhost:8000/.
 ## Test
 
 ```
-node --test tests/
+node --test
 ```
 
 ## Rebuild the map data
