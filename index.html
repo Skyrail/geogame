@@ -13,6 +13,28 @@
     <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
     <button type="button" id="zoom-reset" aria-label="Reset view">⟲</button>
   </div>
+  <div id="game-panel" class="game-panel" hidden>
+    <div class="gp-row">
+      <span class="gp-label">Find:</span>
+      <strong id="gp-prompt" class="gp-prompt"></strong>
+      <span id="gp-tries" class="gp-tries" role="img" aria-label="3 tries left"><i></i><i></i><i></i></span>
+    </div>
+    <div id="gp-hint" class="gp-hint" hidden>Hint: <span></span></div>
+    <div class="gp-row gp-actions">
+      <span id="gp-message" class="gp-message" aria-live="polite"></span>
+      <button type="button" id="gp-skip">Skip</button>
+      <button type="button" id="gp-next" hidden>Next →</button>
+      <button type="button" id="gp-again" hidden>Play again</button>
+    </div>
+    <div id="gp-status" class="gp-status"></div>
+  </div>
+  <div id="start-overlay" class="overlay" hidden>
+    <div class="card" role="dialog" aria-labelledby="start-title">
+      <h1 id="start-title">Find the country</h1>
+      <p>Click each country as its name appears. 3 tries each.</p>
+      <button type="button" id="start-play">Play</button>
+    </div>
+  </div>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

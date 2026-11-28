@@ -104,3 +104,83 @@ html, body {
 }
 
 .debug-panel select { font: inherit; max-width: 220px; }
+
+[hidden] { display: none !important; }
+
+/* Game panel: top centre over the map. Only its own box takes clicks. */
+.game-panel {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 300px;
+  max-width: min(480px, calc(100vw - 24px));
+  box-sizing: border-box;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  color: #222;
+}
+
+.gp-row { display: flex; align-items: center; gap: 10px; }
+.gp-label { color: #555; }
+.gp-prompt { font-size: 22px; flex: 1; }
+
+.gp-tries { display: inline-flex; gap: 6px; }
+.gp-tries i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid #555;
+  box-sizing: border-box;
+}
+.gp-tries i.on { background: #555; }
+
+.gp-hint { margin-top: 4px; color: #444; }
+.gp-actions { margin-top: 6px; min-height: 30px; }
+.gp-message { flex: 1; font-weight: 600; }
+.gp-message[data-kind="wrong"] { color: #b42318; }
+.gp-message[data-kind="correct"] { color: #1a7f37; }
+.gp-message[data-kind="reveal"] { color: #9a6700; }
+.gp-status { margin-top: 6px; font-size: 13px; color: #555; font-variant-numeric: tabular-nums; }
+
+.game-panel button,
+.overlay button {
+  font: inherit;
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: #222;
+  cursor: pointer;
+}
+.game-panel button:hover,
+.overlay button:hover { background: #f4f4f4; }
+.game-panel button:focus-visible,
+.overlay button:focus-visible { outline: 2px solid #3b82f6; outline-offset: 2px; }
+#gp-next, #gp-again { background: #1a7f37; border-color: #1a7f37; color: #fff; }
+#gp-next:hover, #gp-again:hover { background: #166c2f; }
+
+/* Start overlay */
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(20, 30, 40, 0.45);
+  z-index: 10;
+}
+.overlay .card {
+  padding: 28px 36px;
+  text-align: center;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.3);
+}
+.overlay h1 { margin: 0 0 8px; font-size: 28px; }
+.overlay p { margin: 0 0 18px; color: #444; }
+.overlay button { font-size: 18px; padding: 8px 28px; background: #1a7f37; border-color: #1a7f37; color: #fff; }
+.overlay button:hover { background: #166c2f; }
