@@ -4,6 +4,7 @@ import { renderLabels, updateLabels, setLabelsActive, setLabelsOutside } from '.
 import * as vp from './map/viewport.js';
 import { hitTest } from './map/hit-test.js';
 import { initMouseInput, isTypingTarget } from './map/input-mouse.js';
+import { initTouchInput } from './map/input-touch.js';
 import { flyTo } from './map/fly-to.js';
 import { createFindCountry, restoreFindCountry } from './modes/find-country.js';
 import { createNameCountry, restoreNameCountry } from './modes/name-country.js';
@@ -74,6 +75,8 @@ initMouseInput(svg, view, {
   zoomOut: document.getElementById('zoom-out'),
   reset: document.getElementById('zoom-reset'),
 });
+
+initTouchInput(svg, view);
 
 // A tap/click (not the end of a drag: input-mouse.js swallows those) becomes a 'countryclick'.
 // An ocean click has id: null; a click outside the Equal Earth outline has lonLat: null.

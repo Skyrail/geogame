@@ -16,7 +16,11 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 720 } } }],
+  projects: [
+    { name: 'chromium', testIgnore: /touch-.*\.spec\.mjs/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 720 } } },
+    // M15: touch emulation (a phone profile: touch events, mobile viewport). Specs may override the viewport for landscape or a tablet.
+    { name: 'touch', testMatch: /touch-.*\.spec\.mjs/, use: { ...devices['Pixel 7'] } },
+  ],
   webServer: {
     command: `node tools/serve.mjs ${PORT}`,
     url: BASE,

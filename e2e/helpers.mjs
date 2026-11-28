@@ -204,3 +204,40 @@ export async function injectStats(page, stats) {
     if (!localStorage.getItem('geogame.v1.stats')) localStorage.setItem('geogame.v1.stats', JSON.stringify(value));
   }, { v: 1, bests: {}, history: [], countries: {}, ...stats });
 }
+
+// --- Touch (the `touch` project) ---
+// Raw touch events through the DevTools protocol: `page.touchscreen` only taps. Points are { x, y } in CSS pixels.
+export async function touchSession(page) {
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map((p, i) => ({ x: p.x, y: p.y, id: i })) });
+  return {
+    start: (...points) => send('touchStart', points),
+    move: (...points) => send('touchMove', points),
+    end: () => send('touchEnd', []),
+    // One-finger drag in a few steps.
+    async drag(from, to, steps = 6) {
+      await send('touchStart', [from]);
+      for (let i = 1; i <= steps; i++) await send('touchMove', [{ x: from.x + ((to.x - from.x) * i) / steps, y: from.y + ((to.y - from.y) * i) / steps }]);
+      await send('touchEnd', []);
+    },
+    // Two fingers moving between two pairs of points.
+    async pinch([a0, b0], [a1, b1], steps = 6) {
+      await send('touchStart', [a0, b0]);
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps, lerp = (p, q) => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t });
+        await send('touchMove', [lerp(a0, a1), lerp(b0, b1)]);
+      }
+      await send('touchEnd', []);
+    },
+  };
+}
+
+// The map's current view box as numbers [x, y, w, h].
+export const viewBox = async (page) => (await page.locator('#map').getAttribute('viewBox')).split(' ').map(Number);
+
+// The middle of a country's on-screen point (see findPoint), for a tap.
+export async function countryPoint(page, id) {
+  const pt = await findPoint(page, id);
+  if (!pt) throw new Error(`countryPoint: no tappable point for ${id}`);
+  return { x: pt[0], y: pt[1] };
+}

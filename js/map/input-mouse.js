@@ -1,5 +1,5 @@
 // Mouse/keyboard input → viewport calls. No view maths here: it only calls viewport.js and hit-test.js.
-// Pointer Events throughout so touch can be added later without a rewrite.
+// Mouse and pen only: touch (drag, pinch) is input-touch.js. Pointer Events throughout.
 
 import * as vp from './viewport.js';
 import { setCountryState } from './render.js';
@@ -53,7 +53,7 @@ export function initMouseInput(svg, view, buttons = {}) {
   let suppressClick = false;
   let drag = null; // { id, startX, startY, lastX, lastY, moved }
   svg.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || e.pointerType === 'touch') return;
     drag = { id: e.pointerId, startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY, moved: false };
   });
   svg.addEventListener('pointermove', (e) => {
@@ -99,6 +99,7 @@ export function initMouseInput(svg, view, buttons = {}) {
     hovered = null;
   };
   svg.addEventListener('pointerover', (e) => {
+    if (e.pointerType === 'touch') return; // a finger has no hover: the colour would stick after a tap
     const id = e.target.closest?.('.countries [data-id], .microstates [data-id]')?.dataset.id ?? null;
     if (id === hovered) return;
     clearHover();
