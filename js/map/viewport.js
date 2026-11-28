@@ -5,8 +5,16 @@
 import equalEarth from './projections/equal-earth.js';
 
 const SCALE = 100;
-export const W = 2 * equalEarth.project([180, 0])[0] * SCALE; // world width  ≈ 541.33
-export const H = 2 * equalEarth.project([0, 90])[1] * SCALE;  // world height ≈ 263.47
+
+// The world's size in map units comes from the active projection: its extent at lon ±180 and lat ±90 (see worldSize).
+// W and H are live bindings; setWorld() changes them. They start as Equal Earth's (W ≈ 541.33, H ≈ 263.47).
+export function worldSize(projection) {
+  const top = projection.maxLat ?? 90; // Mercator stops short of the poles
+  return [2 * projection.project([180, 0])[0] * SCALE, 2 * projection.project([0, top])[1] * SCALE];
+}
+export let W, H;
+export function setWorld(projection) { [W, H] = worldSize(projection); }
+setWorld(equalEarth);
 export const MIN_ZOOM = 1;
 export const MAX_ZOOM = 40;
 

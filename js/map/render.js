@@ -1,6 +1,7 @@
 // countries.json → SVG. The projection is a parameter: { project([lon, lat]) → [x, y] }.
 
 import { inRing } from '../geo/distance.js';
+import { worldSize } from './viewport.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const SCALE = 100;
@@ -150,9 +151,8 @@ function makeGroup(className, items, project) {
 // `territories` (optional) are decorative: drawn underneath, never interactive.
 // Classes, not ids, because the world group gets cloned for the east–west wrap.
 export function renderMap(svg, countries, projection, territories = []) {
-  const [maxX] = projection.project([180, 0]);
-  const [, maxY] = projection.project([0, 90]);
-  const w = maxX * SCALE, h = maxY * SCALE;
+  const [ww, wh] = worldSize(projection);
+  const w = ww / 2, h = wh / 2;
   svg.setAttribute('viewBox', `${r2(-w)} ${r2(-h)} ${r2(2 * w)} ${r2(2 * h)}`);
   svg.setAttribute('preserveAspectRatio', 'none'); // viewport.js always sets a viewBox with the client's aspect ratio
   svg.replaceChildren();

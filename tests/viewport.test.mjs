@@ -96,3 +96,15 @@ test('lerpView: endpoints, shortest way across the seam, log-space zoom', () => 
   near(Math.abs(vp.wrapX(vp.lerpView(s, t, 0.5).cx - s.cx)), 5, 1e-9);
   near(vp.lerpView({ cx: 0, cy: 0, zoom: 1 }, { cx: 0, cy: 0, zoom: 16 }, 0.5).zoom, 4, 1e-9);
 });
+
+test('worldSize follows the projection, and setWorld changes W and H', async () => {
+  const ee = (await import('../js/map/projections/equal-earth.js')).default;
+  const [w, h] = vp.worldSize(ee);
+  assert.ok(Math.abs(w - 541.33) < 0.5 && Math.abs(h - 263.47) < 0.5);
+  const fake = { project: ([lon, lat]) => [lon / 100, lat / 100], maxLat: 45 };
+  vp.setWorld(fake);
+  assert.equal(vp.W, 360);
+  assert.equal(vp.H, 90);
+  vp.setWorld(ee);
+  assert.equal(vp.W, w);
+});

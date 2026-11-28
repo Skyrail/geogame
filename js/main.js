@@ -38,6 +38,7 @@ async function loadJson(path) {
 const svg = document.getElementById('map');
 // Data URLs resolve against this module, not the page, so they follow the code into a build's versioned folder (M16).
 const [{ countries, territories }, { capitals }] = await Promise.all([loadJson(new URL('../data/countries.json', import.meta.url)), loadJson(new URL('../data/capitals.json', import.meta.url))]); // capitals: { [countryId]: { name, lonLat, also } }
+vp.setWorld(equalEarth);
 const { microstates } = renderMap(svg, countries, equalEarth, territories);
 renderLabels(svg, countries, equalEarth);
 
