@@ -2,7 +2,7 @@
 
 import { distanceToBorderKm } from './geo/distance.js';
 
-export function initDebug({ svg, countries, view, microstateCount }) {
+export function initDebug({ svg, countries, view, microstateCount, seed = null, getTarget = () => null }) {
   const byId = new Map(countries.map((c) => [c.id, c]));
 
   const panel = document.createElement('div');
@@ -11,6 +11,7 @@ export function initDebug({ svg, countries, view, microstateCount }) {
     <div>Hover: <b data-f="hover">–</b></div>
     <div>Click: <b data-f="click">–</b></div>
     <div>Zoom: <b data-f="zoom">1.0×</b> · microstates: <b>${microstateCount}</b></div>
+    <div>Playing: <b data-f="playing">–</b> · seed: <b>${seed ?? 'random'}</b></div>
     <label>Target
       <select data-f="target"></select>
     </label>
@@ -45,6 +46,13 @@ export function initDebug({ svg, countries, view, microstateCount }) {
     showDistance();
   });
 
+  // Called by main.js whenever the current question changes, so you can play quickly by hand.
+  const refresh = () => {
+    const t = getTarget();
+    f('playing').textContent = t ? `${t.name} (${t.id})` : '–';
+  };
+
   view.onChange((state) => { f('zoom').textContent = `${state.zoom.toFixed(1)}×`; });
   select.value = 'FRA';
+  return { refresh };
 }
