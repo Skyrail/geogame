@@ -3,10 +3,12 @@
 //   medium: pick from a list of all countries
 //   hard:   type the name
 // `countries` is the pool being played (a region, say); `all` is every country (what Hard matches and Medium lists).
+// `answer` (optional) turns it into "Name the capital": { nameOf(country) → the primary answer, list: stand-ins shaped like countries
+// (id, name, altNames) for every country's accepted answers, table: extra spellings }. Without it the answer is the country's name.
 // Also the helpers Pick the flag shares: Easy's nearby choices, the first-letter hint and checking saved wrong picks.
 
 import { countryDistanceKm, nearestCountries } from '../geo/nearby.js';
-import { matchCountry, normaliseName } from '../names.js';
+import { matchCountry, normaliseName, ALT_NAMES } from '../names.js';
 import { shuffle } from '../rng.js';
 import { createRound, extendRound, newRoundData, validateRoundData, DEFAULT_MAX_TRIES } from './round.js';
 
@@ -50,8 +52,9 @@ export function restoreNameCountry(countries, data, { maxTries = DEFAULT_MAX_TRI
 function buildGame(order, init, opts, restored) {
   const {
     maxTries = DEFAULT_MAX_TRIES, level = 'medium', rng = Math.random, pool,
-    all = pool, nearestFn = nearestCountries, distanceFn = countryDistanceKm,
+    all = pool, nearestFn = nearestCountries, distanceFn = countryDistanceKm, answer = null,
   } = opts;
+  const answerName = answer ? answer.nameOf : (c) => c.name; // what the player is asked for, shown in choices and the hint
   const byId = new Map([...pool, ...all].map((c) => [c.id, c]));
   const easy = level === 'easy';
 
@@ -61,7 +64,7 @@ function buildGame(order, init, opts, restored) {
 
   const round = createRound(order, init, {
     maxTries,
-    hintFor: firstLetterHint,
+    hintFor: (c) => firstLetterHint({ name: answerName(c) }),
     onAdvance: () => { tried = []; choices = makeChoices(); },
   });
   choices ??= makeChoices();
@@ -79,10 +82,22 @@ function buildGame(order, init, opts, restored) {
 
   const status = () => ({ triesLeft: round.triesLeft, hint: round.hint });
 
+  // Hard, capitals: match the typed text against every country's accepted capital names. A name two countries share
+  // (Jerusalem) counts when the target is one of them; otherwise it is taken as the first of them not yet tried.
+  function guessCapital(text) {
+    const m = matchCountry(text, answer.list, answer.table ?? ALT_NAMES);
+    if (m.type === 'unknown') return { type: 'unknown', ...status() };
+    const ids = m.type === 'match' ? [m.id] : m.ids;
+    if (ids.includes(round.current.id)) return correct(round.current.id);
+    const fresh = ids.filter((id) => !tried.includes(id));
+    if (!fresh.length) return { type: 'repeat', id: ids[0], ...status() };
+    return wrong(fresh[0]);
+  }
+
   return extendRound(round, {
     get level() { return level; },
     get tried() { return [...tried]; },
-    get choices() { return choices ? choices.map((id) => ({ id, name: byId.get(id).name })) : null; },
+    get choices() { return choices ? choices.map((id) => ({ id, name: answerName(byId.get(id)) })) : null; },
 
     // Easy and Medium: the player picked a country.
     pick(id) {
@@ -94,6 +109,7 @@ function buildGame(order, init, opts, restored) {
     // Hard: the player typed a name.
     guessText(text) {
       if (round.phase !== 'asking' || level !== 'hard') return { type: 'ignored' };
+      if (answer) return guessCapital(text);
       const m = matchCountry(text, all);
       if (m.type === 'unknown') return { type: 'unknown', ...status() };
       if (m.type === 'ambiguous') return { type: 'ambiguous', ids: m.ids, ...status() };

@@ -189,3 +189,78 @@ test('review (only): a 1-country Easy Name game still offers 4 choices from the 
   const ids = new Set(region.map((c) => c.id));
   assert.ok(g.choices.every((c) => ids.has(c.id)));
 });
+
+// --- Name the capital: the same game with an answer-name source ---
+const { capitals } = JSON.parse(readFileSync(new URL('../data/capitals.json', import.meta.url), 'utf8'));
+const { capitalEntries, capitalName } = await import('../js/capitals.js');
+const answer = { nameOf: (c) => capitalName(capitals, c.id), list: capitalEntries(capitals, all), table: {} };
+const makeCap = (level, opts = {}) => make(level, { answer, ...opts });
+
+test('capital game: a full game at each level plays to complete with the capitals as answers', () => {
+  for (const level of ['easy', 'medium', 'hard']) {
+    const g = makeCap(level, { limit: 8 });
+    while (!g.isComplete()) {
+      const t = g.current;
+      const r = level === 'hard' ? g.guessText(capitalName(capitals, t.id)) : g.pick(t.id);
+      assert.equal(r.type, 'correct', level);
+    }
+    assert.deepEqual(g.stats, { found: 8, missed: 0, total: 8, remaining: 0, firstTry: 8 });
+  }
+});
+
+test('capital game: Easy choices carry capital names; the country game still carries country names', () => {
+  const g = makeCap('easy');
+  assert.equal(g.choices.length, 4);
+  for (const c of g.choices) assert.equal(c.name, capitalName(capitals, c.id));
+  assert.deepEqual(make('easy').choices.map((c) => c.name), make('easy').choices.map((c) => byId(c.id).name));
+});
+
+test('capital game: Hard takes the primary, an also name and a typo; unknown costs nothing; a repeat is free', () => {
+  const g = makeCap('hard', { limit: 40 });
+  const country = g.current;
+  const name = capitalName(capitals, country.id);
+  assert.equal(g.guessText('Atlantis').type, 'unknown');
+  assert.equal(g.triesLeft, 3);
+  const other = all.find((c) => c.id !== country.id && capitalName(capitals, c.id) && !capitals[c.id].also.length);
+  let r = g.guessText(capitalName(capitals, other.id));
+  assert.equal(r.type, 'wrong');
+  assert.equal(r.id, other.id); // the guessed country, so the shell can flash it and say whose capital it is
+  assert.equal(g.guessText(capitalName(capitals, other.id).toUpperCase()).type, 'repeat');
+  assert.equal(g.triesLeft, 2);
+  assert.equal(g.guessText(name.slice(0, -1) + (name.endsWith('a') ? 'e' : 'a')).type, name.length < 5 ? 'wrong' : 'correct'); // one typo, longer names only
+});
+
+test('capital game: the last-try hint starts with the capital\'s first letter', () => {
+  const g = makeCap('medium');
+  const first = capitalName(capitals, g.current.id)[0].toUpperCase();
+  g.pick(wrongOther(g));
+  const r = g.pick(wrongOther(g));
+  assert.equal(r.hint, `Starts with ${first}`);
+});
+
+test('capital game: Jerusalem is right for Israel and for Palestine; for another country it is a wrong guess at one of them', () => {
+  for (const id of ['ISR', 'PSX']) {
+    const g = makeCap('hard', { only: [id], pool: all });
+    assert.equal(g.current.id, id);
+    assert.equal(g.guessText('Jerusalem').type, 'correct', id);
+  }
+  const g = makeCap('hard', { only: ['JOR'], pool: all });
+  const r = g.guessText('Jerusalem');
+  assert.equal(r.type, 'wrong');
+  assert.ok(['ISR', 'PSX'].includes(r.id));
+});
+
+test('capital game: an also name (Cape Town for South Africa) is correct', () => {
+  const g = makeCap('hard', { only: ['ZAF'], pool: all });
+  assert.equal(g.guessText('cape town').type, 'correct');
+});
+
+test('capital game saves and restores like Name', () => {
+  const g = makeCap('easy', { limit: 5 });
+  g.pick(wrongOther(g));
+  const json = JSON.parse(JSON.stringify(g.toJSON()));
+  const back = restoreNameCountry(all, json, { level: 'easy', all, nearestFn, distanceFn, answer, maxTries: 3 });
+  assert.deepEqual(back.tried, g.tried);
+  assert.deepEqual(back.choices, g.choices);
+  assert.equal(back.current.id, g.current.id);
+});

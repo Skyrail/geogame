@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatKm, formatStats, introText, MODE_BLURBS, settingsRows, modeUi, formatAnswer, regionChoices, formatSavedLine, bestLine, formatWrongGuess, formatTried, formatReveal, formatAmbiguous, MSG_UNKNOWN } from '../js/ui/game-panel.js';
+import { formatKm, formatStats, introText, MODE_BLURBS, settingsRows, modeUi, formatAnswer, regionChoices, formatSavedLine, bestLine, formatWrongGuess, formatWrongCapital, formatTried, formatReveal, formatAmbiguous, MSG_UNKNOWN } from '../js/ui/game-panel.js';
 
 test('formatKm: rounded, grouped, under 1 km, null guard', () => {
   assert.equal(formatKm(412.4), '412 km out');
@@ -171,4 +171,12 @@ test('capital modes: intro text, option rows and panel parts', () => {
 test('Country names on map row: the flag and capital modes only', () => {
   const rows = Object.fromEntries(['find', 'name', 'flag-name', 'flag-pick', 'capital-name', 'capital-find'].map((m) => [m, settingsRows(m).names]));
   assert.deepEqual(rows, { find: false, name: false, 'flag-name': true, 'flag-pick': true, 'capital-name': true, 'capital-find': true });
+});
+
+test('formatWrongCapital: whose capital it is, then the distance', () => {
+  assert.equal(formatWrongCapital('Lima', 'Peru', 1240.4), "That's Lima, the capital of Peru, 1,240 km away");
+  assert.equal(formatWrongCapital('Lima', 'Peru', 0), "That's Lima, the capital of Peru, a neighbour");
+  assert.equal(formatWrongCapital('Lima', 'Peru', 0.2), "That's Lima, the capital of Peru, 1 km away");
+  assert.equal(formatWrongCapital('Lima', 'Peru', null), "That's Lima, the capital of Peru");
+  assert.equal(formatWrongCapital('Washington, D.C.', 'United States', 5), "That's Washington, D.C., the capital of United States, 5 km away"); // a comma in the capital's own name
 });

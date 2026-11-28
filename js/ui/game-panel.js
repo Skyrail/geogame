@@ -104,6 +104,12 @@ export function formatWrongGuess(name, km) {
   if (km === 0) return `That's ${name}, a neighbour`;
   return `That's ${name}, ${Math.max(1, Math.round(km)).toLocaleString('en-GB')} km away`;
 }
+// Name the capital: "That's Lima, the capital of Peru, 1,240 km away" / "…, a neighbour" (0 km) / no distance when unknown.
+export function formatWrongCapital(capital, country, km) {
+  const base = `That's ${capital}, the capital of ${country}`;
+  if (km == null) return base;
+  return km === 0 ? `${base}, a neighbour` : `${base}, ${Math.max(1, Math.round(km)).toLocaleString('en-GB')} km away`;
+}
 export const formatTried = (name) => `You've tried ${name}`;
 export const formatReveal = (name) => `It's ${name}`;
 // "Which one? A or B" (A, B or C for more).
