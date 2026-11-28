@@ -425,7 +425,7 @@ export function initGamePanel(doc = document) {
     // saved: { mode, found, missed, total, elapsedMs, timer } shows Continue / New game instead of Play (timer false hides the time).
     // settings / onSettingsChange drive the Options disclosure, which applies to Play and New game only.
     // regionOptions: regionOptions(countries), the choices for the Region select.
-    showStart({ settings = DEFAULT_SETTINGS, totalCountries: total = 0, regionOptions = [], onSettingsChange: onChange, bests: standing = {}, practiceCount: countWeak = () => 0, onPractice, hasStats = false, onStats, onPlay, saved = null, onContinue, onNewGame } = {}) {
+    showStart({ settings = DEFAULT_SETTINGS, totalCountries: total = 0, regionOptions = [], onSettingsChange: onChange, bests: standing = {}, practiceCount: countWeak = () => 0, onPractice, onStats, onPlay, saved = null, onContinue, onNewGame } = {}) {
       totalCountries = total;
       onSettingsChange = onChange ?? null;
       options.open = false;
@@ -444,7 +444,6 @@ export function initGamePanel(doc = document) {
       cont.onclick = closeOverlay(onContinue);
       fresh.onclick = closeOverlay(onNewGame);
       practice.onclick = closeOverlay(onPractice);
-      statsBtn.hidden = !hasStats;
       statsBtn.onclick = () => onStats?.();
       if (saved) {
         savedLine.textContent = formatSavedLine(saved);
@@ -453,16 +452,15 @@ export function initGamePanel(doc = document) {
         play.focus();
       }
     },
-    // The stats changed under an open card (a reset): the best line, the Practise count and the Stats button follow.
-    refreshStart({ bests: standing, practiceCount: countWeak, hasStats: any }) {
+    // The stats changed under an open card (a reset): the best line and the Practise count follow.
+    refreshStart({ bests: standing, practiceCount: countWeak }) {
       bests = standing;
       weakCount = countWeak;
-      statsBtn.hidden = !any;
       if (current) renderSettings(current);
     },
-    // Focus goes back to the card's Stats button (or its main button when that is hidden), e.g. after the Stats panel closes.
+    // Focus goes back to the card's Stats button, e.g. after the Stats panel closes.
     focusStart() {
-      (statsBtn.hidden ? [cont, play].find((b) => !b.hidden) : statsBtn)?.focus();
+      statsBtn.focus();
     },
     get overlayOpen() { return !overlay.hidden; },
     // Shows the game panel without the start card (a review starts from the end screen). The start overlay is already closed then.

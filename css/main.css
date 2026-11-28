@@ -425,3 +425,7 @@ body.end-open .zoom-controls { right: calc(320px + 16px); }
 .stats-mode select { font: inherit; margin-left: 6px; }
 .stats-list img.ep-flag { vertical-align: -3px; margin-right: 6px; }
 .overlay .start-actions button.confirm { color: var(--msg-wrong); border-color: var(--msg-wrong); background: var(--btn-bg); }
+.stats-note { margin: 0 0 8px; font-size: 13px; color: var(--text-muted); }
+.stats-data-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.overlay .stats-data-actions button { font-size: 15px; padding: 6px 16px; }
+.overlay button:disabled { opacity: 0.5; cursor: default; }

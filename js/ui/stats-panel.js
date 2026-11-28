@@ -1,6 +1,6 @@
 // The Stats panel: bests, recent games, most missed, reset. Plain DOM over the start card; no game or storage logic.
 
-import { formatBest, formatDate, weakest } from '../stats.js';
+import { formatBest, formatDate, weakest, hasAnyStats } from '../stats.js';
 import { MODE_OPTIONS, MODE_LABELS } from '../settings.js';
 import { buildFlagImg, listFlagProps } from './flag-img.js';
 
@@ -14,11 +14,12 @@ export function badgesFor(entry) {
 
 // getTime: injectable for tests of the confirm timeout. onClose runs when the panel closes (the caller restores focus);
 // onReset runs after a confirmed reset (the caller clears the stored stats and returns the fresh stats object).
-export function initStatsPanel({ onClose, onReset } = {}, doc = document) {
+export function initStatsPanel({ onClose, onReset, onExport } = {}, doc = document) {
   const $ = (id) => doc.getElementById(id);
   const overlay = $('stats-overlay'), bestsEl = $('stats-bests'), recentEl = $('stats-recent'), missedEl = $('stats-missed');
   const modeSelect = $('stats-mode'), resetBtn = $('stats-reset'), closeBtn = $('stats-close');
-  let data = null; // { stats, mode, nameOf, flagUrl }
+  const exportAll = $('data-export-all'), exportGame = $('data-export-game');
+  let data = null; // { stats, mode, nameOf, flagUrl, hasSavedGame }
   let resetTimer = null;
 
   const el = (tag, className, text) => {
@@ -68,6 +69,8 @@ export function initStatsPanel({ onClose, onReset } = {}, doc = document) {
     renderBests(data);
     renderRecent(data);
     renderMissed(data);
+    resetBtn.disabled = !hasAnyStats(data.stats);   // nothing to reset
+    exportGame.disabled = !data.hasSavedGame;        // nothing saved to export
   }
 
   function fillModes(mode) {
@@ -89,7 +92,8 @@ export function initStatsPanel({ onClose, onReset } = {}, doc = document) {
 
   const panel = {
     get isOpen() { return !overlay.hidden; },
-    // data: { stats, mode (the Most missed mode to show first), nameOf(id, mode) (the capital in the capital modes), flagUrl(id) | null }
+    // data: { stats, mode (the Most missed mode to show first), nameOf(id, mode) (the capital in the capital modes), flagUrl(id) | null,
+//   hasSavedGame (enables Export saved game) }
     open(d) {
       data = d;
       fillModes(d.mode);
@@ -106,6 +110,8 @@ export function initStatsPanel({ onClose, onReset } = {}, doc = document) {
     },
   };
 
+  exportAll.addEventListener('click', () => onExport?.('everything'));
+  exportGame.addEventListener('click', () => { if (!exportGame.disabled) onExport?.('game'); });
   modeSelect.addEventListener('change', () => data && renderMissed(data));
   closeBtn.addEventListener('click', () => panel.close());
   overlay.addEventListener('click', (e) => { if (e.target === overlay) panel.close(); });
@@ -114,6 +120,7 @@ export function initStatsPanel({ onClose, onReset } = {}, doc = document) {
   });
   // Two clicks, like the pause menu: Reset stats → Really reset? (back after about 3 s).
   resetBtn.addEventListener('click', () => {
+    if (resetBtn.disabled) return;
     if (resetTimer === null) {
       resetBtn.textContent = 'Really reset?';
       resetBtn.classList.add('confirm');

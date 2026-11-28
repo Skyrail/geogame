@@ -11,6 +11,9 @@ export const STATS_VERSION = 1;
 export const HISTORY_LIMIT = 20;
 export const WEAKEST_COUNT = 10;
 
+// Is there anything recorded at all (a best, a game in the history, or a per-country record)?
+export const hasAnyStats = (s) => Object.keys(s.bests).length > 0 || s.history.length > 0 || Object.keys(s.countries).length > 0;
+
 export const emptyStats = () => ({ v: STATS_VERSION, bests: {}, history: [], countries: {} });
 
 // The set of options a best belongs to: 'name|hard|europe|all|3', 'find|-|world|20|1'. The timer isn't part of it.

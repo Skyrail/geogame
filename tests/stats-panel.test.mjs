@@ -4,7 +4,7 @@ import { initStatsPanel, badgesFor } from '../js/ui/stats-panel.js';
 import { emptyStats, recordGame } from '../js/stats.js';
 import { fakeDoc } from './helpers/fake-dom.mjs';
 
-const IDS = ['stats-overlay', 'stats-bests', 'stats-recent', 'stats-missed', 'stats-mode', 'stats-reset', 'stats-close'];
+const IDS = ['stats-overlay', 'stats-bests', 'stats-recent', 'stats-missed', 'stats-mode', 'stats-reset', 'stats-close', 'data-export-all', 'data-export-game'];
 const NAMES = { FRA: 'France', MLI: 'Mali', DEU: 'Germany' };
 const nameOf = (id) => NAMES[id];
 const g = { mode: 'find', level: 'medium', region: null, count: null, maxTries: 3, poolSize: 198, kind: 'game', endedEarly: false, found: 3, total: 3,
@@ -22,8 +22,9 @@ function setup(extra = {}) {
   const doc = fakeDoc(IDS);
   doc.els['stats-overlay'].hidden = true;
   const calls = { closed: 0, reset: 0 };
-  const panel = initStatsPanel({ onClose: () => { calls.closed++; }, onReset: () => { calls.reset++; return emptyStats(); } }, doc);
-  const data = { stats: stats(), mode: 'find', nameOf, flagUrl: null, ...extra };
+  calls.exports = [];
+  const panel = initStatsPanel({ onClose: () => { calls.closed++; }, onReset: () => { calls.reset++; return emptyStats(); }, onExport: (k) => calls.exports.push(k) }, doc);
+  const data = { stats: stats(), mode: 'find', nameOf, flagUrl: null, hasSavedGame: true, ...extra };
   return { doc, panel, calls, data, texts: (id) => doc.els[id].children.map((li) => li.textContent) };
 }
 
@@ -105,4 +106,34 @@ test('Reset stats needs two clicks, then shows the empty state', () => {
   assert.equal(calls.reset, 1);
   assert.equal(btn.textContent, 'Reset stats');
   assert.deepEqual(texts('stats-recent'), ['No games yet.']);
+});
+
+test('export buttons call onExport with their kind; Export saved game is disabled without a saved game', () => {
+  const { doc, panel, calls, data } = setup();
+  panel.open(data);
+  assert.ok(!doc.els['data-export-all'].disabled);
+  doc.els['data-export-all'].emit('click');
+  doc.els['data-export-game'].emit('click');
+  assert.deepEqual(calls.exports, ['everything', 'game']);
+  calls.exports.length = 0;
+  panel.open({ ...data, hasSavedGame: false });
+  assert.equal(doc.els['data-export-game'].disabled, true);
+  doc.els['data-export-game'].emit('click');
+  assert.deepEqual(calls.exports, []);
+  doc.els['data-export-all'].emit('click'); // Export everything always works
+  assert.deepEqual(calls.exports, ['everything']);
+});
+
+test('Reset stats is disabled when there are no stats, and after a reset', () => {
+  const { doc, panel, calls, data } = setup();
+  panel.open({ ...data, stats: emptyStats() });
+  assert.equal(doc.els['stats-reset'].disabled, true);
+  doc.els['stats-reset'].emit('click');
+  assert.equal(doc.els['stats-reset'].classList !== undefined && doc.els['stats-reset'].className.includes('confirm'), false); // no confirm prompt
+  assert.equal(calls.reset, 0);
+  panel.open(data);
+  assert.ok(!doc.els['stats-reset'].disabled);
+  doc.els['stats-reset'].emit('click');
+  doc.els['stats-reset'].emit('click');
+  assert.equal(doc.els['stats-reset'].disabled, true); // reset done: nothing left to reset
 });

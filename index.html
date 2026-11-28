@@ -74,7 +74,7 @@
         <button type="button" id="start-continue" hidden>Continue</button>
         <button type="button" id="start-new" class="secondary" hidden>New game</button>
         <button type="button" id="start-practice" class="secondary" hidden></button>
-        <button type="button" id="start-stats" class="secondary" hidden>Stats</button>
+        <button type="button" id="start-stats" class="secondary">Stats</button>
       </div>
     </div>
   </div>
@@ -88,6 +88,15 @@
           <h2>Most missed</h2>
           <label class="stats-mode">Mode <select id="stats-mode"></select></label>
           <ul id="stats-missed" class="stats-list"></ul>
+        </section>
+        <section id="stats-data">
+          <h2>Your data</h2>
+          <p class="stats-note">Download your saved game, options and stats as a file, or load one back. Nothing leaves your browser.</p>
+          <div class="stats-data-actions">
+            <button type="button" id="data-export-all" class="secondary">Export everything</button>
+            <button type="button" id="data-export-game" class="secondary">Export saved game</button>
+          </div>
+          <p id="data-message" class="stats-note" role="status" hidden></p>
         </section>
       </div>
       <div class="start-actions">

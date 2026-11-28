@@ -2,7 +2,7 @@
 // (private mode, quota, bad JSON). Checking the game against the country data is restoreFindCountry's job, not this module's.
 
 import { normaliseSettings } from './settings.js';
-import { emptyStats, parseStats } from './stats.js';
+import { emptyStats, parseStats, hasAnyStats } from './stats.js';
 
 export const KEY = 'geogame.v1.game';
 export const PREFS_KEY = 'geogame.v1.prefs';
@@ -110,4 +110,10 @@ export function saveStats(stats, storage = defaultStorage()) {
 
 export function clearStats(storage = defaultStorage()) {
   removeKey(storage, STATS_KEY);
+}
+
+// What an export holds, read from storage now: { game (the checked save or null), prefs (the settings), stats (or null when none) }.
+export function readExportParts(storage = defaultStorage()) {
+  const stats = loadStats(storage);
+  return { game: loadGame(storage), prefs: loadPrefs(storage), stats: hasAnyStats(stats) ? stats : null };
 }

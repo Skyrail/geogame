@@ -4,7 +4,7 @@
 
 import { normaliseSave } from './store.js';
 import { MODE_OPTIONS, MODE_LABELS, LEVEL_MODES, normaliseSettings } from './settings.js';
-import { parseStats, isBetter, HISTORY_LIMIT, STATS_VERSION } from './stats.js';
+import { parseStats, isBetter, hasAnyStats, HISTORY_LIMIT, STATS_VERSION } from './stats.js';
 
 export const APP = 'geogame';
 export const FILE_VERSION = 1;
@@ -25,8 +25,6 @@ export function exportFileName(kind, date) {
   return kind === 'game' ? `geogame-game-${d}.json` : `geogame-${d}.json`;
 }
 
-const hasStats = (s) => isObject(s) && (Object.keys(s.bests ?? {}).length > 0 || (s.history ?? []).length > 0 || Object.keys(s.countries ?? {}).length > 0);
-
 // parts: { game, prefs, stats }, each as read from storage or null when there is none (`prefs` is the settings object).
 // kind: 'everything' | 'game' (only the saved game). Parts that don't exist are left out. → the file object.
 export function buildExport({ game = null, prefs = null, stats = null } = {}, kind, now) {
@@ -34,7 +32,7 @@ export function buildExport({ game = null, prefs = null, stats = null } = {}, ki
   if (game) file.game = game;
   if (file.kind === 'everything') {
     if (prefs) file.prefs = { settings: prefs };
-    if (hasStats(stats)) file.stats = stats;
+    if (stats && hasAnyStats(stats)) file.stats = stats;
   }
   return file;
 }

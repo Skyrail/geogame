@@ -11,7 +11,9 @@ import { createFlagPick, restoreFlagPick } from './modes/flag-pick.js';
 import { flagUrl } from './flags.js';
 import { mulberry32 } from './rng.js';
 import { createTimer } from './timer.js';
-import { loadGame, saveGame, clearGame, loadPrefs, savePrefs, loadStats, saveStats, clearStats } from './store.js';
+import { loadGame, saveGame, clearGame, loadPrefs, savePrefs, loadStats, saveStats, clearStats, readExportParts } from './store.js';
+import { buildExport, exportFileName } from './transfer.js';
+import { downloadText } from './ui/download.js';
 import { bestKey, recordGame, formatBest, weakest } from './stats.js';
 import { normaliseSettings, describeSettings, FLAG_MODES, LABEL_MODES } from './settings.js';
 import { capitalName, capitalLonLat, capitalEntries, CAPITAL_ALT_NAMES } from './capitals.js';
@@ -136,10 +138,15 @@ function preloadUpcoming() {
 function resetStats() {
   clearStats();
   stats = loadStats();
-  panel.refreshStart({ bests: stats.bests, practiceCount: (s) => weakestFor(s).length, hasStats: false });
+  panel.refreshStart({ bests: stats.bests, practiceCount: (s) => weakestFor(s).length });
   return stats;
 }
-const statsPanel = initStatsPanel({ onClose: () => panel.focusStart(), onReset: resetStats });
+// Downloads the player's data as JSON, read from storage now (a live game is saved there on every answer).
+function exportData(kind) {
+  const now = new Date();
+  downloadText(exportFileName(kind, now), JSON.stringify(buildExport(readExportParts(), kind, now), null, 2));
+}
+const statsPanel = initStatsPanel({ onClose: () => panel.focusStart(), onReset: resetStats, onExport: exportData });
 const pauseMenu = initPauseMenu({
   onPause: pause,
   onResume: resume,
@@ -572,8 +579,7 @@ function showStartCard() {
     regionOptions: regionOptions(countries),
     practiceCount: (s) => weakestFor(s).length,
     onPractice: startPractice,
-    hasStats: stats.history.length > 0,
-    onStats: () => statsPanel.open({ stats, mode: prefs.mode, nameOf: (id, mode) => (mode === 'capital-name' || mode === 'capital-find' ? capitalName(capitals, id) : byId.get(id).name), flagUrl: (id) => flagUrl(byId.get(id)) }),
+    onStats: () => statsPanel.open({ stats, mode: prefs.mode, nameOf: (id, mode) => (mode === 'capital-name' || mode === 'capital-find' ? capitalName(capitals, id) : byId.get(id).name), flagUrl: (id) => flagUrl(byId.get(id)), hasSavedGame: loadGame() !== null }),
     onSettingsChange(s) { prefs = s; savePrefs(s); },
   };
   if (restored) {

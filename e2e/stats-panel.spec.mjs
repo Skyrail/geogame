@@ -15,9 +15,14 @@ const STATS = {
 const stats = (page) => page.locator('#start-stats');
 const overlay = (page) => page.locator('#stats-overlay');
 
-test('hidden with no stats', async ({ page }) => {
+test('the Stats button is there on a fresh browser, and the panel shows its empty state', async ({ page }) => {
   await openGame(page);
-  await expect(stats(page)).toBeHidden();
+  await expect(stats(page)).toBeVisible();
+  await stats(page).click();
+  await expect(page.locator('#stats-bests li')).toHaveText('No bests yet.');
+  await expect(page.locator('#stats-recent li')).toHaveText('No games yet.');
+  await expect(page.locator('#stats-missed li')).toHaveText('Nothing missed yet.');
+  await expect(page.locator('#stats-reset')).toBeDisabled(); // nothing to reset
 });
 
 test('lists bests, recent games with badges, and most missed for the chosen mode', async ({ page }) => {
@@ -80,8 +85,9 @@ test('Reset needs two clicks, clears stats and leaves a saved game alone', async
   await expect(page.locator('#stats-bests li')).toHaveText('No bests yet.');
   await expect(page.locator('#stats-recent li')).toHaveText('No games yet.');
   await expect(page.locator('#stats-missed li')).toHaveText('Nothing missed yet.');
+  await expect(reset).toBeDisabled(); // nothing left to reset
   await page.keyboard.press('Escape');
-  await expect(stats(page)).toBeHidden();
+  await expect(stats(page)).toBeVisible();
   await expect(page.locator('#start-best')).toHaveText('No best yet for these options');
   await expect(page.locator('#start-practice')).toBeHidden();
   await expect(page.locator('#start-continue')).toBeVisible();
@@ -94,9 +100,9 @@ test('Reset needs two clicks, clears stats and leaves a saved game alone', async
 test('the debug panel has a Clear stats button', async ({ page }) => {
   await injectStats(page, STATS);
   await openGame(page);
-  await expect(stats(page)).toBeVisible();
+  await chooseSettings(page, { mode: 'find', region: 'europe', count: 20, tries: 3 });
+  await expect(page.locator('#start-best')).toContainText('Best: 10 / 10');
   // The start card's scrim covers the debug panel, so dispatch the click rather than aiming at it.
   await page.getByRole('button', { name: 'Clear stats' }).dispatchEvent('click');
-  await expect(stats(page)).toBeHidden();
   await expect(page.locator('#start-best')).toHaveText('No best yet for these options');
 });
