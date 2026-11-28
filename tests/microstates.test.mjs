@@ -125,3 +125,12 @@ test('the capital dot is never a click target, and sits under the labels', async
   assert.match(theme, /--capital-correct:/);
   assert.match(theme, /--capital-missed:/);
 });
+
+test('microRadiusPx: a bigger ring for a coarse pointer, the old one otherwise', async () => {
+  const { microRadiusPx, MICRO_RADIUS_PX, MICRO_RADIUS_TOUCH_PX } = await import('../js/map/render.js');
+  assert.equal(microRadiusPx(false), MICRO_RADIUS_PX);
+  assert.equal(microRadiusPx(undefined), MICRO_RADIUS_PX);
+  assert.equal(microRadiusPx(true), MICRO_RADIUS_TOUCH_PX);
+  assert.equal(MICRO_RADIUS_PX, 10); // desktop unchanged
+  assert.ok(MICRO_RADIUS_TOUCH_PX > MICRO_RADIUS_PX && MICRO_RADIUS_TOUCH_PX * 2 >= 32);
+});

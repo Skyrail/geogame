@@ -7,7 +7,10 @@ const r2 = (n) => Math.round(n * 100) / 100;
 // Microstates: countries whose largest ring is smaller than MICRO_MAX map units (bounding-box max side)
 // get a click circle. 2 units ≈ 6 px at 1× on a 1440×800 window; gives ~34 countries. Tune by eye.
 export const MICRO_MAX = 2;
-export const MICRO_RADIUS_PX = 10;     // constant on-screen radius of the circle
+export const MICRO_RADIUS_PX = 10;     // constant on-screen radius of the circle (mouse)
+export const MICRO_RADIUS_TOUCH_PX = 16; // … and on a touch screen, so a finger can hit it
+// The ring radius for the pointer in use: bigger when the main pointer is coarse (a finger).
+export const microRadiusPx = (coarse) => (coarse ? MICRO_RADIUS_TOUCH_PX : MICRO_RADIUS_PX);
 export const RING_FADE_START_PX = 8;   // ring fully visible at or below this on-screen country size
 export const RING_FADE_END_PX = 16;    // ring gone (and no longer clickable) at or above it
 export const CAPITAL_DOT_PX = 5;       // constant on-screen radius of a capital's dot
@@ -229,7 +232,7 @@ export function updateCapitalMarkers(svg, unitsPerPx) {
 // and the circle stops taking clicks once the outline is big enough to click.
 export function updateMicrostates(svg, unitsPerPx) {
   if (!Number.isFinite(unitsPerPx) || unitsPerPx <= 0) return;
-  const r = MICRO_RADIUS_PX * unitsPerPx;
+  const r = microRadiusPx(globalThis.matchMedia?.('(pointer: coarse)').matches) * unitsPerPx;
   for (const { el, size } of microCache.get(svg) ?? []) {
     const screenSize = size / unitsPerPx;
     const fade = Math.min(1, Math.max(0, (RING_FADE_END_PX - screenSize) / (RING_FADE_END_PX - RING_FADE_START_PX)));

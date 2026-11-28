@@ -1,6 +1,7 @@
 html, body {
   margin: 0;
   height: 100%;
+  overscroll-behavior: none; /* no pull-to-refresh or rubber-banding over the map */
   background: var(--ocean);
   font-family: system-ui, sans-serif;
 }
@@ -9,6 +10,7 @@ html, body {
   display: block;
   width: 100vw;
   height: 100vh;
+  height: 100dvh; /* the visible height on phones, as the browser toolbar comes and goes */
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -449,3 +451,11 @@ body.end-open .zoom-controls { right: calc(320px + 16px); }
 .gp-countdown.low .gp-cd-secs { color: var(--countdown-low); }
 @media (prefers-reduced-motion: no-preference) { .gp-cd-bar i { transition: width 0.12s linear; } }
 .gp-countdown[hidden] { display: none; }
+
+/* Touch screens: no double-tap zoom or tap delay on controls, and finger-sized buttons. */
+button, select, summary, label.tile, .gp-list li { touch-action: manipulation; }
+@media (pointer: coarse) {
+  .zoom-controls { gap: 8px; }
+  .zoom-controls button { width: 44px; height: 44px; }
+  .zoom-controls .pause-btn { margin-bottom: 12px; }
+}
