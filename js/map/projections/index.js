@@ -3,8 +3,9 @@
 // units with y up. A projection may also say `maxLat` (Mercator stops short of the poles).
 
 import equalEarth from './equal-earth.js';
+import mercator from './mercator.js';
 
-export const PROJECTIONS = { 'equal-earth': equalEarth };
+export const PROJECTIONS = { 'equal-earth': equalEarth, mercator };
 export const DEFAULT_PROJECTION = 'equal-earth';
 
 // → the id when it is a known projection, else the default.
