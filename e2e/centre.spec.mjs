@@ -3,7 +3,7 @@ import { test, expect, startGame, target, clickCountry, countryEl } from './help
 test.describe('centred on the Pacific', () => {
   test('Japan is near the middle, Reset (0) returns there, and a click on New Zealand scores', async ({ page }) => {
     await startGame(page, { region: 'oceania', count: null, tries: 3, timer: false }, { seed: 3 });
-    await page.evaluate(() => localStorage.setItem('geogame.v1.prefs', JSON.stringify({ v: 1, settings: { region: 'oceania', timer: false }, map: { projection: 'equal-earth', centre: 'pacific' } })));
+    await page.evaluate(() => localStorage.setItem('geogame.v1.prefs', JSON.stringify({ v: 1, settings: { region: 'oceania', timer: false }, map: { projection: 'winkel-tripel', centre: 'pacific' } })));
     await page.reload();
     await page.waitForFunction(() => window.__geogame);
     expect((await page.evaluate(() => window.__geogame.view())).centre).toBe('pacific');
@@ -31,7 +31,7 @@ test.describe('centred on the Pacific', () => {
   });
 
   test('every projection draws Russia and Fiji with no segment across the world, centred on the Pacific or Greenwich', async ({ page }) => {
-    for (const projection of ['equal-earth', 'mercator', 'winkel-tripel']) {
+    for (const projection of ['mercator', 'winkel-tripel']) {
       for (const centre of ['', 'pacific']) {
         await page.goto(`./?debug&projection=${projection}${centre ? `&centre=${centre}` : ''}`);
         await page.waitForFunction(() => window.__geogame);

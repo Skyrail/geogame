@@ -22,7 +22,7 @@ export async function loadVersion(fetchFn = globalThis.fetch, inBuild = true) {
   }
 }
 
-export function initDebug({ svg, countries, view, getMicrostateCount = () => 0, getView = () => ({ projection: 'equal-earth', centre: null }), seed = null, getTarget = () => null, getTray = () => null, getTimer = () => null, getSettings = () => null, getChoices = () => null, getCapital = () => null, getCountdown = () => null, onSelect = () => false, getExplore = () => null, onExploreSelect = () => false, onClearSave = () => {}, onClearStats = () => {} }) {
+export function initDebug({ svg, countries, view, getMicrostateCount = () => 0, getView = () => ({ projection: 'winkel-tripel', centre: null }), seed = null, getTarget = () => null, getTray = () => null, getTimer = () => null, getSettings = () => null, getChoices = () => null, getCapital = () => null, getCountdown = () => null, onSelect = () => false, getExplore = () => null, onExploreSelect = () => false, onClearSave = () => {}, onClearStats = () => {} }) {
   const byId = new Map(countries.map((c) => [c.id, c]));
 
   const panel = document.createElement('div');

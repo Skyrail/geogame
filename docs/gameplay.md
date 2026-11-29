@@ -75,7 +75,7 @@ settings it started with, so changing Options never affects a game in progress o
 
 From the globe button beside the zoom buttons (the only place for it, in setup and while you play) you can change how the world is drawn:
 
-- **Map**: Equal Earth (true sizes, the default), Mercator (true shapes; north of 85° and most of Antarctica are cut off) or Winkel Tripel (balanced).
+- **Map**: Winkel Tripel (balanced, the default) or Mercator (true shapes; north of 85° and most of Antarctica are cut off). Equal Earth was offered until the terrain background work; a saved choice of it falls back to Winkel Tripel.
 - **Centre on**: Greenwich (the default) or **Pacific** (centred on 150°E, so Japan, Australia, New Zealand and the islands sit in the middle instead of at the edge). Any centre has to cut the map somewhere, so only these two are offered: Greenwich's seam runs through Chukotka and Fiji (drawn whole, and continuous as you pan), and the Pacific seam runs through the Atlantic and Greenland, which isn't one of the 198 countries, so no playable country is split. The reset button (or `0`) returns to the centre.
 
 Opening the globe popover pauses the timer, like the pause menu, and a change applies at once with all your progress kept. These are remembered with your other options (and exported with them), but they never change scoring: they are not in a game's save, its best or the settings line. `?projection=mercator&centre=pacific` overrides them for one page load without saving. `?debug` shows the choice, and `window.__geogame.view()` returns `{ projection, centre }`.

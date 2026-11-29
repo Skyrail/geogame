@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import equalEarth from '../js/map/projections/equal-earth.js';
+import equalEarth from '../js/map/projections/winkel-tripel.js';
 import { W, H } from '../js/map/viewport.js';
 import { REGION_IDS, countriesInRegion } from '../js/regions.js';
 import { REGION_FRAMES, regionFrame, frameToBox, smallestSpan } from '../js/map/region-view.js';

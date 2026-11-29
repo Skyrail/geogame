@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PROJECTIONS, normaliseProjection, wrapLon, centred, buildProjection, CENTRES, normaliseCentre } from '../js/map/projections/index.js';
-import ee from '../js/map/projections/equal-earth.js';
+import ee from '../js/map/projections/winkel-tripel.js';
 import { near } from './helpers/util.mjs';
 
 test('wrapLon folds into [−180, 180)', () => {
@@ -12,9 +12,10 @@ test('wrapLon folds into [−180, 180)', () => {
   assert.equal(wrapLon(725), 5);
 });
 
-test('normaliseProjection falls back to Equal Earth', () => {
-  assert.equal(normaliseProjection('equal-earth'), 'equal-earth');
-  for (const bad of [undefined, null, 'globe', 7, '__proto__']) assert.equal(normaliseProjection(bad), 'equal-earth');
+test('normaliseProjection falls back to Winkel Tripel (Equal Earth, once offered, now falls back too)', () => {
+  assert.equal(normaliseProjection('winkel-tripel'), 'winkel-tripel');
+  assert.equal(normaliseProjection('mercator'), 'mercator');
+  for (const bad of [undefined, null, 'globe', 7, '__proto__', 'equal-earth']) assert.equal(normaliseProjection(bad), 'winkel-tripel');
   for (const id of Object.keys(PROJECTIONS)) assert.equal(PROJECTIONS[id].name, id);
 });
 
@@ -41,10 +42,10 @@ test('centred wraps: the seam moves to lon0 ± 180', () => {
   assert.ok(c.project([10, 0])[0] < 0);
 });
 
-test('centred invert is NaN outside the outline', () => {
+test('centred invert is NaN (or null) outside the outline', () => {
   const c = centred(ee, 100);
-  const [lon, lat] = c.invert([5, 0]);
-  assert.ok(Number.isNaN(lon) && Number.isNaN(lat));
+  const r = c.invert([5, 0]);
+  assert.ok(r === null || (Number.isNaN(r[0]) && Number.isNaN(r[1])));
 });
 
 test('the preset centres: Pacific is 150°E, and anything else is Greenwich', () => {
@@ -55,8 +56,8 @@ test('the preset centres: Pacific is 150°E, and anything else is Greenwich', ()
 
 test('buildProjection', () => {
   assert.equal(buildProjection('nope'), ee);
-  assert.equal(buildProjection('equal-earth', 'JPN'), ee);
-  near(buildProjection('equal-earth', 'pacific').project([150, 0])[0], 0, 1e-9);
+  assert.equal(buildProjection('winkel-tripel', 'JPN'), ee);
+  near(buildProjection('winkel-tripel', 'pacific').project([150, 0])[0], 0, 1e-9);
 });
 
 test('a centred projection has the world size of the projection it turns', async () => {

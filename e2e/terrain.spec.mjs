@@ -27,7 +27,7 @@ test('off by default and nothing is fetched; the Background choice draws the rel
   await expect(canvas(page)).toBeVisible();
   await expect(page.locator('#map')).toHaveClass(/terrain/);
   await expect.poll(() => painted(page)).toBe(true);
-  expect(tiles.some((t) => t.folder === 'equal-earth' && t.z === 0 && t.x === 0 && t.y === 0)).toBe(true);
+  expect(tiles.some((t) => t.folder === 'winkel-tripel' && t.z === 0 && t.x === 0 && t.y === 0)).toBe(true);
   await setBackground(page, 'plain');
   await expect(canvas(page)).toBeHidden();
   await expect(page.locator('#map')).not.toHaveClass(/terrain/);
@@ -39,26 +39,26 @@ test('only the tiles on screen are fetched, finer ones as you zoom in, and stand
   await setBackground(page, 'standard');
   await expect.poll(() => painted(page)).toBe(true);
   const wide = tiles.length;
-  expect(wide).toBeLessThan(40); // the coarse levels, not the whole pyramid (171 tiles)
+  expect(wide).toBeLessThan(40); // the coarse levels, not the whole pyramid (hundreds of tiles)
   await zoomIn(page, 14);
-  expect(Math.max(...tiles.map((t) => t.z))).toBe(4); // the finest level
-  expect(tiles.length).toBeLessThan(171);
+  expect(Math.max(...tiles.map((t) => t.z))).toBe(5); // the finest level
+  expect(tiles.length).toBeLessThan(400); // a few dozen of the 850, never the pyramid
   const light = [];
   const page2 = await page.context().newPage();
   page2.on('request', (r) => { const m = /\/terrain\/[a-z-]+\/(\d+)\//.exec(r.url()); if (m) light.push(+m[1]); });
-  await page2.addInitScript(() => localStorage.setItem('geogame.v1.prefs', JSON.stringify({ v: 1, settings: {}, map: { projection: 'equal-earth', centre: null, terrain: 'light' } })));
+  await page2.addInitScript(() => localStorage.setItem('geogame.v1.prefs', JSON.stringify({ v: 1, settings: {}, map: { projection: 'winkel-tripel', centre: null, terrain: 'light' } })));
   await openGame(page2);
   await expect.poll(async () => page2.evaluate(() => { const c = document.getElementById('terrain-canvas'); return c.width; })).toBeGreaterThan(0);
   for (let i = 0; i < 14; i++) await page2.locator('#zoom-in').click();
   await page2.waitForTimeout(600);
-  expect(Math.max(...light)).toBe(3);
+  expect(Math.max(...light)).toBe(4); // one level coarser than standard
   await page2.close();
 });
 
 test('light draws at a pixel ratio of 1: a quarter of the pixels on a retina screen', async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 800, height: 500 }, deviceScaleFactor: 2 });
   const page = await ctx.newPage();
-  await page.addInitScript(() => localStorage.setItem('geogame.v1.prefs', JSON.stringify({ v: 1, settings: {}, map: { projection: 'equal-earth', centre: null, terrain: 'light' } })));
+  await page.addInitScript(() => localStorage.setItem('geogame.v1.prefs', JSON.stringify({ v: 1, settings: {}, map: { projection: 'winkel-tripel', centre: null, terrain: 'light' } })));
   await openGame(page);
   await expect.poll(() => canvas(page).evaluate((c) => c.width)).toBe(800);
   await setBackground(page, 'standard');
@@ -81,10 +81,10 @@ test('the tiles follow the projection and centre, and the choice is remembered',
   await expect.poll(() => painted(page)).toBe(true);
 });
 
-test('every projection and centre has its pyramid: the first and the last tile of each level exist', async ({ page }) => {
+test('every projection and centre has its pyramid, to level 5: the first and the last tile of each level exist', async ({ page }) => {
   await openGame(page);
-  for (const name of ['equal-earth', 'equal-earth-pacific', 'mercator', 'mercator-pacific', 'winkel-tripel', 'winkel-tripel-pacific']) {
-    for (const z of [0, 2, 4]) {
+  for (const name of ['mercator', 'mercator-pacific', 'winkel-tripel', 'winkel-tripel-pacific']) {
+    for (const z of [0, 2, 5]) {
       for (const [x, y] of [[0, 0], [2 ** z - 1, 0]]) {
         const url = await page.evaluate((path) => new URL(`../terrain/${path}`, document.querySelector('script[type="module"][src$="js/main.js"]').src).href, `${name}/${z}/${x}/${y}.webp`); // (a build keeps it in dist/<version>/)
         const r = await page.request.get(url);
@@ -96,7 +96,7 @@ test('every projection and centre has its pyramid: the first and the last tile o
 });
 
 test('the picture is behind the map and never takes clicks: the sea is still the sea and a game plays as before', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('geogame.v1.prefs', JSON.stringify({ v: 1, settings: {}, map: { projection: 'equal-earth', centre: null, terrain: 'standard' } })));
+  await page.addInitScript(() => localStorage.setItem('geogame.v1.prefs', JSON.stringify({ v: 1, settings: {}, map: { projection: 'winkel-tripel', centre: null, terrain: 'standard' } })));
   await startGame(page, { mode: 'find' });
   await expect(canvas(page)).toBeVisible();
   const t = await target(page);
@@ -107,7 +107,7 @@ test('the picture is behind the map and never takes clicks: the sea is still the
 });
 
 test('nothing paints the sea over the canvas: the body is transparent, so the picture is really on screen', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('geogame.v1.prefs', JSON.stringify({ v: 1, settings: {}, map: { projection: 'equal-earth', centre: null, terrain: 'standard' } })));
+  await page.addInitScript(() => localStorage.setItem('geogame.v1.prefs', JSON.stringify({ v: 1, settings: {}, map: { projection: 'winkel-tripel', centre: null, terrain: 'standard' } })));
   await openGame(page);
   await expect.poll(() => painted(page)).toBe(true);
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgba(0, 0, 0, 0)');

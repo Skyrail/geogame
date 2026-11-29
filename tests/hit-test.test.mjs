@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import ee from '../js/map/projections/equal-earth.js';
+import ee from '../js/map/projections/winkel-tripel.js';
 import * as vp from '../js/map/viewport.js';
 import { clientToLonLat } from '../js/map/hit-test.js';
 import { near } from './helpers/util.mjs';

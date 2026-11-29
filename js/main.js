@@ -51,7 +51,7 @@ async function loadJson(path) {
 const svg = document.getElementById('map');
 // Data URLs resolve against this module, not the page, so they follow the code into a build's versioned folder (M16).
 const [{ countries, territories }, { capitals }] = await Promise.all([loadJson(new URL('../data/countries.json', import.meta.url)).then(decodeMap), loadJson(new URL('../data/capitals.json', import.meta.url))]); // capitals: { [countryId]: { name, lonLat, also } }
-// The active projection: the player's choice from the prefs (Equal Earth, centred on Greenwich, unless chosen otherwise), turned to a
+// The active projection: the player's choice from the prefs (Winkel Tripel, centred on Greenwich, unless chosen otherwise), turned to a
 // centre. ?projection=mercator&centre=JPN override the choice for this page load only (they are not saved).
 // Everything below reads `projection`; changing the choice calls rebuildMap().
 const startParams = new URLSearchParams(location.search);
@@ -121,7 +121,7 @@ initMouseInput(svg, view, {
 initTouchInput(svg, view);
 
 // A tap/click (not the end of a drag: input-mouse.js swallows those) becomes a 'countryclick'.
-// An ocean click has id: null; a click outside the Equal Earth outline has lonLat: null.
+// An ocean click has id: null; a click outside the projection's outline has lonLat: null.
 svg.addEventListener('click', (e) => {
   const detail = hitTest(e, svg, view.state, projection);
   svg.dispatchEvent(new CustomEvent('countryclick', { detail }));

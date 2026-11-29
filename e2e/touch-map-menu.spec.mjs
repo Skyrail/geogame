@@ -12,7 +12,7 @@ test('the map popover fits a phone, a centre can be chosen, and the choice stick
   expect(pop.y).toBeGreaterThanOrEqual(0);
   expect(pop.y + pop.height).toBeLessThanOrEqual(844 + 0.5);
   await page.locator('#map-popover .map-select').nth(1).selectOption('pacific');
-  expect(await page.evaluate(() => window.__geogame.view())).toEqual({ projection: 'equal-earth', centre: 'pacific' });
+  expect(await page.evaluate(() => window.__geogame.view())).toEqual({ projection: 'winkel-tripel', centre: 'pacific' });
   await page.locator('#map-btn').tap();
   await expect(page.locator('#map-popover')).toBeHidden();
   await expect(page.locator('#game-panel')).toBeVisible();

@@ -3,9 +3,9 @@
 
 import { normaliseProjection, normaliseCentre } from './projections/index.js';
 
-// The finest level the build makes: level 4 is 8 192 px across the world (the source picture is 10 800). Raise it, and rebuild, with a
-// higher-resolution source. The tiles are the same files for both qualities.
-export const TERRAIN_MAX_ZOOM = 4;
+// The finest level the build makes: level 5 is 16 384 px across the world (the source picture, Natural Earth I at 1:10m, is 21 600).
+// Raise it, and rebuild, with a higher-resolution source. The tiles are the same files for both qualities.
+export const TERRAIN_MAX_ZOOM = 5;
 
 // Two quality levels, as caps on the same tiles: 'standard' (up to the finest level, at the screen's pixel ratio up to 2) and 'light'
 // (one level coarser, at a pixel ratio of 1: far fewer pixels to draw, for phones and low-powered devices). The map pref `terrain` is
@@ -18,7 +18,7 @@ export const TERRAIN_LEVELS = {
 // Anything → 'standard' | 'light' | null (plain). `true` is the first version of the pref, before there were two levels.
 export const normaliseTerrain = (v) => (v === 'light' ? 'light' : v === true || v === 'standard' ? 'standard' : null);
 
-// 'equal-earth' / 'equal-earth-pacific': the folder of a projection's and centre's tiles in terrain/
+// 'winkel-tripel' / 'winkel-tripel-pacific': the folder of a projection's and centre's tiles in terrain/
 export const terrainName = (projection, centre = null) => {
   const c = normaliseCentre(centre);
   return `${normaliseProjection(projection)}${c ? `-${c}` : ''}`;

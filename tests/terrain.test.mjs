@@ -12,9 +12,10 @@ function fakeStorage() {
 }
 
 test('one folder of tiles per projection and centre, named from them; unknown values fall back like the map does', () => {
-  assert.equal(terrainName('equal-earth'), 'equal-earth');
+  assert.equal(terrainName('winkel-tripel'), 'winkel-tripel');
   assert.equal(terrainName('mercator', 'pacific'), 'mercator-pacific');
-  assert.equal(terrainName('nonsense', 'nowhere'), 'equal-earth');
+  assert.equal(terrainName('nonsense', 'nowhere'), 'winkel-tripel');
+  assert.equal(terrainName('equal-earth'), 'winkel-tripel'); // dropped
   const names = Object.keys(PROJECTIONS).flatMap((p) => [null, ...CENTRE_IDS].map((c) => terrainName(p, c)));
   assert.equal(new Set(names).size, names.length);
   assert.match(terrainBase('winkel-tripel', 'pacific'), /\/terrain\/winkel-tripel-pacific\/$/);
@@ -30,17 +31,17 @@ test('the two qualities are caps on the same tiles: light is one level coarser, 
 
 test('the terrain pref is in the map prefs only when on, so old records are unchanged', () => {
   assert.deepEqual(normaliseMapPrefs({ projection: 'mercator' }), { projection: 'mercator', centre: null });
-  assert.deepEqual(normaliseMapPrefs({ terrain: false }), { projection: 'equal-earth', centre: null });
-  assert.deepEqual(normaliseMapPrefs({ terrain: 'yes' }), { projection: 'equal-earth', centre: null });
-  assert.deepEqual(normaliseMapPrefs({ terrain: 'standard' }), { projection: 'equal-earth', centre: null, terrain: 'standard' });
-  assert.deepEqual(normaliseMapPrefs({ terrain: 'light' }), { projection: 'equal-earth', centre: null, terrain: 'light' });
-  assert.deepEqual(normaliseMapPrefs({ terrain: true }), { projection: 'equal-earth', centre: null, terrain: 'standard' }); // the first version of the pref
+  assert.deepEqual(normaliseMapPrefs({ terrain: false }), { projection: 'winkel-tripel', centre: null });
+  assert.deepEqual(normaliseMapPrefs({ terrain: 'yes' }), { projection: 'winkel-tripel', centre: null });
+  assert.deepEqual(normaliseMapPrefs({ terrain: 'standard' }), { projection: 'winkel-tripel', centre: null, terrain: 'standard' });
+  assert.deepEqual(normaliseMapPrefs({ terrain: 'light' }), { projection: 'winkel-tripel', centre: null, terrain: 'light' });
+  assert.deepEqual(normaliseMapPrefs({ terrain: true }), { projection: 'winkel-tripel', centre: null, terrain: 'standard' }); // the first version of the pref
   assert.deepEqual(['standard', 'light', true, false, 'x', null, 1].map(normaliseTerrain), ['standard', 'light', 'standard', null, null, null, null]);
   const s = fakeStorage();
   savePrefs(DEFAULT_SETTINGS, s);
   assert.equal('map' in JSON.parse(s.map.get(PREFS_KEY)), false);
-  saveMapPrefs({ projection: 'equal-earth', centre: null, terrain: 'light' }, s); // terrain alone is worth storing
-  assert.deepEqual(loadMapPrefs(s), { projection: 'equal-earth', centre: null, terrain: 'light' });
-  saveMapPrefs({ projection: 'equal-earth', centre: null }, s);
+  saveMapPrefs({ projection: 'winkel-tripel', centre: null, terrain: 'light' }, s); // terrain alone is worth storing
+  assert.deepEqual(loadMapPrefs(s), { projection: 'winkel-tripel', centre: null, terrain: 'light' });
+  saveMapPrefs({ projection: 'winkel-tripel', centre: null }, s);
   assert.equal('map' in JSON.parse(s.map.get(PREFS_KEY)), false);
 });

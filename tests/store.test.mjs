@@ -301,7 +301,7 @@ import { loadMapPrefs, saveMapPrefs, readExportParts } from '../js/store.js';
 import { buildExport, parseImport } from '../js/transfer.js';
 test('map prefs round trip in the prefs record, and each save keeps the other half', () => {
   const st = fakeStorage();
-  assert.deepEqual(loadMapPrefs(st), { projection: 'equal-earth', centre: null });
+  assert.deepEqual(loadMapPrefs(st), { projection: 'winkel-tripel', centre: null });
   assert.ok(saveMapPrefs({ projection: 'mercator', centre: 'pacific' }, st));
   assert.deepEqual(loadMapPrefs(st), { projection: 'mercator', centre: 'pacific' });
   savePrefs({ mode: 'name', maxTries: 2 }, st);
@@ -315,9 +315,9 @@ test('map prefs round trip in the prefs record, and each save keeps the other ha
 test('bad stored map prefs fall back; a game save never holds them', () => {
   const st = fakeStorage();
   st.setItem(PREFS_KEY, JSON.stringify({ v: 1, settings: {}, map: { projection: 'nope', centre: 12 } }));
-  assert.deepEqual(loadMapPrefs(st), { projection: 'equal-earth', centre: null });
+  assert.deepEqual(loadMapPrefs(st), { projection: 'winkel-tripel', centre: null });
   st.setItem(PREFS_KEY, JSON.stringify({ v: 1, settings: {} })); // a record from before M17
-  assert.deepEqual(loadMapPrefs(st), { projection: 'equal-earth', centre: null });
+  assert.deepEqual(loadMapPrefs(st), { projection: 'winkel-tripel', centre: null });
 });
 
 test('map prefs are exported and imported with the prefs, and a file without them leaves them alone', () => {

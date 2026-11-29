@@ -4,20 +4,20 @@ import { TILE_PX, tileSize, gridSize, levelFor, tileRect, visibleTiles, partOfAn
 import { worldSize } from '../js/map/viewport.js';
 import { buildProjection } from '../js/map/projections/index.js';
 
-const [W, H] = worldSize(buildProjection('equal-earth')); // about 541 × 263
+const [W, H] = worldSize(buildProjection('winkel-tripel')); // about 514 × 314
 
 test('level z has 2^z columns, tiles square in map units, and rows enough to cover the height', () => {
   assert.equal(tileSize(512, 3), 64);
   assert.deepEqual(gridSize(W, H, 0), { cols: 1, rows: 1 });
-  assert.deepEqual(gridSize(W, H, 1), { cols: 2, rows: 1 });
-  assert.deepEqual(gridSize(W, H, 4), { cols: 16, rows: 8 }); // 263 / 33.8 = 7.8 → 8
+  assert.deepEqual(gridSize(W, H, 1), { cols: 2, rows: 2 }); // 314 / 257 = 1.2 → 2
+  assert.deepEqual(gridSize(W, H, 4), { cols: 16, rows: 10 }); // 314 / 32.1 = 9.8 → 10
   const [mw, mh] = worldSize(buildProjection('mercator'));
   assert.equal(gridSize(mw, mh, 4).rows, 16); // Mercator is about square
   for (const z of [0, 1, 2, 3, 4, 5]) { const g = gridSize(W, H, z); assert.ok(g.rows * tileSize(W, z) >= H - 1e-6); assert.ok((g.rows - 1) * tileSize(W, z) < H); }
 });
 
 test('the level follows the zoom: tiles show at about their own pixel size, never finer than the cap', () => {
-  assert.equal(levelFor(W, 1, 4), 1);              // the whole world 541 px wide: level 1 is 1024 px across, 2 tiles of ~512
+  assert.equal(levelFor(W, 1, 4), 1);              // the whole world 514 px wide: level 1 is 1024 px across, 2 tiles of ~512
   assert.equal(levelFor(W, 2560 / W, 5), 3);       // a 2560 px (retina) wide world
   assert.equal(levelFor(W, 0.0001, 4), 0);         // never below 0
   assert.equal(levelFor(W, 100, 4), 4);            // zoomed in far: capped, the tiles are drawn larger

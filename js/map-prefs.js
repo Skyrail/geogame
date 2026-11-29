@@ -8,13 +8,12 @@ import { normaliseTerrain } from './map/terrain.js';
 export const DEFAULT_MAP = { projection: DEFAULT_PROJECTION, centre: null }; // centre: a CENTRES id, or null for Greenwich
 export const PROJECTION_IDS = Object.keys(PROJECTIONS);
 export const PROJECTION_LABELS = {
-  'equal-earth': 'Equal Earth (true sizes)',
   mercator: 'Mercator (true shapes)',
   'winkel-tripel': 'Winkel Tripel (balanced)',
 };
 export const GREENWICH = 'Greenwich';
 
-// Anything → { projection, centre }. An unknown projection falls back to Equal Earth, and an unknown centre (including a country id
+// Anything → { projection, centre }. An unknown projection (Equal Earth, which was dropped, included) falls back to Winkel Tripel, and an unknown centre (including a country id
 // saved by an earlier version) to Greenwich (null).
 export function normaliseMapPrefs(raw) {
   const r = raw !== null && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};

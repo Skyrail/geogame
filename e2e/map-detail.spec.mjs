@@ -42,7 +42,7 @@ test('first render, a projection switch, a centre switch and a pan/zoom frame do
     return times;
   }, [idx, values]);
   await sw(0, ['mercator']); // warm up
-  const projection = ratio(median(await sw(0, ['winkel-tripel', 'equal-earth', 'mercator', 'winkel-tripel', 'equal-earth'])), await calibrate(page));
+  const projection = ratio(median(await sw(0, ['winkel-tripel', 'mercator', 'winkel-tripel', 'mercator', 'winkel-tripel'])), await calibrate(page));
   const centre = ratio(median(await sw(1, ['pacific', '', 'pacific', '', 'pacific'])), await calibrate(page));
   await toggleMenu();
   const panMs = await page.evaluate(async () => {
@@ -88,7 +88,7 @@ test('Tonga and Kiribati have many islands, and several of them are clickable', 
 });
 
 test('the antimeridian countries (Fiji, Kiribati, Russia) draw without seams in every projection and centre', async ({ page }) => {
-  for (const projection of ['equal-earth', 'mercator', 'winkel-tripel']) {
+  for (const projection of ['mercator', 'winkel-tripel']) {
     for (const centre of ['', 'pacific']) {
       await page.goto(`./?debug&projection=${projection}${centre ? `&centre=${centre}` : ''}`);
       await page.waitForFunction(() => window.__geogame);

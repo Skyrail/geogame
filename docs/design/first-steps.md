@@ -142,6 +142,8 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 
 **M19 changes** (from its brief): Natural Earth 1:10m with every island kept (Maldives 1 → 176 polygons, Kiribati 4 → 35, Marshall Islands 1 → 22), a compact `version: 2` data file read through `decodeMap`, new 1:10m features merged (Baikonur, the Cyprus bases and buffer zone, Guantanamo) or drawn as scenery, tolerance 0.008° to hold render times, `TOUCH_KM` 5 → 2. Details, timings and changed tests in `design/milestone-19-notes.md`.
 
+**Terrain branch (experiment):** Equal Earth was dropped (Winkel Tripel is the default, Mercator the other) and a Terrain background was added (`js/map/tiles.js`, `terrain.js`, `terrain-layer.js`, `tools/build-terrain.mjs`; see `development.md`).
+
 **M22 changes** (from its brief): a fourth tile on Pick a topic, **Explore** (not a mode and not in `TOPICS`). It opens onto the map with names on and nothing covering it: a Back chip, an options button among the map buttons (a small menu with Region, Country names and Capital dots), and a bottom pane (`js/ui/explore-dock.js`) that holds only the country card. Clicking a country opens its card (`exploreCard` in `js/explore.js`: flag, name, also called, capital with its dot, region line, up to 4 nearby); **Play {region}** sets the game Region and returns to Pick a topic. Explore's own options are `explore: { region, names, capitals }` in `geogame.v1.prefs` (written only when not the defaults, exported and imported with the other prefs; no new version). `render.js` gains `setCapitalMarkers` (a plain dot for every capital). Nothing is recorded in saves, stats or bests. Details in `design/milestone-22-notes.md`.
 
 **M21 changes** (from its brief): Name the country gets an **Order** setting, `anyOrder` (default Off; only meaningful in `name`, see `isAnyOrder` in `settings.js`): with **You pick** the player clicks any country still to do and names it. The player-chosen core of Match the flags moved to `js/modes/pick-round.js` (selected id, per-country tries, resolve-at-once, `endEarly`, save validation); `flag-match.js` keeps its tray on top and `name-country.js` has an `anyOrder` path on it, with Medium's list and Easy's buttons narrowing to countries still to do. `hasCountdown` takes the settings (no countdown in Match the flags or any-order games); the `ao` best-key segment gives any-order games their own bests; no new save version (`anyOrder` defaults to Off; an any-order save has `{ order, log, misses, selected, tried, choices }`). `__geogame.select(id)` is a debug hook. Details in `design/milestone-21-notes.md`.
@@ -303,7 +305,7 @@ js/map/click-suppressor.js         // swallows the click that ends a drag or pin
 js/map/gesture.js                  // pure pinch maths and the tap slop (M15)
 js/layout.js                       // narrow-screen query, panel insets for the camera, --sheet-h (M15)
 js/map/hit-test.js                 // event → { id, lonLat }
-js/map/projections/equal-earth.js, mercator.js, winkel-tripel.js // M17
+js/map/projections/mercator.js, winkel-tripel.js // M17 (equal-earth.js was removed with the terrain work: Winkel Tripel is the default)
 js/map/projections/index.js        // PROJECTIONS, centred(projection, lon0), CENTRES (M17)
 js/map/seam.js                     // pure: cut whole rings at the map's seam (M17)
 js/map/data.js                     // pure: encode / decode the version-2 map file (M19)

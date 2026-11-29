@@ -6,18 +6,38 @@
 import { buildProjection } from '../js/map/projections/index.js';
 import { worldSize } from '../js/map/viewport.js';
 
-let src = null; // { data, w, h }: the source image's pixels
+// The source picture and its mip chain (each level half the size of the one before, made with the browser's smoothing): a coarse tile
+// samples a small, already-averaged copy instead of skipping across the full picture, which is both faster and free of aliasing.
+let mips = [];   // canvases, level 0 = the source
+let cur = null;  // the level whose pixels are loaded: { k, data, w, h } (only one at a time: the full-size one is ~1 GB)
 window.loadSource = async (url) => {
   const img = new Image();
   img.src = url;
   await img.decode();
-  const c = document.createElement('canvas');
+  mips = [];
+  let c = document.createElement('canvas');
   c.width = img.naturalWidth; c.height = img.naturalHeight;
-  const g = c.getContext('2d');
-  g.drawImage(img, 0, 0);
-  src = { data: g.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height };
-  return [c.width, c.height];
+  c.getContext('2d').drawImage(img, 0, 0);
+  mips.push(c);
+  while (c.width >= 1400) {
+    const n = document.createElement('canvas');
+    n.width = Math.round(c.width / 2); n.height = Math.round(c.height / 2);
+    const g = n.getContext('2d');
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(c, 0, 0, n.width, n.height);
+    mips.push(n);
+    c = n;
+  }
+  return [mips[0].width, mips[0].height, mips.length];
 };
+function mip(k) {
+  k = Math.min(k, mips.length - 1);
+  if (cur?.k === k) return cur;
+  cur = null; // let the old pixels go before the new ones are read
+  const c = mips[k];
+  cur = { k, data: c.getContext('2d').getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height };
+  return cur;
+}
 
 // One tile of a projection's pyramid: level z has 2^z columns of tiles that are square in map units (x −W/2.., y −H/2.. down), `size` px
 // each (see js/map/tiles.js). Pixels outside the projection's outline stay transparent. → a webp data URL
@@ -29,7 +49,9 @@ window.renderTile = (projectionId, centre, z, tx, ty, size, quality) => {
   out.width = size; out.height = size;
   const g = out.getContext('2d');
   const img = g.createImageData(size, size);
-  const { data, w: sw, h: sh } = src;
+  // The mip whose pixels are about the size of this tile's: (source px across the world at this level) / (tile px) = source px per tile px.
+  const k = Math.max(0, Math.floor(Math.log2(mips[0].width / 2 ** z / size)));
+  const { data, w: sw, h: sh } = mip(k);
   const px = (x, y, k) => data[((y * sw) + x) * 4 + k];
   for (let j = 0; j < size; j++) {
     const my = -H / 2 + ty * t + ((j + 0.5) / size) * t;

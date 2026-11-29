@@ -2,12 +2,11 @@
 // Every projection has the same shape: { name, project([lon, lat]) → [x, y], invert([x, y]) → [lon, lat] | null }, in unit-sphere
 // units with y up. A projection may also say `maxLat` (Mercator stops short of the poles).
 
-import equalEarth from './equal-earth.js';
 import mercator from './mercator.js';
 import winkelTripel from './winkel-tripel.js';
 
-export const PROJECTIONS = { 'equal-earth': equalEarth, mercator, 'winkel-tripel': winkelTripel };
-export const DEFAULT_PROJECTION = 'equal-earth';
+export const PROJECTIONS = { 'winkel-tripel': winkelTripel, mercator }; // (Equal Earth was dropped in M23's terrain work: Winkel Tripel is the default)
+export const DEFAULT_PROJECTION = 'winkel-tripel';
 
 // → the id when it is a known projection, else the default.
 export const normaliseProjection = (id) => (typeof id === 'string' && Object.hasOwn(PROJECTIONS, id) ? id : DEFAULT_PROJECTION);
