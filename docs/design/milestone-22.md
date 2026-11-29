@@ -2,7 +2,7 @@
 
 Build brief for an LLM coding agent. Read `design/first-steps.md` (the "Explore mode" item in Later, File layout), `design/milestone-12.md` (capital dots), `design/milestone-18.md` (labels) and `design/milestone-20.md` (topic overlay, docks, themes).
 
-**Status: 📝 Planned (brief written, questions settled).**
+**Status: ✅ Done** (see `design/milestone-22-notes.md`).
 
 ## Goal
 A no-pressure way to browse the map. **Explore** is a fourth tile on Pick a topic. It opens straight onto the map with country names on: click or tap a country to see a card with its flag, name, other names, capital (with its dot), region and nearby countries. There are no questions, tries, timer, countdown or score, and nothing goes into stats, bests or saves. You can switch the region, toggle names and capital dots, and jump from a card into a game for that country's region.
