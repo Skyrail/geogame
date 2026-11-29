@@ -83,3 +83,37 @@ export function describeSettings(settings, poolSize, totalCountries = poolSize, 
     ...(flagHint && mode === 'find' ? ['flag hint'] : []),
   ].join(' · ');
 }
+
+// --- M20: topics. The start flow picks a topic first, then one of its ways to play. Every mode is in exactly one topic.
+// `short` is the label in the setup dock ("Find it on the map"), `blurb` its one line; MODE_LABELS keeps the full names for the settings line, stats and the in-game label.
+export const TOPICS = [
+  {
+    id: 'countries', label: 'Countries', blurb: 'Find them on the map, or name them',
+    modes: [
+      { mode: 'find', short: 'Find it on the map', blurb: "Click the country you're asked for" },
+      { mode: 'name', short: 'Name it', blurb: 'Name the highlighted country' },
+    ],
+  },
+  {
+    id: 'flags', label: 'Flags', blurb: 'Match every flag to its country',
+    modes: [
+      { mode: 'flag-name', short: 'Find it on the map', blurb: 'Click the country with this flag' },
+      { mode: 'flag-pick', short: 'Pick it', blurb: 'Pick the flag of the country' },
+      { mode: 'flag-match', short: 'Match them', blurb: 'Drag each flag onto its country' },
+    ],
+  },
+  {
+    id: 'capitals', label: 'Capitals', blurb: 'Know your capital cities',
+    modes: [
+      { mode: 'capital-find', short: 'Find it on the map', blurb: 'Click the country for a capital' },
+      { mode: 'capital-name', short: 'Name it', blurb: 'Name the capital of a country' },
+    ],
+  },
+];
+export const TOPIC_IDS = TOPICS.map((t) => t.id);
+export const topicById = (id) => TOPICS.find((t) => t.id === id) ?? TOPICS[0];
+// The topic a mode belongs to (an unknown mode is a Find game, so Countries).
+export const topicOf = (mode) => TOPICS.find((t) => t.modes.some((m) => m.mode === mode)) ?? TOPICS[0];
+export const topicModes = (topicId) => topicById(topicId).modes.map((m) => m.mode);
+// A mode's short label and blurb inside its topic.
+export const modeInfo = (mode) => topicOf(mode).modes.find((m) => m.mode === mode) ?? TOPICS[0].modes[0];
