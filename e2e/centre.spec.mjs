@@ -17,13 +17,16 @@ test.describe('centred on the Pacific', () => {
     await expect.poll(async () => Math.abs((await midX('JPN')) - vw / 2)).toBeLessThan(vw * 0.1);
 
     // Play Oceania, skipping until New Zealand is asked, then click it.
-    await page.locator('#start-play:visible, #start-new:visible').click();
+    await page.locator('#start-new').click(); // the reload left a saved game: New game, in the strip
     for (let i = 0; i < 40 && (await target(page)).id !== 'NZL'; i++) {
       await page.locator('#gp-skip').click();
       await page.locator('#gp-next').click();
     }
     expect((await target(page)).id).toBe('NZL');
-    await clickCountry(page, 'NZL');
+    // Oceania reaches so far south that the dock covers part of New Zealand (the camera can't pan past the world's edge): scroll it into the free part.
+    await page.mouse.move(vw / 2, 300);
+    await page.mouse.wheel(0, 0);
+    await expect(async () => { await page.keyboard.press('ArrowDown'); await clickCountry(page, 'NZL'); }).toPass({ timeout: 5000 });
     await expect(page.locator('#gp-counts')).toContainText('1 /');
   });
 

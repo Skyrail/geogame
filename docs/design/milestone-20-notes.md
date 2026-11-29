@@ -4,9 +4,9 @@ Companion to `design/milestone-20.md` (the brief; treat this milestone as ✅ Do
 
 ## Results
 - `node --test`: **523** passing (496 before M20; new: `theme`, `fonts`, `topics`, `setup-rows`, `progress`, plus layout and viewport cases).
-- `npm run e2e` and `npm run e2e:dist`: **333** passing (220 before). New specs: `theme`, `start-card` (rewritten as the topic overlay), `topic-flow`, `region-preview`, `play-dock`, plus additions to `flag-match`, `end-screen`, `touch-targets` (both themes) and `touch-layout` (both themes, the end sheet's handle).
+- `npm run e2e` and `npm run e2e:dist`: **334** passing (220 before). New specs: `theme`, `start-card` (rewritten as the topic overlay), `topic-flow`, `region-preview`, `play-dock`, plus additions to `flag-match`, `end-screen`, `touch-targets` (both themes) and `touch-layout` (both themes, the end sheet's handle).
 - `fonts/` is **70.7 KB** (Space Grotesk 22.3, Inter 48.4) against the 150 KB budget; `npm run build` copies it and `e2e:dist` checks that no request leaves the site.
-- One known failure unrelated to M20: `e2e/map-detail.spec.mjs` (the pan figure) measures about 1.1 loops of work against a 1.08 budget on the current dev machine, and the same spec fails the same way on the M19 commit (`2e239f7`), so it is the machine, not the redesign. Its shipped figures were measured on another day.
+- One known failure unrelated to M20: `e2e/map-detail.spec.mjs` (the pan figure) measured about 1.1 loops of work against a 1.08 budget on the dev machine, and failed the same way on the M19 commit (`2e239f7`), so it is the machine, not the redesign; the `e2e:dist` run passed it.
 
 ## What changed from the brief
 - **Steps 3, 4 and 5 are one commit.** The temporary "tile opens the old options UI" of step 3 would have been thrown away a step later, so the overlay goes straight to the dock.
@@ -38,3 +38,4 @@ Companion to `design/milestone-20.md` (the brief; treat this milestone as ✅ Do
 - Pan and zoom frames on the 1:10m map are not faster or slower than before the redesign (the pan figure above is the machine).
 - Fonts show in the fallback face briefly on a very slow first load (`font-display: swap`).
 - No screenshots in the README (the checked looks were 1280 × 800 and 1280 × 720, a phone in portrait and a phone in landscape, light and dark, by Playwright screenshots).
+- **A region near the bottom of the world (Oceania, with New Zealand) can still end up partly under the play dock.** The camera can't pan past the world's edge, so a tight frame can't be lifted clear of the dock. `centre.spec.mjs` pans up before clicking New Zealand; players can pan too.
