@@ -7,6 +7,7 @@ const MODES = [
   { id: 'flag-pick', title: 'Pick the flag', intro: 'Pick the flag of each highlighted country. 3 tries each.', summary: /^Options: Pick the flag \(medium\) · All \d+ countries/ },
   { id: 'capital-name', title: 'Name the capital', intro: 'Name the capital of each highlighted country. 3 tries each.', summary: /^Options: Name the capital \(medium\) · All \d+ countries/ },
   { id: 'capital-find', title: 'Find the capital', intro: 'Click the country whose capital is named. 3 tries each.', summary: /^Options: Find the capital · All \d+ countries · 3 tries · timer on$/ },
+  { id: 'flag-match', title: 'Match the flags', intro: 'Drag each flag onto its country, or tap a flag and then the map. 3 tries each.', summary: /^Options: Match the flags · All \d+ countries · 3 tries · timer on$/ },
 ];
 
 test('page loads with the start card visible', async ({ page }) => {
@@ -15,11 +16,11 @@ test('page loads with the start card visible', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
 });
 
-test('six mode tiles sit in a 2 × 3 grid', async ({ page }) => {
+test('seven mode tiles sit in a 2 × 4 grid, the last one centred', async ({ page }) => {
   await openGame(page);
   const boxes = [];
   for (const m of MODES) boxes.push(await page.locator('#start-modes label.tile', { has: page.locator(`#opt-mode-${m.id}`) }).boundingBox());
-  expect(boxes).toHaveLength(6);
+  expect(boxes).toHaveLength(7);
   for (const row of [0, 2, 4]) {
     expect(Math.abs(boxes[row].y - boxes[row + 1].y)).toBeLessThan(2); // two to a row
     expect(boxes[row + 1].x).toBeGreaterThan(boxes[row].x + boxes[row].width - 2);
@@ -28,6 +29,9 @@ test('six mode tiles sit in a 2 × 3 grid', async ({ page }) => {
       expect(Math.abs(boxes[row].x - boxes[row - 2].x)).toBeLessThan(2);
     }
   }
+  const last = boxes[6], card = await page.locator('#start-overlay .card').boundingBox();
+  expect(last.y).toBeGreaterThan(boxes[4].y + boxes[4].height - 2);
+  expect(Math.abs(last.x + last.width / 2 - (card.x + card.width / 2))).toBeLessThan(3); // centred on the card
 });
 
 test('arrow keys move the selection; the selected tile sets the title, intro and Options summary', async ({ page }) => {
@@ -55,11 +59,14 @@ test('Difficulty shows for Name, Pick the flag and Name the capital (with its de
     'flag-pick': { level: true, flags: false, names: true, desc: 'Pick from 4 look-alike flags' },
     'capital-name': { level: true, flags: true, names: true, desc: 'Pick from a list of all capitals' },
     'capital-find': { level: false, flags: true, names: true },
+    'flag-match': { level: false, flags: false, names: true, countdown: false },
   };
+  const countdown = page.locator('#opt-groups fieldset', { has: page.getByText('Time per country', { exact: true }) });
   for (const m of MODES) {
     await chooseSettings(page, { mode: m.id });
     const e = expected[m.id];
     await expect(difficulty).toBeVisible({ visible: e.level });
+    await expect(countdown).toBeVisible({ visible: e.countdown !== false }); // Match the flags has no countdown
     await expect(flags).toBeVisible({ visible: e.flags });
     await expect(names).toBeVisible({ visible: e.names });
     if (e.desc) await expect(desc).toHaveText(e.desc);

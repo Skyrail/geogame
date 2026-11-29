@@ -22,7 +22,7 @@ export async function loadVersion(fetchFn = globalThis.fetch, inBuild = true) {
   }
 }
 
-export function initDebug({ svg, countries, view, getMicrostateCount = () => 0, getView = () => ({ projection: 'equal-earth', centre: null }), seed = null, getTarget = () => null, getTimer = () => null, getSettings = () => null, getChoices = () => null, getCapital = () => null, getCountdown = () => null, onClearSave = () => {}, onClearStats = () => {} }) {
+export function initDebug({ svg, countries, view, getMicrostateCount = () => 0, getView = () => ({ projection: 'equal-earth', centre: null }), seed = null, getTarget = () => null, getTray = () => null, getTimer = () => null, getSettings = () => null, getChoices = () => null, getCapital = () => null, getCountdown = () => null, onClearSave = () => {}, onClearStats = () => {} }) {
   const byId = new Map(countries.map((c) => [c.id, c]));
 
   const panel = document.createElement('div');
@@ -106,6 +106,7 @@ export function initDebug({ svg, countries, view, getMicrostateCount = () => 0, 
   window.__geogame = Object.freeze({
     target: () => { const t = getTarget(); const capital = getCapital(); return t ? { ...plainId(t), ...(capital ? { capital } : {}) } : null; }, // capital: the capital modes only
     choices: () => getChoices()?.map(plainId) ?? null,
+    tray: () => getTray(), // Match the flags: the ids in the tray, in order (null in the other modes)
     settings: () => getSettings(),
     view: () => ({ ...getView() }), // { projection, centre } (centre: a country id, or null for Greenwich)
     countdown: () => getCountdown(), // ms left for the current country, or null (Off, or not asking)

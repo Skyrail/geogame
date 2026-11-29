@@ -360,6 +360,14 @@ html, body {
 .gp-flag-box { display: block; aspect-ratio: 3 / 2; }
 .gp-flag-box img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .gp-flags kbd { position: absolute; top: 3px; left: 3px; z-index: 1; font: 11px ui-monospace, monospace; line-height: 1.3; padding: 0 4px; color: var(--text-muted); background: var(--panel-bg); border: 1px solid var(--border); border-radius: 4px; }
+.gp-tray { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.gp-tray[hidden] { display: none; }
+.gp-tray-flag { position: relative; display: block; padding: 4px; min-width: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.gp-tray-flag[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.gp-tray-flag.dragging { opacity: 0.35; }
+.gp-tray-flag:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.gp-tray-dragging, .gp-tray-dragging * { cursor: grabbing; }
+.gp-tray-ghost { position: fixed; left: 0; top: 0; width: 76px; z-index: 50; pointer-events: none; border: 1px solid var(--border); box-shadow: 0 4px 14px var(--shadow-strong); background: var(--card-bg); }
 .gp-flags button.tried img { opacity: 0.3; }
 .gp-flags button.tried::after { content: '✕'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 28px; color: var(--msg-wrong); }
 .gp-flags button:disabled { cursor: default; }
@@ -386,10 +394,11 @@ body.end-open .zoom-controls { right: calc(320px + 16px); }
 /* Start card: a fixed width, so the card doesn't resize when the Difficulty line changes. */
 #start-overlay .card { box-sizing: border-box; width: 560px; max-width: calc(100vw - 24px); padding-top: 22px; padding-bottom: 22px; } /* a little tighter: six tiles plus Options must fit 720 px */
 
-/* Start card: the six mode tiles (radios styled as cards), 2 × 3 */
+/* Start card: the seven mode tiles (radios styled as cards), 2 × 4 with the last centred */
 .mode-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 0 0 12px; padding: 0; border: 0; min-width: 0; }
 .mode-tiles legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* visually hidden */
 .tile { position: relative; flex: 1; display: block; }
+.mode-tiles .tile:last-of-type:nth-of-type(odd) { grid-column: 1 / -1; width: calc(50% - 6px); justify-self: center; } /* the odd seventh tile is centred */
 .tile input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; } /* still focusable: arrow keys move between tiles */
 .tile-body { display: block; height: 100%; box-sizing: border-box; padding: 7px 14px; text-align: left; border: 2px solid var(--border); border-radius: 10px; background: var(--btn-bg); color: var(--panel-text); pointer-events: none; }
 .tile-body strong { display: block; margin-bottom: 2px; }

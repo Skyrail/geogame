@@ -4,10 +4,11 @@ import { formatTime } from '../timer.js';
 import { bestKey, formatBest } from '../stats.js';
 import {
   DEFAULT_SETTINGS, TRIES_OPTIONS, COUNT_OPTIONS, COUNTDOWN_OPTIONS, MODE_OPTIONS, LEVEL_MODES, LEVEL_OPTIONS, MODE_LABELS, LEVEL_LABELS, LEVEL_DESCRIPTIONS,
-  normaliseSettings, describeSettings, LABEL_MODES, triesText, kindTag,
+  normaliseSettings, describeSettings, LABEL_MODES, hasCountdown, triesText, kindTag,
 } from '../settings.js';
 import { formatKmNumber } from '../util.js';
 import { buildFlagImg, questionFlagProps, answerFlagProps } from './flag-img.js';
+import { createFlagTray } from './flag-tray.js';
 import { filterCountries } from '../names.js';
 import { isTypingTarget } from '../map/input-mouse.js';
 
@@ -29,6 +30,7 @@ const INTRO = {
   name: 'Name each highlighted country.',
   'flag-name': 'Click the country that has each flag.',
   'flag-pick': 'Pick the flag of each highlighted country.',
+  'flag-match': 'Drag each flag onto its country, or tap a flag and then the map.',
   'capital-name': 'Name the capital of each highlighted country.',
   'capital-find': 'Click the country whose capital is named.',
 };
@@ -50,6 +52,7 @@ export const MODE_BLURBS = {
   'flag-pick': 'Pick the flag of the country',
   'capital-name': 'Name the capital of a country',
   'capital-find': 'Click the country for a capital',
+  'flag-match': 'Drag each flag onto its country',
 };
 
 // Which option rows the start card shows for a mode: Difficulty for the modes with levels; Flags beside answers in Find, Name and the
@@ -59,6 +62,7 @@ export const settingsRows = (mode) => ({
   flags: ['find', 'name', 'capital-name', 'capital-find'].includes(mode),
   flagHint: mode === 'find',
   names: LABEL_MODES.includes(mode),
+  countdown: hasCountdown(mode),
 });
 
 // Which parts of the game panel a mode shows. Pure, so it can be tested; setMode applies it.
@@ -67,13 +71,14 @@ export function modeUi(mode, level = 'medium') {
   const named = m === 'name' || m === 'capital-name';
   const clickPrompt = m === 'find' || m === 'capital-find'; // the name is in the panel and the answer is a click on the map
   return {
-    label: { find: 'Find:', name: 'Name:', 'flag-name': 'Whose flag?', 'flag-pick': 'Pick the flag:', 'capital-name': 'Capital?', 'capital-find': 'Capital:' }[m],
+    label: { find: 'Find:', name: 'Name:', 'flag-name': 'Whose flag?', 'flag-pick': 'Pick the flag:', 'flag-match': 'Match:', 'capital-name': 'Capital?', 'capital-find': 'Capital:' }[m],
     prompt: clickPrompt,             // Find shows the country's name, Find the capital its capital
     side: !clickPrompt,              // docked right
-    wide: m === 'flag-pick' || m === 'capital-name', // bigger: the flags are easy to tell apart, and capitals (Copenhagen) fit a button
+    wide: m === 'flag-pick' || m === 'flag-match' || m === 'capital-name', // bigger: the flags are easy to tell apart, and capitals (Copenhagen) fit a button
     answer: !clickPrompt,
     flagQuestion: m === 'flag-name',
     flagGrid: m === 'flag-pick',
+    tray: m === 'flag-match',
     easy: named && level === 'easy',
     medium: named && level === 'medium',
     hard: named && level === 'hard',
@@ -170,9 +175,11 @@ export function initGamePanel(doc = document) {
   const intro = $('start-intro'), savedLine = $('start-saved'), bestEl = $('start-best');
   const options = $('start-options'), optSummary = $('opt-summary'), optGroups = $('opt-groups');
   const title = $('start-title'), modeBox = $('start-modes'), label = $('gp-label');
-  const answer = $('gp-answer'), flagQuestion = $('gp-flag-question'), flagsBox = $('gp-flags'), easyBox = $('gp-easy'), mediumBox = $('gp-medium'), filter = $('gp-filter'), list = $('gp-list');
+  const answer = $('gp-answer'), flagQuestion = $('gp-flag-question'), flagsBox = $('gp-flags'), trayBox = $('gp-tray'), easyBox = $('gp-easy'), mediumBox = $('gp-medium'), filter = $('gp-filter'), list = $('gp-list');
   const emptyNote = $('gp-empty'), hardForm = $('gp-hard'), textInput = $('gp-text'), guessBtn = $('gp-guess');
   let onNext = null;
+  let trayHandlers = {};
+  const tray = createFlagTray(doc, trayBox, { onSelect: (id) => trayHandlers.onSelect?.(id), onDrop: (id, x, y) => trayHandlers.onDrop?.(id, x, y) });
   let onSettingsChange = null;
   let totalCountries = 0;
   let bests = {}; // stats.bests, for the best line
@@ -235,6 +242,7 @@ export function initGamePanel(doc = document) {
   let levelRow = null, levelDesc = null; // the Difficulty row (not in Find) and the line under it
   let flagsRow = null;                   // the Flags beside answers row (Find and Name only)
   let namesRow = null;                   // the Country names on map row (the flag modes only)
+  let countdownRow = null;               // the Time per country row (not in Match the flags)
   let flagHintRow = null;                // the Flag hint row (Find the country only)
   let uid = 0;
   for (const g of OPTION_GROUPS) {
@@ -260,6 +268,7 @@ export function initGamePanel(doc = document) {
     set.append(legend, seg);
     if (g.key === 'showFlags') flagsRow = set;
     if (g.key === 'flagHint') flagHintRow = set;
+    if (g.key === 'countdown') countdownRow = set;
     if (g.key === 'showNames') namesRow = set;
     if (g.key === 'level') {
       levelRow = doc.createElement('div');
@@ -290,6 +299,7 @@ export function initGamePanel(doc = document) {
     flagsRow.hidden = !rows.flags;
     namesRow.hidden = !rows.names;
     flagHintRow.hidden = !rows.flagHint;
+    countdownRow.hidden = !rows.countdown;
     levelDesc.textContent = LEVEL_DESCRIPTIONS[settings.mode]?.[settings.level] ?? LEVEL_DESCRIPTIONS.name[settings.level];
     for (const g of OPTION_GROUPS) for (const r of radios[g.key]) r.checked = r.value === g.value(settings[g.key]);
     regionSelect.value = settings.region ?? '';
@@ -514,6 +524,9 @@ export function initGamePanel(doc = document) {
       flagQuestion.replaceChildren();
       flagsBox.hidden = !ui.flagGrid;
       flagsBox.replaceChildren();
+      trayBox.hidden = !ui.tray;
+      trayBox.replaceChildren();
+      trayHandlers = {};
       easyBox.hidden = !ui.easy;
       mediumBox.hidden = !ui.medium;
       hardForm.hidden = !ui.hard;
@@ -521,6 +534,12 @@ export function initGamePanel(doc = document) {
       guessFn = null;
       setLocked(false);
     },
+    // Match the flags: [{ id, url }] in the tray, the selected id (or null), and { onSelect(id), onDrop(id, clientX, clientY) }.
+    setTray(items, selectedId = null, handlers = trayHandlers) {
+      trayHandlers = handlers;
+      tray.render(items, selectedId);
+    },
+    setTraySelected(id) { tray.setSelected(id); },
     // Name the flag: the flag to identify, filling the panel width. null hides it.
     setFlagQuestion(url) {
       flagQuestion.hidden = !url;
@@ -595,7 +614,8 @@ export function initGamePanel(doc = document) {
     lockAnswer() { setLocked(true); },
     focusAnswer() {
       if (locked || panel.hidden) return;
-      if (flagGrid) [...flagsBox.children].find((b) => !b.disabled)?.focus();
+      if (!trayBox.hidden) tray.focusFirst();
+      else if (flagGrid) [...flagsBox.children].find((b) => !b.disabled)?.focus();
       else if (level === 'easy') [...easyBox.children].find((b) => !b.disabled)?.focus();
       else if (level === 'medium') filter.focus();
       else if (level === 'hard') textInput.focus();

@@ -80,14 +80,14 @@ test('describeSettings for Name games shows the level; Find ignores it', () => {
   assert.equal(describeSettings(s({ mode: 'find', level: 'hard' }), 198, 198), 'Find the country · All 198 countries · 3 tries · timer on');
 });
 
-test('the six modes, in tile order', () => {
-  assert.deepEqual(MODE_OPTIONS, ['find', 'name', 'flag-name', 'flag-pick', 'capital-name', 'capital-find']);
+test('the seven modes, in tile order (Match the flags last, centred)', () => {
+  assert.deepEqual(MODE_OPTIONS, ['find', 'name', 'flag-name', 'flag-pick', 'capital-name', 'capital-find', 'flag-match']);
   assert.deepEqual(MODE_LABELS, {
     find: 'Find the country', name: 'Name the country', 'flag-name': 'Name the flag', 'flag-pick': 'Pick the flag',
-    'capital-name': 'Name the capital', 'capital-find': 'Find the capital',
+    'capital-name': 'Name the capital', 'capital-find': 'Find the capital', 'flag-match': 'Match the flags',
   });
   assert.deepEqual(LEVEL_MODES, ['name', 'flag-pick', 'capital-name']);
-  assert.deepEqual(LABEL_MODES, ['flag-name', 'flag-pick', 'capital-name', 'capital-find']); // the modes that can draw map labels
+  assert.deepEqual(LABEL_MODES, ['flag-name', 'flag-pick', 'flag-match', 'capital-name', 'capital-find']); // the modes that can draw map labels
   assert.deepEqual(LEVEL_DESCRIPTIONS['capital-name'], { easy: 'Pick from 4 nearby capitals', medium: 'Pick from a list of all capitals', hard: 'Type the capital, no suggestions' });
 });
 
@@ -230,4 +230,14 @@ test('flagHint: the best key and the settings line change only for Find with it 
   assert.equal(describeSettings(find, 198), 'Find the country · All 198 countries · 3 tries · timer on');
   assert.equal(describeSettings({ ...find, flagHint: true }, 198), 'Find the country · All 198 countries · 3 tries · timer on · flag hint');
   assert.ok(!describeSettings({ mode: 'name', flagHint: true }, 198).includes('flag hint'));
+});
+
+test('Match the flags: no countdown anywhere (settings line, best key, row)', () => {
+  const m = normaliseSettings({ mode: 'flag-match', countdown: 20, level: 'hard' });
+  assert.equal(describeSettings(m, 198), 'Match the flags · All 198 countries · 3 tries · timer on');
+  assert.equal(bestKey(m, 198), 'flag-match|-|world|all|3');
+  assert.equal(settingsRows('flag-match').countdown, false);
+  assert.equal(settingsRows('flag-match').level, false);
+  assert.equal(settingsRows('flag-match').flags, false);
+  assert.equal(settingsRows('flag-match').names, true);
 });

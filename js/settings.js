@@ -9,15 +9,17 @@ import { plural } from './util.js';
 // showFlags: a flag beside the answer in Find, Name and the capital games (the flag modes always show flags).
 // showNames: country-name labels on the map in the LABEL_MODES (the flag and capital modes); Find and Name never have them.
 export const DEFAULT_SETTINGS = { mode: 'find', level: 'medium', maxTries: 3, timer: true, count: null, region: null, showFlags: true, showNames: true, countdown: 0, flagHint: false };
-export const MODE_OPTIONS = ['find', 'name', 'flag-name', 'flag-pick', 'capital-name', 'capital-find'];
+export const MODE_OPTIONS = ['find', 'name', 'flag-name', 'flag-pick', 'capital-name', 'capital-find', 'flag-match'];
 export const LEVEL_MODES = ['name', 'flag-pick', 'capital-name']; // the modes that have a difficulty level (Name the flag and Find the capital are played by clicking the map)
-export const FLAG_MODES = ['flag-name', 'flag-pick'];
+export const FLAG_MODES = ['flag-name', 'flag-pick', 'flag-match'];
+// Match the flags has no countdown: the option is hidden and ignored for it.
+export const hasCountdown = (mode) => mode !== 'flag-match';
 export const CAPITAL_MODES = ['capital-name', 'capital-find'];
 // The modes that can draw country-name labels on the map (the showNames option): the flag modes and the capital modes.
 export const LABEL_MODES = [...FLAG_MODES, ...CAPITAL_MODES];
 export const LEVEL_OPTIONS = ['easy', 'medium', 'hard'];
 export const MODE_LABELS = {
-  find: 'Find the country', name: 'Name the country', 'flag-name': 'Name the flag', 'flag-pick': 'Pick the flag',
+  find: 'Find the country', name: 'Name the country', 'flag-name': 'Name the flag', 'flag-pick': 'Pick the flag', 'flag-match': 'Match the flags',
   'capital-name': 'Name the capital', 'capital-find': 'Find the capital',
 };
 export const LEVEL_LABELS = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
@@ -77,7 +79,7 @@ export function describeSettings(settings, poolSize, totalCountries = poolSize, 
     countries,
     triesText(maxTries),
     timer ? 'timer on' : 'timer off',
-    ...(countdown > 0 ? [`${countdown} s per country`] : []), // only when on: the line is unchanged without it
+    ...(countdown > 0 && hasCountdown(mode) ? [`${countdown} s per country`] : []), // only when on: the line is unchanged without it
     ...(flagHint && mode === 'find' ? ['flag hint'] : []),
   ].join(' · ');
 }

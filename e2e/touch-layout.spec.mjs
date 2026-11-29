@@ -9,7 +9,7 @@ const SCREENS = [
 ];
 const MODES = [
   { mode: 'find' }, { mode: 'name', level: 'easy' }, { mode: 'name', level: 'medium' }, { mode: 'name', level: 'hard' },
-  { mode: 'flag-name' }, { mode: 'flag-pick', level: 'easy' }, { mode: 'capital-name', level: 'easy' }, { mode: 'capital-find' },
+  { mode: 'flag-name' }, { mode: 'flag-pick', level: 'easy' }, { mode: 'capital-name', level: 'easy' }, { mode: 'capital-find' }, { mode: 'flag-match' },
 ];
 
 const inside = (box, w, h, label) => {

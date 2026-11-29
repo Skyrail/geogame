@@ -3,7 +3,7 @@
 // Shape (geogame.v1.stats): { v: 1, bests: { [bestKey]: best }, history: [entry, …] (newest first, at most 20),
 //   countries: { [mode]: { [countryId]: [seen, missed, shaky] } } }.
 
-import { LEVEL_MODES } from './settings.js';
+import { LEVEL_MODES, hasCountdown } from './settings.js';
 import { isShaky } from './modes/round.js';
 import { formatTime } from './timer.js';
 import { isObject } from './util.js';
@@ -21,6 +21,7 @@ export const emptyStats = () => ({ v: STATS_VERSION, bests: {}, history: [], cou
 // countdown per country is, as a last segment only when on: 'name|hard|europe|all|3|t20' (so existing keys are unchanged). Find with the flag hint on ends in '|fh' (after any 't…').
 // `poolSize` is how many countries the region has: a count at or above it is a full game, 'all'.
 export function bestKey({ mode, level, region, count, maxTries, countdown = 0, flagHint = false }, poolSize) {
+  if (!hasCountdown(mode)) countdown = 0; // Match the flags ignores the countdown
   const lvl = LEVEL_MODES.includes(mode) ? level : '-';
   const n = count === null || count === undefined || count >= poolSize ? 'all' : String(count);
   return [mode, lvl, region ?? 'world', n, maxTries, ...(countdown > 0 ? [`t${countdown}`] : []), ...(flagHint && mode === 'find' ? ['fh'] : [])].join('|'); // timed games have their own bests
