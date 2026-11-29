@@ -426,13 +426,9 @@ function presentTarget(asking) {
 
 // Match the flags: the tray (the first few unresolved flags), the selected one marked. Nothing is highlighted on the map: that would
 // give the answer away.
-// After a flag is revealed the camera flies to its country; the next thing the player does flies it back to the whole region.
-let matchAway = false;
-function returnHome() { if (matchAway) { matchAway = false; fly(homeView()); } }
 const trayN = () => (isNarrow() ? TRAY_SIZE_PHONE : TRAY_SIZE);
 const trayHandlers = {
   onSelect(id) {
-    returnHome();
     if (!game || game.select(id, trayN()).type !== 'selected') return;
     panel.setTraySelected(game.selected);
     panel.setTries(game.triesLeft, game.maxTries);
@@ -443,7 +439,6 @@ const trayHandlers = {
   // A flag dropped at a screen point: the country under it is the answer, unless it's the ocean, off the map, outside the region or done.
   onDrop(flagId, x, y) {
     if (!game) return;
-    returnHome();
     const el = document.elementFromPoint(x, y);
     const onMap = !!el?.closest?.('#map');
     const d = resolveDrop({ id: onMap ? countryIdAt(el) : null, onMap, outside: outsideIds, isDone: (id) => game.isDone(id) });
@@ -532,9 +527,7 @@ function reveal(id, timedOut = false) {
   showCapitalDot(id, 'missed');
   say('reveal', id, undefined, timedOut);
   panel.setStats(game.stats);
-  if (isMatch()) { // resolved at once: no Next. The camera shows where it was, then the tray moves on.
-    fly(fitFree(countryBox(country, projection), undefined, gameCover()));
-    matchAway = true;
+  if (isMatch()) { // resolved at once: no Next. The camera stays where it is (a zoom in and back out on every miss was jarring); the country turns red.
     if (game.isComplete()) return showEnd();
     return showPrompt();
   }
@@ -615,7 +608,6 @@ function onNext() {
 // Clears colours, highlight, flashes and the end panel, and resets the camera.
 function resetBoard() {
   cancelFly();
-  matchAway = false;
   for (const f of flashTimers.values()) clearTimeout(f.timer);
   flashTimers.clear();
   for (const el of svg.querySelectorAll('[data-state]')) el.removeAttribute('data-state');
@@ -771,7 +763,6 @@ const onGuessText = (text) => { if (game && !isClickGame()) onResult(game.guessT
 svg.addEventListener('countryclick', (e) => {
   if (!game || !(isClickGame() || isMatch())) return; // map clicks do nothing in Name the country and Pick the flag
   if (isMatch() && !game.selected) return;            // Match the flags: select a flag first (a stray click costs nothing)
-  if (isMatch()) returnHome();
   const { id, lonLat } = e.detail;
   if (id && outsideIds && !outsideIds.has(id)) return; // outside the region: no try cost, no message
   onResult(game.click(id, lonLat));

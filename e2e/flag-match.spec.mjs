@@ -108,7 +108,7 @@ test('Esc cancels a drag', async ({ page }) => {
   await expect(page.locator('#pause-overlay')).toBeHidden();
 });
 
-test('running out of tries reveals the flag as missed, flies there and moves on', async ({ page }) => {
+test('running out of tries reveals the flag as missed and moves on; the camera stays put', async ({ page }) => {
   await startGame(page, GAME);
   const [a] = await tray(page);
   await flag(page, a).click();
@@ -116,8 +116,10 @@ test('running out of tries reveals the flag as missed, flies there and moves on'
     const other = await otherPoint(page, a);
     await page.mouse.click(other.x, other.y);
   }
+  const vb = await page.locator('#map').getAttribute('viewBox');
   await expect(countryEl(page, a)).toHaveAttribute('data-state', 'missed');
   await expect(counts(page)).toContainText('1 missed');
+  expect(await page.locator('#map').getAttribute('viewBox')).toBe(vb); // no zoom
   expect(await tray(page)).not.toContain(a);
   await expect(page.locator('#gp-message')).toContainText('Here is');
 });

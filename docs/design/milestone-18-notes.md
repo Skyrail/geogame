@@ -9,7 +9,7 @@ Companion to `design/milestone-18.md` (the brief; treat this milestone as ✅ Do
 ## Deviations and findings
 - **`round.js` is unchanged.** Its saved shape (`index`, one `misses`, a log of exactly the resolved prefix) assumes one current country in order, so a player-chosen current would have meant a second code path through every function. `flag-match.js` has its own small core with the same surface (`current`, `stats`, `results`, `isComplete`, `endEarly`, `toJSON`, …) and reuses `newRoundData`, the log shape and the shaky/missed rules. Its save holds `{ order, log, misses: { id: n }, selected }`; `restoreFlagMatch` rejects anything inconsistent.
 - **The seventh tile is last** (centred), not "after Pick the flag": the brief asked for both an order and a centred last tile, and the centred layout needs it last. `MODE_OPTIONS` ends with `'flag-match'`.
-- **Revealed flags resolve at once** (no Next): the camera flies to the country, and flies back to the whole region on the player's next move (`matchAway` in `main.js`).
+- **Revealed flags resolve at once** (no Next) and the camera stays where it is. The brief had it fly to the country; that zoomed in on every miss and then back out on the next click, which looked like an inconsistent zoom, so it was removed.
 - **A map click with no flag selected is free**, so a stray click can't cost the first flag a try. A dragged flag selects itself on a free drop.
 - **Skip** now uses the id the game returns (`r.id`) for every mode; in Match the flags the skipped flag isn't the current one afterwards.
 - **Countdown:** `hasCountdown(mode)` in `settings.js` hides the row, drops it from the settings line and best key, and `forMode()` zeroes it when a game starts. A saved preference for it is kept for the other modes.
