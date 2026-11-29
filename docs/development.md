@@ -134,13 +134,13 @@ Country outlines come from [Natural Earth](https://www.naturalearthdata.com/) 1:
 
 ## Terrain background (experiment, branch `terrain-background`)
 
-The globe popover has a **Background** choice, Plain or Terrain: a shaded-relief picture (Natural Earth I with Shaded Relief and Water, public domain) behind the outlines, with the land fills turned translucent (`#map.terrain` in `css/main.css`). There is one picture per projection and centre (`terrain/<projection>[-<centre>].webp`, about 1.2–1.7 MB each), and only the one in use is loaded. The choice is `terrain: true` in the map prefs (present only when on).
+The globe popover has a **Background** choice: **Plain**, **Terrain** or **Terrain (light, for phones)**: a shaded-relief picture (Natural Earth I with Shaded Relief and Water, public domain) behind the outlines, with the land fills turned translucent (`#map.terrain` in `css/main.css`). There is one picture per projection and centre, at two quality levels: standard (`terrain/<projection>[-<centre>].webp`, 10 800 px wide, the source's own resolution, 3.1–4.8 MB each) and light (`terrain/light/…`, 5 400 px, a quarter of the pixels, 0.9–1.3 MB each) for phones and low-powered devices. Only the one in use is loaded. The choice is `terrain: 'standard' | 'light'` in the map prefs (present only when on; the first version's `true` reads as standard). Nothing picks a level automatically yet.
 
 Build the pictures once (not committed yet):
 
 ```
 # download https://naciscdn.org/naturalearth/50m/raster/NE1_50M_SR_W.zip (88 MB) and unzip it into tools/source/ne1/
-node tools/build-terrain.mjs [--width 5400] [--quality 0.8] [--only equal-earth]
+node tools/build-terrain.mjs [--only equal-earth] [--set standard|light]
 ```
 
-It reprojects the equirectangular source inside the Chromium Playwright already installs, using the game's own projection code (`tools/terrain-page.html`), so there are no new dependencies; macOS `sips` makes the one-off JPEG. `npm run build` ships `terrain/` when it exists.
+It reprojects the equirectangular source inside the Chromium Playwright already installs, using the game's own projection code (`tools/terrain-page.html`), so there are no new dependencies; macOS `sips` makes the one-off JPEG. The full run takes about 5 minutes. `npm run build` ships `terrain/` when it exists (about 31 MB with both sets).

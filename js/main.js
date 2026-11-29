@@ -65,7 +65,7 @@ vp.setWorld(projection);
 let { microstates } = renderMap(svg, countries, projection, territories);
 renderLabels(svg, countries, projection);
 // The terrain background (an experiment, a map pref): the relief image for this projection and centre, behind the outlines, or none.
-const syncTerrain = () => setTerrain(svg, mapChoice.terrain ? terrainUrl(mapChoice.projection, mapChoice.centre) : null, projection);
+const syncTerrain = () => setTerrain(svg, mapChoice.terrain ? terrainUrl(mapChoice.projection, mapChoice.centre, mapChoice.terrain) : null, projection);
 syncTerrain();
 
 // View controller: owns the state, applies it to the SVG once per animation frame.
@@ -252,7 +252,7 @@ const pauseMenu = initPauseMenu({
 function applyMapChoice(next) {
   const choice = normaliseMapPrefs(next);
   mapMenu.set(choice);
-  if (choice.projection === mapChoice.projection && choice.centre === mapChoice.centre && !choice.terrain === !mapChoice.terrain) return;
+  if (choice.projection === mapChoice.projection && choice.centre === mapChoice.centre && choice.terrain === mapChoice.terrain) return;
   const redraw = choice.projection !== mapChoice.projection || choice.centre !== mapChoice.centre;
   mapChoice = choice;
   saveMapPrefs(choice);

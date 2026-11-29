@@ -3,6 +3,7 @@
 // game's save, the best key or the settings line, because they never change scoring.
 
 import { DEFAULT_PROJECTION, normaliseProjection, normaliseCentre, CENTRES, PROJECTIONS } from './map/projections/index.js';
+import { normaliseTerrain } from './map/terrain.js';
 
 export const DEFAULT_MAP = { projection: DEFAULT_PROJECTION, centre: null }; // centre: a CENTRES id, or null for Greenwich
 export const PROJECTION_IDS = Object.keys(PROJECTIONS);
@@ -17,8 +18,9 @@ export const GREENWICH = 'Greenwich';
 // saved by an earlier version) to Greenwich (null).
 export function normaliseMapPrefs(raw) {
   const r = raw !== null && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
-  // `terrain` (the relief background, an experiment) is present only when on, so a record without it is exactly as it was.
-  return { projection: normaliseProjection(r.projection), centre: normaliseCentre(r.centre), ...(r.terrain === true ? { terrain: true } : {}) };
+  // `terrain` (the relief background, an experiment) is 'standard' or 'light' and present only when on, so a record without it is exactly as it was.
+  const terrain = normaliseTerrain(r.terrain);
+  return { projection: normaliseProjection(r.projection), centre: normaliseCentre(r.centre), ...(terrain ? { terrain } : {}) };
 }
 
 // 'Greenwich' or the centre's label.
