@@ -54,3 +54,11 @@ test('every country has a subregion, and none are open-ocean', () => {
     assert.ok(!c.subregion.startsWith('Seven seas'), `${c.id}: ${c.subregion}`);
   }
 });
+
+// France's overseas departments are scenery (like Greenland for Denmark), so they don't count as France for distances or framing.
+test('France is mainland France and Corsica only; its overseas departments are scenery', async () => {
+  const { countries, territories } = (await import('./helpers/data.mjs')).countryData;
+  const fra = countries.find((c) => c.id === 'FRA');
+  for (const poly of fra.polygons) for (const [lon, lat] of poly[0]) assert.ok(lon > -10 && lon < 15 && lat > 40 && lat < 52, `${lon},${lat}`);
+  assert.ok(territories.some((t) => t.id === 'FRX' && t.polygons.length >= 5));
+});

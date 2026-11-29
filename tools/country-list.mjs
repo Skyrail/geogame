@@ -77,3 +77,10 @@ export const NAME_OVERRIDES = {
   CIV: "Côte d'Ivoire",
   CZE: 'Czechia',
 };
+
+// Parts of a country that are drawn as non-clickable scenery, like Greenland for Denmark (which Natural Earth lists apart): France's
+// overseas departments are part of its feature, so French Guiana, Guadeloupe, Martinique, Réunion and Mayotte would count as France
+// for distances and framing. Polygons whose centre lies outside `keep` ([west, south, east, north], degrees) are split off.
+export const DETACH = {
+  FRA: { keep: [-10, 40, 15, 52], id: 'FRX', name: 'France (overseas departments)' },
+};

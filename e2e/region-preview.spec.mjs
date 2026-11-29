@@ -48,7 +48,7 @@ test('clicking the map in setup does nothing', async ({ page }) => {
   await clickCountryBox(page, 'FRA');
   await expect(page.locator('#setup-dock')).toBeVisible();
   await expect(page.locator('#game-panel')).toBeHidden();
-  expect(await countryEl(page, 'FRA').getAttribute('data-state')).toBeNull();
+  expect(await countryEl(page, 'FRA').getAttribute('data-state')).not.toMatch(/^(correct|wrong|missed)$/); // (just hovered: the box's middle is now on France itself)
 });
 
 test('going back to the topics, or playing, clears the preview', async ({ page }) => {

@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ALLOWLIST, MERGES, NAME_OVERRIDES, SCENERY } from './country-list.mjs';
+import { ALLOWLIST, MERGES, NAME_OVERRIDES, SCENERY, DETACH } from './country-list.mjs';
 import { stitchPolygons } from './stitch.mjs';
 import { encodeMap } from '../js/map/data.js';
 
@@ -127,6 +127,20 @@ for (const f of geo.features) {
   }
 }
 
+// Detached parts (see DETACH): split off before simplifying, and drawn as scenery.
+const detached = [];
+for (const [id, { keep: [w, s, e, n], id: sceneryId, name }] of Object.entries(DETACH)) {
+  const c = byId.get(id);
+  if (!c) fail(`DETACH names ${id}, which is not a country`);
+  const centre = (poly) => { const r = poly[0]; return [r.reduce((a, p) => a + p[0], 0) / r.length, r.reduce((a, p) => a + p[1], 0) / r.length]; };
+  const inside = (poly) => { const [x, y] = centre(poly); return x >= w && x <= e && y >= s && y <= n; };
+  const away = c.polygons.filter((poly) => !inside(poly));
+  c.polygons = c.polygons.filter(inside);
+  if (!c.polygons.length || !away.length) fail(`DETACH ${id}: kept ${c.polygons.length}, split off ${away.length}`);
+  detached.push({ id: sceneryId, name, polygons: away });
+  console.log(`detached: ${away.length} polygons of ${id} → scenery ${sceneryId}`);
+}
+
 const missing = ALLOWLIST.filter((id) => !byId.has(id));
 if (missing.length) fail(`missing from source: ${missing.join(', ')}`);
 if (byId.size !== 198) fail(`expected 198 countries, got ${byId.size}`);
@@ -145,6 +159,7 @@ const territories = territoryFeatures
     name: f.properties.NAME,
     polygons: processPolygons(toMulti(f.geometry)),
   }))
+  .concat(detached.map((d) => ({ id: d.id, name: d.name, polygons: processPolygons(d.polygons) })))
   .sort((a, b) => a.name.localeCompare(b.name));
 
 const out = { version: 1, source: SOURCE_LABEL, countries, territories };
