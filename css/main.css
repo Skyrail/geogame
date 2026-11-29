@@ -287,6 +287,7 @@ h1, h2, .gp-prompt, .display { font-family: 'Space Grotesk', system-ui, sans-ser
 .capital-dot { pointer-events: none; stroke: var(--dot-edge); stroke-width: calc(1.5px * var(--px, 1)); fill: var(--capital-correct); }
 
 .capital-dot[data-state="missed"] { fill: var(--capital-missed); }
+.capital-dot[data-state="plain"] { fill: var(--capital-plain); } /* Explore: every capital */
 
 .guess-labels { fill: var(--text); }
 

@@ -139,3 +139,36 @@ test('microRadiusPx: a bigger ring for a coarse pointer, the old one otherwise',
 test('the microstate list on the 1:10m data', () => {
   assert.deepEqual([...ids].sort(), 'AND ATG BHR BHS BRB COM CPV DMA FSM GRD KIR KNA LCA LIE LUX MCO MDV MHL MLT MUS NRU PLW SGP SMR STP SYC TON TTO TUV VAT VCT WSM'.split(' '));
 });
+
+// --- M22: many capital dots (Explore), with stand-ins for the SVG and the DOM
+test('setCapitalMarkers draws a plain dot per capital in every world copy, keeps the single dot apart, and null clears', async () => {
+  const { setCapitalMarkers, setCapitalMarker, updateCapitalMarkers, snapshotBoard } = await import('../js/map/render.js');
+  const mkEl = () => ({ attrs: {}, kids: [], setAttribute(k, v) { this.attrs[k] = String(v); }, append(...n) { this.kids.push(...n); }, replaceChildren(...n) { this.kids = [...n]; } });
+  globalThis.document ??= {};
+  const realCreate = globalThis.document.createElementNS;
+  globalThis.document.createElementNS = () => mkEl();
+  try {
+    const all = [mkEl(), mkEl(), mkEl()];          // three world copies
+    const single = [mkEl(), mkEl(), mkEl()];
+    const svg = { querySelector: () => null, querySelectorAll: (sel) => (sel === '.capital-all' ? all : sel === '.capital-markers' ? single : sel === '.capital-dot' ? [...all, ...single].flatMap((g) => g.kids) : []) };
+    const project = ([lon, lat]) => [lon / 100, lat / 100];
+    setCapitalMarkers(svg, [{ id: 'FRA', lonLat: [2, 48] }, { id: 'DEU', lonLat: [13, 52] }, { id: 'XXX', lonLat: null }], project);
+    for (const g of all) {
+      assert.equal(g.kids.length, 2);
+      assert.equal(g.kids[0].attrs['data-state'], 'plain');
+      assert.equal(g.kids[0].attrs['data-id'], 'FRA');
+      assert.equal(g.kids[0].attrs.class, 'capital-dot');
+    }
+    setCapitalMarker(svg, [2, 48], 'correct', project); // the single dot never clears the many
+    assert.equal(all[0].kids.length, 2);
+    assert.equal(single[0].kids.length, 1);
+    updateCapitalMarkers(svg, 2); // constant on-screen size: every dot's radius follows
+    assert.ok([...all, ...single].every((g) => g.kids.every((d) => d.attrs.r === '10')));
+    assert.equal(snapshotBoard(svg).capitals.length, 3); // kept for a projection change
+    setCapitalMarkers(svg, null, project);
+    assert.ok(all.every((g) => g.kids.length === 0));
+    assert.equal(single[0].kids.length, 1);
+  } finally {
+    globalThis.document.createElementNS = realCreate;
+  }
+});

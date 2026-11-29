@@ -30,6 +30,7 @@
   --countdown-low: #c43c3c;  /* … in its last 5 seconds */
   --capital-correct: #1d6b34; /* a capital's dot after a correct answer */
   --capital-missed: #8f1d1d;  /* … and after a reveal or on a missed country */
+  --capital-plain: #26364f;   /* Explore: a dot for every capital */
   --dot-edge: #fff;          /* the ring round a capital's dot */
 
   /* Panels, docks and cards */
@@ -78,6 +79,7 @@
   --countdown-low: #ff7a73;
   --capital-correct: #7be0a0;
   --capital-missed: #ffa6a1;
+  --capital-plain: #f1e7c8;
   --dot-edge: #14202b;
 
   --panel: #1c232d;

@@ -163,6 +163,7 @@ export const countryIdAt = (target) => target?.closest?.(COUNTRY_ELS)?.dataset.i
 const microCache = new WeakMap(); // svg → [{ el, size }]
 const projections = new WeakMap(); // svg → the projection it was rendered with (for the capital dot)
 const capitalMarks = new WeakMap(); // svg → { lonLat, state } of the capital's dot, or null
+const capitalAll = new WeakMap();   // svg → the many dots Explore draws ([{ lonLat }]), or null
 const dotRadius = new WeakMap(); // svg → the dot's current radius in map units
 
 function pathData(polygons, projection) {
@@ -217,6 +218,8 @@ export function renderMap(svg, countries, projection, territories = []) {
   }
   const capitalGroup = document.createElementNS(SVG_NS, 'g'); // the capital's dot, above the countries (labels are added above this)
   capitalGroup.setAttribute('class', 'capital-markers');
+  const allGroup = document.createElementNS(SVG_NS, 'g'); // Explore: a dot for every capital (under the single dot)
+  allGroup.setAttribute('class', 'capital-all');
   const pinGroup = document.createElementNS(SVG_NS, 'g'); // Match the flags: a small flag pin on each placed country
   pinGroup.setAttribute('class', 'flag-pins');
   world.append(
@@ -224,6 +227,7 @@ export function renderMap(svg, countries, projection, territories = []) {
     makeGroup('countries', countries, projection),
     microGroup,
     pinGroup,
+    allGroup,
     capitalGroup,
   );
   projections.set(svg, projection);
@@ -283,6 +287,28 @@ export function setCapitalMarker(svg, lonLat, state = 'correct', project = proje
     dot.setAttribute('cy', r2(-y * SCALE));
     dot.setAttribute('r', dotRadius.get(svg) ?? 1);
     group.append(dot);
+  }
+}
+
+// Explore: a plain dot for every capital in `list` ([{ id, lonLat }]), in every world copy, constant on-screen size (updateCapitalMarkers),
+// never a click target (a click falls through to the country under it). `null` or [] clears them. The single dot above is separate.
+export function setCapitalMarkers(svg, list, project = projections.get(svg)?.project) {
+  capitalAll.set(svg, list?.length ? list : null);
+  for (const group of svg.querySelectorAll('.capital-all')) {
+    group.replaceChildren();
+    if (!list?.length || !project) continue;
+    for (const { id, lonLat } of list) {
+      if (!lonLat) continue;
+      const [x, y] = project(lonLat);
+      const dot = document.createElementNS(SVG_NS, 'circle');
+      dot.setAttribute('class', 'capital-dot');
+      dot.setAttribute('data-state', 'plain');
+      dot.setAttribute('data-id', id);
+      dot.setAttribute('cx', r2(x * SCALE));
+      dot.setAttribute('cy', r2(-y * SCALE));
+      dot.setAttribute('r', dotRadius.get(svg) ?? 1);
+      group.append(dot);
+    }
   }
 }
 
@@ -407,7 +433,7 @@ export function snapshotBoard(svg) {
   const idOf = (attr) => svg.querySelector(`.countries [${attr}]`)?.dataset.id ?? null;
   const outside = new Set(), all = new Set();
   for (const el of svg.querySelectorAll('.world:first-of-type .countries [data-id]')) { all.add(el.dataset.id); if (el.hasAttribute('data-outside')) outside.add(el.dataset.id); }
-  return { states, highlight: idOf('data-highlight'), target: idOf('data-target'), inside: outside.size ? new Set([...all].filter((id) => !outside.has(id))) : null, capital: capitalMarks.get(svg) ?? null };
+  return { states, highlight: idOf('data-highlight'), target: idOf('data-target'), inside: outside.size ? new Set([...all].filter((id) => !outside.has(id))) : null, capital: capitalMarks.get(svg) ?? null, capitals: capitalAll.get(svg) ?? null };
 }
 
 export function restoreBoard(svg, snap) {
@@ -416,4 +442,5 @@ export function restoreBoard(svg, snap) {
   setCountryTarget(svg, snap.target);
   setOutsideRegion(svg, snap.inside);
   if (snap.capital) setCapitalMarker(svg, snap.capital.lonLat, snap.capital.state);
+  if (snap.capitals) setCapitalMarkers(svg, snap.capitals);
 }
