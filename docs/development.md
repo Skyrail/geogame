@@ -134,13 +134,17 @@ Country outlines come from [Natural Earth](https://www.naturalearthdata.com/) 1:
 
 ## Terrain background (experiment, branch `terrain-background`)
 
-The globe popover has a **Background** choice: **Plain**, **Terrain** or **Terrain (light, for phones)**: a shaded-relief picture (Natural Earth I with Shaded Relief and Water, public domain) behind the outlines, with the land fills turned translucent (`#map.terrain` in `css/main.css`). There is one picture per projection and centre, at two quality levels: standard (`terrain/<projection>[-<centre>].webp`, 10 800 px wide, the source's own resolution, 3.1–4.8 MB each) and light (`terrain/light/…`, 5 400 px, a quarter of the pixels, 0.9–1.3 MB each) for phones and low-powered devices. Only the one in use is loaded. The choice is `terrain: 'standard' | 'light'` in the map prefs (present only when on; the first version's `true` reads as standard). Nothing picks a level automatically yet.
+The globe popover has a **Background** choice: **Plain**, **Terrain** or **Terrain (light, for phones)**: a shaded-relief picture (Natural Earth I with Shaded Relief and Water, public domain) behind the outlines, with the land fills turned translucent (`#map.terrain` in `css/main.css`).
 
-Build the pictures once (not committed yet):
+**How it's drawn (like a web map):** the picture is a **tile pyramid** per projection and centre, `terrain/<projection>[-<centre>]/<z>/<x>/<y>.webp`. Level z has 2^z columns of 512 px tiles that are square in map units (`js/map/tiles.js`, pure and tested); levels 0–4 are built (`TERRAIN_MAX_ZOOM` in `js/map/terrain.js`; level 4 is 8 192 px across the world, the source is 10 800). `js/map/terrain-layer.js` draws only the tiles on screen onto a canvas behind the SVG, at the level that matches the zoom, fetching them on demand; until a tile arrives its coarser parent is drawn in its place (levels 0–2 are always loaded), and an LRU cache keeps a bounded number. So memory and drawing cost stay the same however far you zoom, and a higher-resolution source only needs a higher `TERRAIN_MAX_ZOOM` and a rebuild. (The first version drew one big image per view in the SVG, which was heavy: a 10 800 px Mercator picture is about 465 MB decoded.)
+
+**Quality levels** are caps on the same tiles (`TERRAIN_LEVELS`): standard goes to level 4 and draws at the screen's pixel ratio up to 2; light stops at level 3 and always draws at a pixel ratio of 1 (a quarter of the pixels on a retina screen), with a smaller cache. The choice is `terrain: 'standard' | 'light'` in the map prefs (present only when on). Nothing picks a level automatically yet.
+
+Build the tiles once (not committed yet, about 26 MB, 1 233 files; takes a few minutes):
 
 ```
 # download https://naciscdn.org/naturalearth/50m/raster/NE1_50M_SR_W.zip (88 MB) and unzip it into tools/source/ne1/
-node tools/build-terrain.mjs [--only equal-earth] [--set standard|light]
+node tools/build-terrain.mjs [--only equal-earth] [--maxzoom 4] [--quality 0.8]
 ```
 
-It reprojects the equirectangular source inside the Chromium Playwright already installs, using the game's own projection code (`tools/terrain-page.html`), so there are no new dependencies; macOS `sips` makes the one-off JPEG. The full run takes about 5 minutes. `npm run build` ships `terrain/` when it exists (about 31 MB with both sets).
+It reprojects the equirectangular source tile by tile inside the Chromium Playwright already installs, using the game's own projection code (`tools/terrain-page.html`), so there are no new dependencies; macOS `sips` makes the one-off JPEG. `npm run build` ships `terrain/` when it exists.

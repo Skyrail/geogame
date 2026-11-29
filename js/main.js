@@ -1,12 +1,13 @@
 import { buildProjection } from './map/projections/index.js';
-import { countryIdAt, renderMap, updateMicrostates, updateCapitalMarkers, updateWorldCopies, updateStrokeScale, setCapitalMarker, setCapitalMarkers, setTerrain, setCountryState, countryState, setCountryHighlight, setCountryTarget, setOutsideRegion, setFlagPins, updateFlagPins, setDropTarget, setRegionInside, countryBox, snapshotBoard, restoreBoard } from './map/render.js';
+import { countryIdAt, renderMap, updateMicrostates, updateCapitalMarkers, updateWorldCopies, updateStrokeScale, setCapitalMarker, setCapitalMarkers, setCountryState, countryState, setCountryHighlight, setCountryTarget, setOutsideRegion, setFlagPins, updateFlagPins, setDropTarget, setRegionInside, countryBox, snapshotBoard, restoreBoard } from './map/render.js';
 import { renderLabels, updateLabels, setLabelsActive, setLabelsOutside, setGuessLabels } from './map/labels.js';
 import * as vp from './map/viewport.js';
 import { hitTest, clientToLonLat } from './map/hit-test.js';
 import { initMouseInput, isTypingTarget } from './map/input-mouse.js';
 import { initTouchInput } from './map/input-touch.js';
 import { flyTo } from './map/fly-to.js';
-import { terrainUrl } from './map/terrain.js';
+import { terrainBase, TERRAIN_LEVELS } from './map/terrain.js';
+import { createTerrainLayer } from './map/terrain-layer.js';
 import { createFindCountry, restoreFindCountry } from './modes/find-country.js';
 import { createNameCountry, restoreNameCountry } from './modes/name-country.js';
 import { createFlagPick, restoreFlagPick } from './modes/flag-pick.js';
@@ -64,9 +65,15 @@ let projection = projectionFor(mapChoice);
 vp.setWorld(projection);
 let { microstates } = renderMap(svg, countries, projection, territories);
 renderLabels(svg, countries, projection);
-// The terrain background (an experiment, a map pref): the relief image for this projection and centre, behind the outlines, or none.
-const syncTerrain = () => setTerrain(svg, mapChoice.terrain ? terrainUrl(mapChoice.projection, mapChoice.centre, mapChoice.terrain) : null, projection);
-syncTerrain();
+// The terrain background (an experiment, a map pref): a tile pyramid of relief for this projection and centre, drawn on a canvas behind
+// the outlines (see map/terrain-layer.js), or none. The quality level caps how fine the tiles get and at what pixel ratio they are drawn.
+const terrainLayer = createTerrainLayer(document.getElementById('terrain-canvas'));
+function syncTerrain() {
+  svg.classList.toggle('terrain', !!mapChoice.terrain);
+  const [W, H] = vp.worldSize(projection);
+  terrainLayer.set(mapChoice.terrain ? { base: terrainBase(mapChoice.projection, mapChoice.centre), W, H, ...TERRAIN_LEVELS[mapChoice.terrain] } : null);
+  terrainLayer.draw(vp.viewBox(state, ...size()), ...size());
+}
 
 // View controller: owns the state, applies it to the SVG once per animation frame.
 // Fall back to the window size if the SVG has not been laid out yet (clientHeight 0 → infinite units per px).
@@ -99,9 +106,11 @@ view.onChange((st, cw, ch) => {
   updateCapitalMarkers(svg, upp);
   updateFlagPins(svg, upp);
   updateLabels(svg, upp);
+  terrainLayer.draw(vp.viewBox(st, cw, ch), cw, ch);
 });
 window.addEventListener('resize', () => view.set(vp.normalise(state, ...size())));
 applyView();
+syncTerrain();
 
 initMouseInput(svg, view, {
   zoomIn: document.getElementById('zoom-in'),

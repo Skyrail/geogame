@@ -407,10 +407,12 @@ button, select, summary, .gp-list li { touch-action: manipulation; }
 
 
 /* ---------- Terrain background (an experiment): a relief picture behind the outlines ---------- */
-/* The picture never takes clicks. The land fills go mostly transparent so the relief shows through; every state colour stays readable
+/* The land fills go mostly transparent so the relief shows through; every state colour stays readable
    but lets some of it show, and countries outside the region are muted. Borders keep their strokes. */
-#map .terrain-bg { pointer-events: none; }
-[data-theme="dark"] #map .terrain-bg { opacity: 0.55; } /* the picture is bright: dim it in the dark theme */
+/* The picture is a canvas behind the SVG (below everything, above the page's sea colour); it never takes clicks. */
+.terrain-canvas { position: fixed; top: 0; left: 0; z-index: -1; width: 100vw; height: 100vh; height: 100dvh; pointer-events: none; }
+.terrain-canvas[hidden] { display: none; }
+[data-theme="dark"] .terrain-canvas { opacity: 0.55; } /* the picture is bright: dim it in the dark theme */
 #map.terrain .countries path { fill-opacity: 0.1; }
 #map.terrain .territories path { fill-opacity: 0.1; }
 #map.terrain .countries path[data-state],

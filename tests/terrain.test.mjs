@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { terrainName, terrainUrl, normaliseTerrain, TERRAIN_QUALITIES } from '../js/map/terrain.js';
+import { terrainName, terrainBase, tilePath, normaliseTerrain, TERRAIN_QUALITIES, TERRAIN_LEVELS, TERRAIN_MAX_ZOOM } from '../js/map/terrain.js';
 import { normaliseMapPrefs } from '../js/map-prefs.js';
 import { savePrefs, saveMapPrefs, loadMapPrefs, PREFS_KEY } from '../js/store.js';
 import { DEFAULT_SETTINGS } from '../js/settings.js';
@@ -11,15 +11,21 @@ function fakeStorage() {
   return { map: m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } };
 }
 
-test('one image per projection and centre, named from them; unknown values fall back like the map does', () => {
-  assert.equal(terrainName('equal-earth'), 'equal-earth.webp');
-  assert.equal(terrainName('mercator', 'pacific'), 'mercator-pacific.webp');
-  assert.equal(terrainName('nonsense', 'nowhere'), 'equal-earth.webp');
-  const names = TERRAIN_QUALITIES.flatMap((q) => Object.keys(PROJECTIONS).flatMap((p) => [null, ...CENTRE_IDS].map((c) => terrainName(p, c, q))));
-  assert.equal(new Set(names).size, names.length); // standard and light never share a file
-  assert.match(terrainUrl('winkel-tripel', 'pacific'), /\/terrain\/winkel-tripel-pacific\.webp$/);
-  assert.equal(terrainName('mercator', 'pacific', 'light'), 'light/mercator-pacific.webp');
-  assert.match(terrainUrl('equal-earth', null, 'light'), /\/terrain\/light\/equal-earth\.webp$/);
+test('one folder of tiles per projection and centre, named from them; unknown values fall back like the map does', () => {
+  assert.equal(terrainName('equal-earth'), 'equal-earth');
+  assert.equal(terrainName('mercator', 'pacific'), 'mercator-pacific');
+  assert.equal(terrainName('nonsense', 'nowhere'), 'equal-earth');
+  const names = Object.keys(PROJECTIONS).flatMap((p) => [null, ...CENTRE_IDS].map((c) => terrainName(p, c)));
+  assert.equal(new Set(names).size, names.length);
+  assert.match(terrainBase('winkel-tripel', 'pacific'), /\/terrain\/winkel-tripel-pacific\/$/);
+  assert.equal(tilePath(3, 5, 2), '3/5/2.webp');
+});
+
+test('the two qualities are caps on the same tiles: light is one level coarser, at a pixel ratio of 1', () => {
+  assert.deepEqual(TERRAIN_QUALITIES, ['standard', 'light']);
+  assert.equal(TERRAIN_LEVELS.standard.maxZoom, TERRAIN_MAX_ZOOM);
+  assert.equal(TERRAIN_LEVELS.light.maxZoom, TERRAIN_MAX_ZOOM - 1);
+  assert.ok(TERRAIN_LEVELS.light.dpr <= TERRAIN_LEVELS.standard.dpr && TERRAIN_LEVELS.light.cache < TERRAIN_LEVELS.standard.cache);
 });
 
 test('the terrain pref is in the map prefs only when on, so old records are unchanged', () => {

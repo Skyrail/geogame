@@ -1,7 +1,7 @@
 <!doctype html>
 <meta charset="utf-8">
 <title>terrain</title>
-<!-- Used by tools/build-terrain.mjs inside headless Chromium: reprojects the equirectangular relief image into a map projection. -->
+<!-- Used by tools/build-terrain.mjs inside headless Chromium: reprojects the equirectangular relief image into the tiles of a map projection. -->
 <script type="module">
 import { buildProjection } from '../js/map/projections/index.js';
 import { worldSize } from '../js/map/viewport.js';
@@ -19,38 +19,38 @@ window.loadSource = async (url) => {
   return [c.width, c.height];
 };
 
-// One output image covering the whole world rectangle of a projection (map units: x −W/2..W/2, y −H/2..H/2, y down), `width` px wide.
-// Pixels outside the projection's outline stay transparent. → { w, h, url (webp data URL) }
-window.renderTerrain = (projectionId, centre, width, quality) => {
+// One tile of a projection's pyramid: level z has 2^z columns of tiles that are square in map units (x −W/2.., y −H/2.. down), `size` px
+// each (see js/map/tiles.js). Pixels outside the projection's outline stay transparent. → a webp data URL
+window.renderTile = (projectionId, centre, z, tx, ty, size, quality) => {
   const p = buildProjection(projectionId, centre);
   const [W, H] = worldSize(p);
-  const w = width, h = Math.round((width * H) / W);
+  const t = W / 2 ** z;
   const out = document.createElement('canvas');
-  out.width = w; out.height = h;
+  out.width = size; out.height = size;
   const g = out.getContext('2d');
-  const img = g.createImageData(w, h);
+  const img = g.createImageData(size, size);
   const { data, w: sw, h: sh } = src;
   const px = (x, y, k) => data[((y * sw) + x) * 4 + k];
-  for (let j = 0; j < h; j++) {
-    const my = -H / 2 + ((j + 0.5) / h) * H;
-    for (let i = 0; i < w; i++) {
-      const mx = -W / 2 + ((i + 0.5) / w) * W;
+  for (let j = 0; j < size; j++) {
+    const my = -H / 2 + ty * t + ((j + 0.5) / size) * t;
+    for (let i = 0; i < size; i++) {
+      const mx = -W / 2 + tx * t + ((i + 0.5) / size) * t;
       const ll = p.invert([mx / 100, -my / 100]);
       if (!ll || !Number.isFinite(ll[0]) || !Number.isFinite(ll[1]) || Math.abs(ll[0]) > 180.0001 || Math.abs(ll[1]) > 90) continue;
       // bilinear sample of the source (equirectangular, lon −180..180 → 0..sw, lat 90..−90 → 0..sh)
       const fx = ((ll[0] + 180) / 360) * sw - 0.5, fy = ((90 - ll[1]) / 180) * sh - 0.5;
-      const x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
+      const x0 = Math.floor(fx), y0 = Math.floor(fy), ax = fx - x0, ay = fy - y0;
       const xa = ((x0 % sw) + sw) % sw, xb = (xa + 1) % sw;
       const ya = Math.min(sh - 1, Math.max(0, y0)), yb = Math.min(sh - 1, Math.max(0, y0 + 1));
-      const o = (j * w + i) * 4;
+      const o = (j * size + i) * 4;
       for (let k = 0; k < 3; k++) {
-        img.data[o + k] = (px(xa, ya, k) * (1 - tx) + px(xb, ya, k) * tx) * (1 - ty) + (px(xa, yb, k) * (1 - tx) + px(xb, yb, k) * tx) * ty;
+        img.data[o + k] = (px(xa, ya, k) * (1 - ax) + px(xb, ya, k) * ax) * (1 - ay) + (px(xa, yb, k) * (1 - ax) + px(xb, yb, k) * ax) * ay;
       }
       img.data[o + 3] = 255;
     }
   }
   g.putImageData(img, 0, 0);
-  return { w, h, url: out.toDataURL('image/webp', quality) };
+  return out.toDataURL('image/webp', quality);
 };
 window.ready = true;
 </script>
