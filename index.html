@@ -84,15 +84,21 @@
     <div id="gp-status" class="sr-only"><span id="gp-counts"></span></div>
   </div>
   <aside id="end-panel" class="end-panel" role="region" aria-labelledby="ep-title" hidden>
+    <button type="button" id="ep-handle" class="ep-handle" aria-label="Resize the results" aria-expanded="false"></button>
     <div class="ep-head">
       <h2 id="ep-title" tabindex="-1">All done!</h2>
       <span id="ep-badge" class="ep-badge" hidden>New best!</span>
     </div>
     <p id="ep-settings" class="ep-settings" hidden></p>
-    <button type="button" id="ep-review" class="ep-review" hidden></button>
+    <div id="ep-score" class="ep-score" aria-hidden="true"></div>
     <dl id="ep-summary" class="ep-summary"></dl>
     <div id="ep-lists" class="ep-lists"></div>
-    <button type="button" id="ep-again" class="ep-again">Play again</button>
+    <div class="ep-actions">
+      <button type="button" id="ep-again" class="btn-primary ep-again">Play again</button>
+      <button type="button" id="ep-review" class="btn-secondary ep-review" hidden></button>
+      <button type="button" id="ep-practice" class="btn-secondary ep-practice" hidden></button>
+      <button type="button" id="ep-topics" class="btn-secondary ep-topics">Topics</button>
+    </div>
   </aside>
   <div id="start-overlay" class="topic-overlay" hidden>
     <div class="topic-card" role="dialog" aria-labelledby="start-title">

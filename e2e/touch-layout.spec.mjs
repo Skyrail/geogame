@@ -108,3 +108,25 @@ for (const screen of SCREENS) {
     });
   });
 }
+
+// --- M20: the end panel on a phone in portrait is a bottom sheet that can be dragged up ---
+test.describe('end sheet (phone portrait)', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+  test('the handle drags the sheet up to nearly full height and back, and a tap toggles it', async ({ page }) => {
+    await startGame(page, { mode: 'find', region: 'europe', count: 10, timer: false });
+    await playRound(page, { mode: 'find' }, 10, (i) => (i < 4 ? 'miss' : 'ok'));
+    const h0 = (await page.locator('#end-panel').boundingBox()).height;
+    expect(h0).toBeLessThanOrEqual(844 * 0.58 + 1);
+    const handle = await page.locator('#ep-handle').boundingBox();
+    expect(handle.height).toBeGreaterThanOrEqual(24);
+    const x = handle.x + handle.width / 2, y = handle.y + handle.height / 2;
+    const cdp = await page.context().newCDPSession(page);
+    const send = (type, yy) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: yy, id: 0 }] });
+    await send('touchStart', y);
+    for (let i = 1; i <= 6; i++) await send('touchMove', y - i * 60);
+    await send('touchEnd', 0);
+    await expect.poll(async () => (await page.locator('#end-panel').boundingBox()).height).toBeGreaterThan(844 * 0.85);
+    await page.locator('#ep-handle').tap(); // a tap toggles back
+    await expect.poll(async () => (await page.locator('#end-panel').boundingBox()).height).toBeLessThanOrEqual(844 * 0.6);
+  });
+});

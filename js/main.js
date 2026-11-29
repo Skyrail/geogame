@@ -498,6 +498,9 @@ function setupAnswerUi() {
 // The settings line: end screen and ?debug. A review counts its own countries and says which round it is.
 const settingsLine = () => describeSettings(settings, pool.length, countries.length, { kind: gameKind, round: reviewRound ?? 1, total: game.stats.total });
 
+// The region (or the world) framed in what the end panel leaves free.
+const endView = () => vp.fitClear(homeBox ?? worldBox(), ...size(), coverOf(endPanelEl), { pad: homeBox ? 0.25 : 0 });
+
 function showEnd() {
   timer.pause();
   syncTimer();
@@ -529,6 +532,7 @@ function showEnd() {
       unreached: named((r) => r.outcome === 'unreached'), reviewCount: toReview.length,
       settingsLine: settingsLine(), showTime: settings.timer, newBest, bestText: best ? formatBest(best) : null,
       showFlags: showFlagNow(), flagUrl: (id) => flagUrl(byId.get(id)),
+      scoreWord: isMatch() ? 'placed correctly' : 'found', practiceCount: weakestFor(settings).length,
     },
     {
       onSelect(id) {
@@ -537,9 +541,12 @@ function showEnd() {
         fly(fitFree(countryBox(byId.get(id), projection), undefined, coverOf(endPanelEl)));
       },
       onPlayAgain: () => exitToStart({ setup: true }), // back to the dock, with the same options
+      onPractice: () => startPractice(),
+      onTopics: () => exitToStart(),
       onReview: () => startReview(toReview, gameKind === 'review' ? reviewRound + 1 : 1),
     },
   );
+  fly(endView()); // the coloured map stays in view beside the panel
   debug?.refresh();
 }
 

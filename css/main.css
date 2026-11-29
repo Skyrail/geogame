@@ -260,116 +260,11 @@ h1, h2, .gp-prompt, .display { font-family: 'Space Grotesk', system-ui, sans-ser
   .map-select { padding: 8px 10px; }
 }
 
-/* End screen: docked right, full height, scrolls on its own. The map to its left stays usable. */
-.end-panel {
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 320px;
-  box-sizing: border-box;
-  padding: 20px 20px 24px;
-  overflow-y: auto;
-  background: var(--panel);
-  color: var(--text);
-  border-left: 1px solid var(--line);
-  box-shadow: -2px 0 12px var(--shadow);
-  z-index: 5;
-}
-
-.ep-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 14px; }
-
-.ep-head:has(+ .ep-settings:not([hidden])) { margin-bottom: 4px; }
-
-.end-panel h2 { margin: 0; font-size: 24px; }
-
-.ep-badge { padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 13px; font-weight: 600; }
-
-.ep-badge[hidden] { display: none; }
-
-.ep-settings { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
-
-.end-panel h2:focus { outline: none; }
-
-.end-panel h2:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
-
-.ep-review {
-  display: block;
-  width: 100%;
-  margin: 0 0 16px;
-  padding: 8px 16px;
-  font: inherit;
-  font-size: 16px;
-  border: 1px solid var(--accent);
-  border-radius: 8px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  cursor: pointer;
-}
-
-.ep-review:hover { background: var(--accent-hover); }
-
-.ep-review[hidden] { display: none; }
-
-.ep-summary {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 4px 16px;
-  margin: 0 0 18px;
-  font-variant-numeric: tabular-nums;
-}
-
-.ep-summary dt { color: var(--muted); }
-
-.ep-summary dd { margin: 0; font-weight: 600; }
-
-.ep-lists h3 { margin: 16px 0 6px; font-size: 15px; }
-
-.ep-lists ul { list-style: none; margin: 0; padding: 0; }
-
-.ep-lists li button {
-  display: block;
-  width: 100%;
-  padding: 4px 8px;
-  font: inherit;
-  text-align: left;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-}
-
-.ep-lists li button:hover { background: var(--panel-2); }
-
-.ep-lists li button[aria-current="true"] { background: var(--panel-2); box-shadow: inset 3px 0 0 var(--highlight); font-weight: 600; }
-
-.ep-lists button:focus-visible, .ep-again:focus-visible, .ep-review:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-
-.ep-empty { margin: 0; color: var(--muted); }
-
-.ep-again {
-  margin-top: 20px;
-  padding: 8px 24px;
-  font: inherit;
-  font-size: 16px;
-  border: 1px solid var(--accent);
-  border-radius: 8px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  cursor: pointer;
-}
-
-.ep-again:hover { background: var(--accent-hover); }
-
 /* Name the flag: the flag fills the panel width above the answer control. */
 /* Flag beside an answer message, and in the missed list. */
 .ep-flag { width: 24px; height: auto; max-height: 20px; object-fit: contain; margin-right: 8px; vertical-align: middle; border: 1px solid var(--line); box-sizing: content-box; }
 
 /* Pick the flag: a wider panel and a grid of fixed-shape cells, each with its flag letterboxed inside. */
-/* Keep the zoom buttons clear of the end panel. */
-body.end-open .zoom-controls { right: calc(320px + 16px); }
-
 /* Pause menu */
 .overlay .pause-card { min-width: 260px; }
 
@@ -393,7 +288,6 @@ body.end-open .zoom-controls { right: calc(320px + 16px); }
 
 /* Name the country: the panel docks at the top right (clear of the zoom buttons and the ?debug box), with the answer controls inside. */
 /* about 8 rows */
-/* Keep the zoom buttons clear of the end panel. */
 /* Country-name overlay (Name the flag). Text never takes clicks: they fall through to the country underneath. */
 /* A capital's dot: shown only after the answer, never a click target. */
 .capital-dot { pointer-events: none; stroke: var(--dot-edge); stroke-width: 1.5px; vector-effect: non-scaling-stroke; fill: var(--capital-correct); }
@@ -483,15 +377,7 @@ button, select, summary, .gp-list li { touch-action: manipulation; }
 
 @media (max-width: 700px), (max-aspect-ratio: 1/1) and (max-width: 1100px) {
   .debug-panel { display: none; }
-  /* The end panel too, a little taller. */
-  .end-panel {
-    top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 58dvh;
-    padding: 16px 14px calc(18px + env(safe-area-inset-bottom));
-    border-left: 0; border-top: 1px solid var(--line); border-radius: 14px 14px 0 0; box-shadow: 0 -2px 12px var(--shadow);
-    overscroll-behavior: contain;
-  }
-  body.end-open .zoom-controls { right: 16px; }
-  /* Cards (start, Stats, pause) fill the width and scroll inside when taller than the screen. */
+    /* Cards (start, Stats, pause) fill the width and scroll inside when taller than the screen. */
   .overlay .card, #stats-overlay .card {
     box-sizing: border-box; width: calc(100vw - 16px); max-width: none; max-height: calc(100dvh - 16px); overflow-y: auto; padding: 16px 14px;
   }
@@ -508,7 +394,6 @@ button, select, summary, .gp-list li { touch-action: manipulation; }
   .overlay .card { max-height: calc(100dvh - 12px); overflow-y: auto; padding-top: 12px; padding-bottom: 12px; }
   #stats-overlay .card { max-height: calc(100dvh - 12px); }
   .overlay h1 { font-size: 22px; margin-bottom: 4px; }
-  .end-panel { padding: 12px 14px 16px; }
   .debug-panel { display: none; }
 }
 
