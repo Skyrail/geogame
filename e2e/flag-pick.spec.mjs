@@ -73,15 +73,16 @@ test('a targeted Liechtenstein or San Marino ring is bold', async ({ page }) => 
   await openGame(page);
   await injectSave(page, { settings: { mode: 'flag-pick', level: 'easy', region: 'europe' }, game: freshRound(['LIE', 'SMR', 'DEU']) });
   await page.getByRole('button', { name: 'Continue' }).click();
-  const width = (id) => microEl(page, id).evaluate((el) => parseFloat(getComputedStyle(el).strokeWidth));
+  // The ring's width in screen px: the CSS width is in map units, scaled by --px (map units per px).
+  const width = (id) => microEl(page, id).evaluate((el) => parseFloat(getComputedStyle(el).strokeWidth) / parseFloat(el.ownerSVGElement.style.getPropertyValue('--px')));
   expect((await target(page)).id).toBe('LIE');
   await expect(microEl(page, 'LIE')).toHaveAttribute('data-target', '');
-  expect(await width('LIE')).toBe(3);
+  expect(await width('LIE')).toBeCloseTo(3, 1);
   expect(await width('SMR')).toBeLessThan(3); // not the target: the normal ring
   await page.getByRole('button', { name: 'Skip' }).click();
   await page.getByRole('button', { name: /Next/ }).click();
   await expect(microEl(page, 'SMR')).toHaveAttribute('data-target', '');
-  expect(await width('SMR')).toBe(3);
+  expect(await width('SMR')).toBeCloseTo(3, 1);
 });
 
 test('Nepal\'s flag keeps its shape in the Hard grid', async ({ page }) => {

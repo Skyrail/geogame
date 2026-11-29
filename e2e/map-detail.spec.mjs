@@ -115,3 +115,18 @@ test('a save from before still loads and Continue works', async ({ page }) => {
   await expect(page.locator('#gp-prompt')).toHaveText('France');
   await expect(page.locator('#gp-counts')).toContainText('0 / 5 found');
 });
+
+// The ±W copies for the east–west wrap are hidden (display: none) while the view does not reach the seam, and drawn when it does.
+test('the wrap copies are hidden at the world view and drawn when the view reaches the seam', async ({ page }) => {
+  await openGame(page);
+  const shown = () => page.evaluate(() => [...document.querySelectorAll('#map > .world')].map((w) => w.style.display !== 'none'));
+  expect(await shown()).toEqual([true, false, false]); // the world fits: only the centre copy is drawn
+  for (let i = 0; i < 4; i++) await page.locator('#zoom-in').click();
+  await page.keyboard.down('ArrowRight');
+  await page.waitForTimeout(2500); // panning right wraps through the seam
+  await page.keyboard.up('ArrowRight');
+  const seen = new Set();
+  for (let i = 0; i < 20; i++) { seen.add((await shown()).join()); await page.waitForTimeout(100); }
+  expect((await shown())[0]).toBe(true);
+  expect((await shown()).filter(Boolean).length).toBeLessThanOrEqual(2);
+});

@@ -100,7 +100,7 @@
 }
 
 /* ---------- Region preview on the map ---------- */
-#map .countries path[data-inside] { fill: var(--land-in); stroke: var(--edge-in); stroke-width: 1.2; }
+#map .countries path[data-inside] { fill: var(--land-in); stroke: var(--edge-in); stroke-width: calc(1.2px * var(--px, 1)); }
 #map .countries path[data-inside][data-state="correct"] { fill: var(--correct); }
 #map .countries path[data-inside][data-state="missed"] { fill: var(--missed); }
 
@@ -283,7 +283,7 @@
 .flag-pins { pointer-events: none; }
 .flag-pin line { stroke: var(--text); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .flag-pin rect { fill: none; stroke: var(--text); stroke-width: 1; vector-effect: non-scaling-stroke; }
-#map .countries path[data-droptarget] { stroke: var(--accent-strong); stroke-width: 3; stroke-dasharray: 7 4; }
+#map .countries path[data-droptarget] { stroke: var(--accent-strong); stroke-width: calc(3px * var(--px, 1)); stroke-dasharray: calc(7px * var(--px, 1)) calc(4px * var(--px, 1)); }
 
 /* ---------- End of game: a panel on the right that leaves the coloured map in view ---------- */
 .end-panel {

@@ -24,9 +24,8 @@ h1, h2, .gp-prompt, .display { font-family: 'Space Grotesk', system-ui, sans-ser
 #map path {
   fill: var(--land);
   stroke: var(--border);
-  stroke-width: 0.6;
+  stroke-width: calc(0.6px * var(--px, 1));
   stroke-linejoin: round;
-  vector-effect: non-scaling-stroke;
 }
 
 /* Dependencies and territories: scenery only, so the map looks complete. */
@@ -42,7 +41,7 @@ h1, h2, .gp-prompt, .display { font-family: 'Space Grotesk', system-ui, sans-ser
 #map .countries path[data-state="hover"] { fill: var(--land-hover); }
 
 /* Name the country: the country being asked. After hover, before the answered states, so green/red win. */
-#map .countries path[data-target] { fill: var(--target); stroke: var(--highlight); stroke-width: 3; }
+#map .countries path[data-target] { fill: var(--target); stroke: var(--highlight); stroke-width: calc(3px * var(--px, 1)); }
 
 #map .countries path[data-state="correct"] { fill: var(--correct); }
 
@@ -100,17 +99,16 @@ h1, h2, .gp-prompt, .display { font-family: 'Space Grotesk', system-ui, sans-ser
 .microstates circle {
   fill: transparent;
   stroke: var(--border);
-  stroke-width: 1;
-  vector-effect: non-scaling-stroke;
+  stroke-width: calc(1px * var(--px, 1));
   pointer-events: all;
   opacity: var(--ring, 1);
 }
 
 .microstates circle.off { pointer-events: none; }
 
-.microstates circle[data-state="hover"] { stroke: var(--land-hover); stroke-width: 2; }
+.microstates circle[data-state="hover"] { stroke: var(--land-hover); stroke-width: calc(2px * var(--px, 1)); }
 
-.microstates circle[data-target] { stroke: var(--highlight); stroke-width: 3; opacity: 1; }
+.microstates circle[data-target] { stroke: var(--highlight); stroke-width: calc(3px * var(--px, 1)); opacity: 1; }
 
 /* bold ring at every zoom, and not faded or hidden by .off */
 .microstates circle[data-state="correct"] { stroke: var(--correct); }
@@ -122,13 +120,13 @@ h1, h2, .gp-prompt, .display { font-family: 'Space Grotesk', system-ui, sans-ser
 /* End-screen pick: thick outline (above neighbours: render.js moves it to the end of its group) with a gentle pulse. */
 #map .countries path[data-highlight] {
   stroke: var(--highlight);
-  stroke-width: 3;
+  stroke-width: calc(3px * var(--px, 1));
   animation: highlight-pulse 1.4s ease-in-out infinite;
 }
 
 .microstates circle[data-highlight] {
   stroke: var(--highlight);
-  stroke-width: 3;
+  stroke-width: calc(3px * var(--px, 1));
   animation: highlight-pulse 1.4s ease-in-out infinite;
 }
 
@@ -286,7 +284,7 @@ h1, h2, .gp-prompt, .display { font-family: 'Space Grotesk', system-ui, sans-ser
 /* about 8 rows */
 /* Country-name overlay (Name the flag). Text never takes clicks: they fall through to the country underneath. */
 /* A capital's dot: shown only after the answer, never a click target. */
-.capital-dot { pointer-events: none; stroke: var(--dot-edge); stroke-width: 1.5px; vector-effect: non-scaling-stroke; fill: var(--capital-correct); }
+.capital-dot { pointer-events: none; stroke: var(--dot-edge); stroke-width: calc(1.5px * var(--px, 1)); fill: var(--capital-correct); }
 
 .capital-dot[data-state="missed"] { fill: var(--capital-missed); }
 

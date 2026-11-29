@@ -237,10 +237,35 @@ export function renderMap(svg, countries, projection, territories = []) {
     svg.append(copy);
   }
   svg.querySelector('.world').setAttribute('transform', 'translate(0 0)');
+  wrapCopies.set(svg, { W, copies: [...svg.querySelectorAll('.world')].map((el, i) => ({ el, dx: i === 0 ? 0 : [-W, W][i - 1] })) });
   microCache.set(svg, [...svg.querySelectorAll('.microstates circle')].map((el) => ({ el, size: Number(el.dataset.size) })));
   console.log(`Rendered ${countries.length} countries (+ ${territories.length} decorative territories)`);
   console.log(`Microstates (${micro.length}): ${micro.map((m) => m.id).join(' ')}`);
   return { world, worldWidth: 2 * w, worldHeight: 2 * h, microstates: micro };
+}
+
+const wrapCopies = new WeakMap(); // svg → { W, copies: [{ el, dx }] }: the world and its ±W copies for the east–west wrap
+const strokeScale = new WeakMap(); // svg → the map units per px last written to --px
+
+// Called on every view change. The ±W copies exist only for the seam: hide (display: none, so they cost no paint) any copy that
+// the viewBox [x, y, w, h] does not overlap. The centre copy always shows. Hidden copies stay in the DOM, so state set on every copy still lands.
+export function updateWorldCopies(svg, viewBox) {
+  const info = wrapCopies.get(svg);
+  if (!info || !viewBox) return;
+  const [x, , w] = viewBox;
+  for (const { el, dx } of info.copies) {
+    const show = dx === 0 || (dx - info.W / 2 < x + w && dx + info.W / 2 > x);
+    if (show === (el.style.display !== 'none')) continue;
+    el.style.display = show ? '' : 'none';
+  }
+}
+
+// Called on every view change: --px is the size of a screen pixel in map units, which the CSS multiplies into its stroke widths
+// (so a stroke keeps its on-screen width without vector-effect: non-scaling-stroke, which is slow on phones). Pans leave it alone.
+export function updateStrokeScale(svg, unitsPerPx) {
+  if (!Number.isFinite(unitsPerPx) || unitsPerPx <= 0 || strokeScale.get(svg) === unitsPerPx) return;
+  strokeScale.set(svg, unitsPerPx);
+  svg.style.setProperty('--px', unitsPerPx);
 }
 
 // A capital's dot: a circle at lonLat in every world copy, green ('correct') or red ('missed'), constant on-screen size, never a

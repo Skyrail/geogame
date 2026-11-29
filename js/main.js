@@ -1,5 +1,5 @@
 import { buildProjection } from './map/projections/index.js';
-import { countryIdAt, renderMap, updateMicrostates, updateCapitalMarkers, setCapitalMarker, setCountryState, countryState, setCountryHighlight, setCountryTarget, setOutsideRegion, setFlagPins, updateFlagPins, setDropTarget, setRegionInside, countryBox, snapshotBoard, restoreBoard } from './map/render.js';
+import { countryIdAt, renderMap, updateMicrostates, updateCapitalMarkers, updateWorldCopies, updateStrokeScale, setCapitalMarker, setCountryState, countryState, setCountryHighlight, setCountryTarget, setOutsideRegion, setFlagPins, updateFlagPins, setDropTarget, setRegionInside, countryBox, snapshotBoard, restoreBoard } from './map/render.js';
 import { renderLabels, updateLabels, setLabelsActive, setLabelsOutside, setGuessLabels } from './map/labels.js';
 import * as vp from './map/viewport.js';
 import { hitTest, clientToLonLat } from './map/hit-test.js';
@@ -87,6 +87,8 @@ const view = {
 
 view.onChange((st, cw, ch) => {
   const upp = vp.unitsPerPx(st, cw, ch);
+  updateStrokeScale(svg, upp);
+  updateWorldCopies(svg, vp.viewBox(st, cw, ch));
   updateMicrostates(svg, upp);
   updateCapitalMarkers(svg, upp);
   updateFlagPins(svg, upp);
