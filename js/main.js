@@ -21,7 +21,7 @@ import { loadGame, saveGame, clearGame, loadPrefs, savePrefs, loadMapPrefs, save
 import { buildExport, exportFileName, parseImport, mergeStats, describeImport, describeGame } from './transfer.js';
 import { downloadText } from './ui/download.js';
 import { bestKey, recordGame, formatBest, weakest, hasAnyStats } from './stats.js';
-import { normaliseSettings, describeSettings, FLAG_MODES, LABEL_MODES, CAPITAL_MODES, hasCountdown, topicOf, topicModes, modeInfo, kindTag } from './settings.js';
+import { normaliseSettings, describeSettings, FLAG_MODES, LABEL_MODES, CAPITAL_MODES, hasCountdown, isAnyOrder, topicOf, topicModes, modeInfo, kindTag } from './settings.js';
 import { capitalName, capitalLonLat, capitalEntries, CAPITAL_ALT_NAMES } from './capitals.js';
 import { regionOptions, countriesInRegion, restorePool, hasMixedSubregions, regionLabel } from './regions.js';
 import { regionFrame } from './map/region-view.js';
@@ -31,7 +31,7 @@ import { initMapMenu } from './ui/map-menu.js';
 import { initTopicOverlay } from './ui/topic-overlay.js';
 import { initSetupDock } from './ui/setup-dock.js';
 import { regionPreviewLabel, savedStripText } from './setup-rows.js';
-import { initGamePanel, formatStats, formatAnswer, formatTried, formatAmbiguous, MSG_UNKNOWN, MSG_UNKNOWN_CAPITAL } from './ui/game-panel.js';
+import { initGamePanel, formatStats, formatAnswer, formatTried, formatAmbiguous, MSG_UNKNOWN, MSG_UNKNOWN_CAPITAL, MSG_ALREADY } from './ui/game-panel.js';
 import { preloadFlags } from './ui/flag-img.js';
 import { initEndPanel } from './ui/end-panel.js';
 import { initStatsPanel } from './ui/stats-panel.js';
@@ -137,7 +137,7 @@ const capitalList = capitalEntries(capitals, countries);
 const capitalOpts = (s) => ({ ...namedOpts(s), answer: { nameOf: (c) => capitalName(capitals, c.id), list: capitalList, table: CAPITAL_ALT_NAMES } });
 const MODES = {
   find: findMode,
-  name: gameMode(createNameCountry, restoreNameCountry, namedOpts),
+  name: gameMode(createNameCountry, restoreNameCountry, (s) => ({ ...namedOpts(s), anyOrder: isAnyOrder(s) })),
   'flag-name': findMode,
   'capital-find': findMode,
   'capital-name': gameMode(createNameCountry, restoreNameCountry, capitalOpts),
@@ -148,6 +148,8 @@ const MODES = {
 const isClickGame = () => ['find', 'flag-name', 'capital-find'].includes(settings.mode);
 // Match the flags: a tray of flags put on the map by dragging, or by selecting a flag and then clicking.
 const isMatch = () => settings.mode === 'flag-match';
+// Name the country with "You pick": the player selects each country on the map, then names it (M21).
+const anyOrderGame = () => isAnyOrder(settings);
 const isCapitalMode = () => CAPITAL_MODES.includes(settings.mode);
 // What a country is called as an answer in `mode`: its capital in the capital modes, else its name.
 const answerName = (id, mode = settings.mode) => (CAPITAL_MODES.includes(mode) ? capitalName(capitals, id) : byId.get(id).name);
@@ -291,7 +293,7 @@ function syncTimer() {
   const run = !!game && game.phase === 'asking' && document.visibilityState === 'visible'
     && document.hasFocus() && !startOpen() && !pauseMenu.isOpen && !mapMenu.isOpen;
   // The countdown follows the same rule, one country at a time: a new question gets a full one.
-  if (game?.phase === 'asking' && game.current.id !== countdownId) {
+  if (game?.phase === 'asking' && game.current && game.current.id !== countdownId) {
     countdownId = game.current.id;
     countdown = createCountdown({ total: settings.countdown * 1000 });
   }
@@ -399,6 +401,7 @@ function showPrompt() {
     if (settings.flagHint) preloadUpcoming();
   }
   else if (settings.mode === 'capital-find') panel.setPrompt(capitalName(capitals, game.current.id));
+  else if (anyOrderGame()) presentSelection();
   else presentTarget(game.phase === 'asking');
   panel.setTries(game.triesLeft, game.maxTries);
   panel.setHint(game.hint);
@@ -439,6 +442,30 @@ function presentTarget(asking) {
   fly(nameView(target));
   if (asking) panel.focusAnswer();
   else panel.lockAnswer();
+}
+
+// Name the country, any order: the selected country is highlighted (nothing is at the start, or after one is done) and the answer
+// controls are for it. The camera doesn't move: the player chose where to look.
+function presentSelection() {
+  const target = game.current;
+  setGuessLabels(svg, game.tried);
+  setCountryTarget(svg, target?.id ?? null);
+  panel.setNoSelection(!target);
+  if (!target) return;
+  panel.resetAnswer();
+  if (settings.level === 'easy') panel.setChoices(game.choices, onPick);
+  else if (settings.level === 'medium') panel.setCountryList(game.remaining, onPick); // only the countries still to do
+  for (const id of game.tried) panel.markTried(id);
+  panel.focusAnswer();
+}
+
+// The player clicked (or the debug hook chose) a country to name. → true when it is now the selected one.
+function selectCountry(id) {
+  if (!game || !anyOrderGame() || !id || id === game.selected || game.select(id).type !== 'selected') return false;
+  showPrompt();
+  persist();
+  syncTimer();
+  return true;
 }
 
 // Match the flags: the tray (the first few unresolved flags), the selected one marked. Nothing is highlighted on the map: that would
@@ -490,7 +517,7 @@ function setupAnswerUi() {
   panel.setMode(settings.mode, settings.level);
   setLabelsActive(svg, LABEL_MODES.includes(settings.mode) && settings.showNames); // the country-name overlay: the flag and capital modes' map, unless turned off
   if (isClickGame() || settings.mode === 'flag-pick' || isMatch()) return;
-  if (settings.level === 'medium') {
+  if (settings.level === 'medium' && !anyOrderGame()) { // (any order builds the list for each selection)
     if (settings.mode === 'capital-name') panel.setCountryList(capitalList, onPick, CAPITAL_ALT_NAMES);
     else panel.setCountryList(countries, onPick);
   }
@@ -519,7 +546,7 @@ function showEnd() {
   const toReview = reviewIds(results);
   const { stats: updated, newBest } = recordGame(stats, {
     mode: settings.mode, level: settings.level, region: settings.region, count: settings.count, maxTries: settings.maxTries,
-    poolSize: pool.length, countdown: settings.countdown, kind: gameKind, endedEarly: game.endedEarly, found: game.stats.found, total: game.stats.total,
+    poolSize: pool.length, countdown: settings.countdown, anyOrder: settings.anyOrder, kind: gameKind, endedEarly: game.endedEarly, found: game.stats.found, total: game.stats.total,
     firstTry: game.stats.firstTry, missed: game.stats.missed, timeMs: settings.timer ? timer.elapsed() : null,
     line: settingsLine(), results, date: new Date().toISOString(),
   });
@@ -560,7 +587,7 @@ function reveal(id, timedOut = false) {
   say('reveal', id, undefined, timedOut);
   panel.setStats(game.stats);
   syncProgress();
-  if (isMatch()) { // resolved at once: no Next. The camera stays where it is (a zoom in and back out on every miss was jarring); the country turns red.
+  if (isMatch() || anyOrderGame()) { // resolved at once: no Next. The camera stays where it is (a zoom in and back out on every miss was jarring); the country turns red.
     if (game.isComplete()) return showEnd();
     return showPrompt();
   }
@@ -602,6 +629,15 @@ function applyRegion(region, extraIds = []) {
   view.set(homeView());
 }
 
+
+// Any order: only the game's own countries can be clicked (a count below the region's size, or a review's set), so the rest are greyed.
+function restrictToGame() {
+  const ids = new Set(game.toJSON().order);
+  if (ids.size >= countries.length) return;
+  outsideIds = ids;
+  setOutsideRegion(svg, ids);
+  setLabelsOutside(svg, ids);
+}
 
 // Draws the map again with another projection or centre country (`next` is the new projection object), then puts everything back:
 // country colours, highlight, target, the grey-out, the capital's dot and the labels. The camera stays on the same lon/lat at the
@@ -685,7 +721,7 @@ function exitToStart({ setup = false } = {}) {
 // On a narrow screen the sheet's height depends on its content, so once a game's first question is up the home view is framed again
 // above it (a wide screen's home view doesn't depend on the panel).
 function reframe() {
-  if (isClickGame() || isMatch()) view.set(homeView()); // frame the map above the dock (Name and Pick the flag frame their target instead)
+  if (isClickGame() || isMatch() || anyOrderGame()) view.set(homeView()); // frame the map above the dock (Name and Pick the flag frame their target instead)
 }
 
 // Starts a game with the current `settings`, replacing any saved one; the timer starts from 0. kind: 'game', or 'review' (with its
@@ -699,6 +735,7 @@ function beginGame(kind = 'game', round = null, ids = null) {
   reviewRound = round;
   countdownId = null; // the first country gets a full countdown
   game = MODES[settings.mode].create(pool, settings, seed === null ? Math.random : mulberry32(seed), ids);
+  if (anyOrderGame()) restrictToGame();
   setupAnswerUi();
   panel.show();
   panel.setContext(contextText());
@@ -743,8 +780,9 @@ function continueGame(restored, saved) {
   settings = forMode(normaliseSettings(saved.settings)); // {} (an M4 save) continues with the defaults; no region = World, no mode = Find
   applyRegion(settings.region, saved.game.order);
   // The same country with the same time left (a save without countdownMs, or a revealed country, starts a full countdown / none).
-  countdownId = game.phase === 'asking' ? game.current.id : null;
+  countdownId = game.phase === 'asking' ? game.current?.id ?? null : null;
   countdown = createCountdown({ total: settings.countdown * 1000, remaining: saved.countdownMs ?? undefined });
+  if (anyOrderGame()) restrictToGame();
   setupAnswerUi();
   panel.show();
   panel.setContext(contextText());
@@ -789,6 +827,11 @@ function onResult(r, lonLat = null) {
   if (r.type === 'ignored') return; // ignored answers aren't saved
   if (r.type === 'unknown') return panel.setMessage(settings.mode === 'capital-name' ? MSG_UNKNOWN_CAPITAL : MSG_UNKNOWN, 'wrong'); // no try used, the text stays so it can be fixed
   if (r.type === 'ambiguous') return panel.setMessage(formatAmbiguous(r.ids.map((id) => byId.get(id).name)), 'wrong');
+  if (r.type === 'already') { // any order: a country already done is named for free
+    panel.setMessage(MSG_ALREADY, 'wrong');
+    panel.clearAnswer();
+    return;
+  }
   if (r.type === 'repeat') {
     panel.setMessage(formatTried(answerName(r.id)), 'wrong');
     panel.clearAnswer();
@@ -826,6 +869,11 @@ const onPick = (id) => { if (game && !isClickGame()) onResult(game.pick(id)); };
 const onGuessText = (text) => { if (game && !isClickGame()) onResult(game.guessText(text)); };
 
 svg.addEventListener('countryclick', (e) => {
+  if (game && anyOrderGame()) { // any order: a click on a country still to do selects it; anything else does nothing
+    const { id } = e.detail;
+    if (id && (!outsideIds || outsideIds.has(id))) selectCountry(id);
+    return;
+  }
   if (!game || !(isClickGame() || isMatch())) return; // map clicks do nothing in Name the country and Pick the flag
   if (isMatch() && !game.selected) return;            // Match the flags: select a flag first (a stray click costs nothing)
   const { id, lonLat } = e.detail;
@@ -927,5 +975,5 @@ showTopics();
 // ?debug: readout panel with a target-distance picker. Loaded lazily; normal play never fetches it.
 if (params.has('debug')) {
   const { initDebug } = await import('./debug.js');
-  debug = initDebug({ svg, countries, view, getMicrostateCount: () => microstates.length, getView: () => ({ ...mapChoice }), seed, getTarget: () => game?.current ?? null, getTray: () => (game?.tray ? game.tray(trayN()) : null), getTimer: () => timer, getSettings: () => (game ? settingsLine() : null), getChoices: () => game?.choices ?? null, getCountdown: () => (timedAsking() ? countdown.remaining() : null), getCapital: () => (game?.current && isCapitalMode() ? capitalName(capitals, game.current.id) : null), onClearSave: clearGame, onClearStats: resetStats });
+  debug = initDebug({ svg, countries, view, getMicrostateCount: () => microstates.length, getView: () => ({ ...mapChoice }), seed, getTarget: () => game?.current ?? null, getTray: () => (game?.tray ? game.tray(trayN()) : null), getTimer: () => timer, getSettings: () => (game ? settingsLine() : null), getChoices: () => game?.choices ?? null, getCountdown: () => (timedAsking() ? countdown.remaining() : null), getCapital: () => (game?.current && isCapitalMode() ? capitalName(capitals, game.current.id) : null), onSelect: selectCountry, onClearSave: clearGame, onClearStats: resetStats });
 }

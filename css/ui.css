@@ -195,6 +195,7 @@
 .gp-promptrow { flex-wrap: wrap; }
 .gp-label { color: var(--muted); font-size: 14px; }
 .gp-prompt { flex: 1; font-size: 28px; line-height: 1.15; }
+.gp-prompt.gp-prompt-hint { font-size: 18px; font-weight: 500; color: var(--muted); }
 .gp-prompt-flag { height: 24px; width: auto; margin-right: 10px; vertical-align: -3px; border: 1px solid var(--line); border-radius: 3px; }
 .gp-promptrow:has(.gp-prompt[hidden]) .gp-label { flex: 1; }
 .gp-tries { display: inline-flex; gap: 5px; }

@@ -40,7 +40,7 @@ export async function openSetup(page, topic = 'countries') {
   await expect(page.locator('#setup-dock')).toBeVisible();
 }
 
-// Opens a settings row's menu above the dock ('region' | 'count' | 'maxTries' | 'level' | 'clock' | 'help'); a no-op if it is already open.
+// Opens a settings row's menu above the dock ('region' | 'count' | 'maxTries' | 'level' | 'order' | 'clock' | 'help'); a no-op if it is already open.
 export async function openRow(page, key) {
   const btn = page.locator(`#setup-rows [data-row="${key}"]`);
   if ((await btn.getAttribute('aria-expanded')) !== 'true') await btn.click();
@@ -49,7 +49,7 @@ export async function openRow(page, key) {
 
 // The option fieldset with this legend, in the open menu. Open its row first (rowOf says which).
 export const optionRow = (page, legend) => page.locator('#setup-menu fieldset', { has: page.getByText(legend, { exact: true }) });
-export const ROW_OF = { Difficulty: 'level', Countries: 'count', Tries: 'maxTries', Timer: 'clock', 'Time per country': 'clock', 'Flags beside answers': 'help', 'Country names on map': 'help', 'Flag hint': 'help' };
+export const ROW_OF = { Difficulty: 'level', Countries: 'count', Tries: 'maxTries', Timer: 'clock', 'Time per country': 'clock', 'Flags beside answers': 'help', 'Country names on map': 'help', 'Flag hint': 'help', Order: 'order' };
 // Opens the legend's row and returns its fieldset.
 export async function showOption(page, legend) {
   await openRow(page, ROW_OF[legend]);
@@ -61,8 +61,8 @@ async function pickOption(page, legend, text) {
 
 // Sets the setup dock (opening it from the topic overlay first): mode ('find' | 'name' | 'flag-name' | 'flag-pick' | …), level ('easy' | 'medium' | 'hard'),
 // region (id such as 'europe'), count (null = all, 50, 20, 10), tries (1–5), timer (bool), countdown (0 = Off, 10, 20, 30, 60), showFlags (bool),
-// showNames (bool, flag modes only), flagHint (bool, Find only). Only the keys you pass are changed.
-export async function chooseSettings(page, { mode, level, region, count, tries, timer, countdown, showFlags, showNames, flagHint } = {}) {
+// showNames (bool, flag modes only), flagHint (bool, Find only), anyOrder (bool, Name the country only: "You pick"). Only the keys you pass are changed.
+export async function chooseSettings(page, { mode, level, region, count, tries, timer, countdown, showFlags, showNames, flagHint, anyOrder } = {}) {
   if (mode || !(await page.locator('#setup-dock').isVisible())) await openSetup(page, mode ? TOPIC_OF[mode] : 'countries');
   if (mode) await page.locator('#setup-modes label.mode-opt', { has: page.locator(`#opt-mode-${mode}`) }).click();
   if (level) await pickOption(page, 'Difficulty', level[0].toUpperCase() + level.slice(1));
@@ -74,6 +74,7 @@ export async function chooseSettings(page, { mode, level, region, count, tries, 
   if (showFlags !== undefined) await pickOption(page, 'Flags beside answers', showFlags ? 'On' : 'Off');
   if (showNames !== undefined) await pickOption(page, 'Country names on map', showNames ? 'On' : 'Off');
   if (flagHint !== undefined) await pickOption(page, 'Flag hint', flagHint ? 'On' : 'Off'); // Find the country only
+  if (anyOrder !== undefined) await pickOption(page, 'Order', anyOrder ? 'You pick' : 'Game picks'); // Name the country only
   if (await page.locator('#setup-menu').isVisible()) await page.keyboard.press('Escape'); // close the open menu
 }
 
@@ -289,3 +290,8 @@ export async function countryPoint(page, id) {
   if (!pt) throw new Error(`countryPoint: no tappable point for ${id}`);
   return { x: pt[0], y: pt[1] };
 }
+
+// Name the country in any order: the ids of the game's own countries (the rest of the region is greyed out), (viewBox is above),
+// and the selected country (null when nothing is selected).
+export const gameIds = (page) => page.evaluate(() => [...document.querySelectorAll('#map .world:first-of-type .countries [data-id]:not([data-outside])')].map((e) => e.dataset.id));
+export const selectCountry = (page, id) => page.evaluate((cid) => window.__geogame.select(cid), id);

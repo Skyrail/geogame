@@ -119,6 +119,8 @@ export function formatSavedLine({ mode = 'find', kind = 'game', found, missed, t
 // Messages for Name the country.
 export const MSG_UNKNOWN = 'Not a country I know';
 export const MSG_UNKNOWN_CAPITAL = 'Not a capital I know';
+export const MSG_ALREADY = 'Already named'; // any order: a typed country that is already done
+export const MSG_PICK = 'Click a country to name it'; // any order: nothing selected
 // `base` plus how far away it is: ', 1,240 km away' (at least 1 km), ', a neighbour' (0 km), or nothing when unknown.
 function withDistance(base, km) {
   if (km == null) return base;
@@ -291,6 +293,20 @@ export function initGamePanel(doc = document) {
   });
   next.addEventListener('click', () => onNext?.());
 
+  // With nothing selected (any order) the prompt row says what to do; selecting a country brings the controls back.
+  let noSelection = false;
+  function setNoSelection(none) {
+    prompt.classList.toggle('gp-prompt-hint', none);
+    if (none) prompt.textContent = MSG_PICK;
+    else if (noSelection) prompt.textContent = '';
+    noSelection = none;
+    label.hidden = none;
+    tries.hidden = none;
+    skip.disabled = none;
+    if (none) { prompt.hidden = false; answer.hidden = true; }
+    else if (level) { prompt.hidden = true; answer.hidden = false; }
+  }
+
   function showPanel() {
     panel.hidden = false;
   }
@@ -338,7 +354,10 @@ export function initGamePanel(doc = document) {
       pickFn = null;
       guessFn = null;
       setLocked(false);
+      setNoSelection(false);
     },
+    // Name the country, any order: with no country selected the prompt asks for a click and the answer controls, tries and Skip rest.
+    setNoSelection,
     // Match the flags: [{ id, url, left, max }] in the tray (left / max: that flag's tries as squares under it), the selected id (or null), and { onSelect(id), onDrop(id, clientX, clientY) }.
     setTray(items, selectedId = null, handlers = trayHandlers) {
       trayHandlers = handlers;
