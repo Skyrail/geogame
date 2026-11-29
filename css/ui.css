@@ -94,9 +94,18 @@
 .seg input:not(:checked):hover + span { background: var(--panel-2); }
 
 /* ---------- Explore (M22) ---------- */
-.explore-body { display: grid; grid-template-columns: 1fr; gap: 12px 22px; }
-.explore-dock.has-card .explore-body { grid-template-columns: 0.8fr 1.2fr; align-items: start; }
+.explore-dock { width: min(560px, calc(100vw - 24px)); } /* only holds the country card: it's hidden until a country is selected */
+.explore-top { z-index: 6; }
+.explore-menu {
+  position: fixed; z-index: 14; box-sizing: border-box; width: 300px; overflow-y: auto; max-height: calc(100dvh - 24px);
+  padding: 12px 14px; display: grid; gap: 12px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 6px 24px var(--shadow-strong);
+}
+.explore-menu fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.explore-menu legend, .explore-menu .menu-field label { display: block; padding: 0; margin: 0 0 4px; font-size: 13px; color: var(--muted); }
+.explore-menu .menu-field select { width: 100%; min-height: 44px; padding: 6px 10px; font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.explore-menu .menu-field select:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
 .explore-card { display: grid; gap: 10px; min-width: 0; padding: 12px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; }
+.explore-dock .explore-card { padding: 0; background: none; border: 0; } /* the dock is the card's frame */
 .ex-head { display: flex; align-items: center; gap: 12px; }
 .ex-flag { height: 40px; width: auto; max-width: 64px; object-fit: contain; border: 1px solid var(--line); border-radius: 4px; }
 .ex-name { flex: 1; margin: 0; font-size: 22px; font-family: 'Space Grotesk', system-ui, sans-serif; outline: none; }
@@ -135,7 +144,7 @@
   .topic-card { padding: 18px 14px 20px; border-radius: 18px; }
   .topic-head h1 { font-size: 24px; }
   .topic-tiles { grid-template-columns: 1fr; gap: 10px; }
-  .explore-dock.has-card .explore-body { grid-template-columns: 1fr; }
+  .explore-dock { width: auto; }
   .topic-tile { display: grid; grid-template-columns: 56px 1fr; column-gap: 14px; min-height: 0; padding: 12px 14px; }
   .topic-icon { grid-row: 1 / span 3; margin: 0; align-self: center; }
   .topic-best { margin-top: 0; }
@@ -290,6 +299,7 @@
 @media (max-height: 500px) {
   .play-top { top: 8px; left: 8px; }
   .game-panel, .game-panel:has(.gp-tray:not([hidden])) { top: 60px; width: 340px; }
+  .explore-dock { top: 60px; width: 340px; }
   .gp-easy, .gp-flags { grid-template-columns: 1fr 1fr; }
   .gp-prompt { font-size: 22px; }
 }

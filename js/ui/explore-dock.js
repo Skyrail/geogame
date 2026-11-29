@@ -1,109 +1,89 @@
-// The Explore dock (M22): Back, the title, three rows (Region, Country names, Capital dots) that open small menus above the dock, and
-// the country card once a country is selected. Plain DOM, no game or map logic: main.js decides what a click or a toggle does.
+// Explore's controls (M22): a Back chip at the top left, an options button among the map buttons (Region, Country names and Capital dots in one
+// small menu), and a dock at the bottom that holds only the country card, so nothing covers the map until a country is selected. Plain DOM,
+// no game or map logic: main.js decides what a click or a toggle does.
 
 import { normaliseExplorePrefs } from '../explore.js';
 import { regionLabel } from '../regions.js';
 import { regionChoices } from './game-panel.js';
 import { buildFlagImg, answerFlagProps } from './flag-img.js';
 
-export const EXPLORE_ROWS = [['region', 'Region'], ['names', 'Country names'], ['capitals', 'Capital dots']];
-// A row's value as shown beside its label.
-export function exploreRowValue(key, prefs) {
-  if (key === 'region') return regionLabel(prefs.region);
-  return prefs[key] ? 'On' : 'Off';
-}
+export const EXPLORE_TOGGLES = [['names', 'Country names'], ['capitals', 'Capital dots']];
 export const playLabel = (regionId) => `Play ${regionLabel(regionId)}`;
 
 export function initExploreDock(doc = document, win = window) {
   const $ = (id) => doc.getElementById(id);
-  const root = $('explore-dock'), rowsBox = $('explore-rows'), menu = $('explore-menu'), cardBox = $('explore-card'), back = $('explore-back');
+  const root = $('explore-dock'), menu = $('explore-menu'), cardBox = $('explore-card'), back = $('explore-back'), top = $('explore-top'), btn = $('explore-btn');
   const make = (tag, className, text) => { const e = doc.createElement(tag); if (className) e.className = className; if (text !== undefined) e.textContent = text; return e; };
 
   let prefs = normaliseExplorePrefs(null);
   let total = 0, regionOpts = [];
   let cb = {};
-  let openRow = null;
+  let active = false;     // Explore is up (the chip and the options button show)
+  let menuOpen = false;
   let cardOpen = false;
-  const rowButtons = new Map();
 
-  function renderRows() {
-    rowButtons.clear();
-    rowsBox.replaceChildren(...EXPLORE_ROWS.map(([key, label]) => {
-      const b = make('button', 'setup-row');
-      b.type = 'button';
-      b.dataset.row = key;
-      b.setAttribute('aria-haspopup', 'dialog');
-      b.setAttribute('aria-expanded', key === openRow ? 'true' : 'false');
-      b.append(make('span', 'row-label', label), make('span', 'row-value', exploreRowValue(key, prefs)), make('span', 'row-chev', '›'));
-      b.addEventListener('click', () => (openRow === key ? closeMenu() : openMenu(key, b)));
-      rowButtons.set(key, b);
-      return b;
+  // --- the options menu: Region, Country names, Capital dots ---
+  function buildMenu() {
+    const wrap = make('div', 'menu-field');
+    const label = make('label', '', 'Region');
+    const select = doc.createElement('select');
+    select.id = 'explore-region';
+    label.htmlFor = select.id;
+    select.replaceChildren(...regionChoices(regionOpts, total).map((g) => {
+      const mk = (o) => new Option(o.text, o.value);
+      if (!g.label) return mk(g.options[0]);
+      const og = doc.createElement('optgroup');
+      og.label = g.label;
+      og.append(...g.options.map(mk));
+      return og;
     }));
+    select.value = prefs.region ?? '';
+    select.addEventListener('change', () => change({ region: select.value || null }));
+    wrap.append(label, select);
+    const sets = EXPLORE_TOGGLES.map(([key, legend]) => {
+      const set = doc.createElement('fieldset');
+      set.append(make('legend', '', legend));
+      const seg = make('div', 'seg');
+      for (const [value, text] of [['on', 'On'], ['off', 'Off']]) {
+        const l = doc.createElement('label');
+        const input = doc.createElement('input');
+        Object.assign(input, { type: 'radio', name: `explore-${key}`, value, checked: value === (prefs[key] ? 'on' : 'off') });
+        input.addEventListener('change', () => change({ [key]: value === 'on' }));
+        l.append(input, make('span', '', text));
+        seg.append(l);
+      }
+      set.append(seg);
+      return set;
+    });
+    return [wrap, ...sets];
   }
 
-  function buildMenu(key) {
-    if (key === 'region') {
-      const wrap = make('div', 'menu-field');
-      const label = make('label', '', 'Region');
-      const select = doc.createElement('select');
-      select.id = 'explore-region';
-      label.htmlFor = select.id;
-      select.replaceChildren(...regionChoices(regionOpts, total).map((g) => {
-        const mk = (o) => new Option(o.text, o.value);
-        if (!g.label) return mk(g.options[0]);
-        const og = doc.createElement('optgroup');
-        og.label = g.label;
-        og.append(...g.options.map(mk));
-        return og;
-      }));
-      select.value = prefs.region ?? '';
-      select.addEventListener('change', () => change({ region: select.value || null }));
-      wrap.append(label, select);
-      return [wrap];
-    }
-    const set = doc.createElement('fieldset');
-    set.append(make('legend', '', EXPLORE_ROWS.find(([k]) => k === key)[1]));
-    const seg = make('div', 'seg');
-    for (const [value, text] of [['on', 'On'], ['off', 'Off']]) {
-      const label = doc.createElement('label');
-      const input = doc.createElement('input');
-      Object.assign(input, { type: 'radio', name: `explore-${key}`, value, checked: value === (prefs[key] ? 'on' : 'off') });
-      input.addEventListener('change', () => change({ [key]: value === 'on' }));
-      label.append(input, make('span', '', text));
-      seg.append(label);
-    }
-    set.append(seg);
-    return [set];
+  function place() {
+    const a = btn.getBoundingClientRect();
+    menu.style.top = `${Math.max(8, Math.round(a.top))}px`;
+    menu.style.right = `${Math.round(win.innerWidth - a.left + 8)}px`;
+    menu.style.maxWidth = `${Math.max(200, Math.round(a.left - 16))}px`;
   }
-
-  function openMenu(key, anchor) {
-    openRow = key;
-    menu.replaceChildren(...buildMenu(key));
-    menu.setAttribute('aria-label', EXPLORE_ROWS.find(([k]) => k === key)[1]);
+  function openMenu() {
+    menuOpen = true;
+    menu.replaceChildren(...buildMenu());
     menu.hidden = false;
-    for (const [k, b] of rowButtons) b.setAttribute('aria-expanded', k === key ? 'true' : 'false');
-    place(anchor);
-    menu.querySelector('input:checked, select')?.focus();
-  }
-  function place(anchor) {
-    const d = root.getBoundingClientRect(), a = anchor.getBoundingClientRect();
-    menu.style.bottom = `${Math.round(win.innerHeight - d.top + 8)}px`;
-    const w = menu.offsetWidth;
-    menu.style.left = `${Math.round(Math.max(8, Math.min(a.left, win.innerWidth - w - 8)))}px`;
+    btn.setAttribute('aria-expanded', 'true');
+    place();
+    menu.querySelector('select')?.focus();
   }
   function closeMenu({ focus = true } = {}) {
-    if (openRow === null) return;
-    const key = openRow;
-    openRow = null;
+    if (!menuOpen) return;
+    menuOpen = false;
     menu.hidden = true;
-    for (const b of rowButtons.values()) b.setAttribute('aria-expanded', 'false');
-    if (focus) rowButtons.get(key)?.focus();
+    btn.setAttribute('aria-expanded', 'false');
+    if (focus) btn.focus();
   }
+  btn.addEventListener('click', () => (menuOpen ? closeMenu() : openMenu()));
 
   function change(partial) {
     const before = prefs;
     prefs = normaliseExplorePrefs({ ...prefs, ...partial });
-    renderRows();
     cb.onChange?.(prefs, before);
   }
 
@@ -113,7 +93,7 @@ export function initExploreDock(doc = document, win = window) {
     cardOpen = false;
     cardBox.hidden = true;
     cardBox.replaceChildren();
-    root.classList.remove('has-card');
+    root.hidden = true;
     if (notify) cb.onCardClose?.();
   }
 
@@ -154,41 +134,43 @@ export function initExploreDock(doc = document, win = window) {
     }
     cardBox.replaceChildren(...kids);
     cardBox.hidden = false;
+    root.hidden = false;
     cardOpen = true;
-    root.classList.add('has-card');
   }
 
   doc.addEventListener('keydown', (e) => { // Esc: the menu, then the card, then Back
-    if (e.key !== 'Escape' || root.hidden) return;
+    if (e.key !== 'Escape' || !active) return;
     e.stopPropagation();
-    if (openRow !== null) closeMenu();
+    if (menuOpen) closeMenu();
     else if (cardOpen) closeCard();
     else cb.onBack?.();
   }, true);
-  doc.addEventListener('pointerdown', (e) => { if (openRow !== null && !menu.contains(e.target) && !e.target.closest?.('.setup-row')) closeMenu({ focus: false }); });
-  win.addEventListener('resize', () => { if (openRow !== null) place(rowButtons.get(openRow)); });
+  doc.addEventListener('pointerdown', (e) => { if (menuOpen && !menu.contains(e.target) && !e.target.closest?.('#explore-btn')) closeMenu({ focus: false }); });
+  win.addEventListener('resize', () => { if (menuOpen) place(); });
   back.addEventListener('click', () => cb.onBack?.());
 
   return {
-    get isOpen() { return !root.hidden; },
-    get height() { return root.hidden ? 0 : root.offsetHeight; },
+    get isOpen() { return active; },
+    get height() { return root.hidden ? 0 : root.offsetHeight; }, // the card's dock, which covers the map only while a card is open
     get width() { return root.hidden ? 0 : root.offsetWidth; },
     get prefs() { return prefs; },
     get cardOpen() { return cardOpen; },
-    // Opens the dock with the remembered Explore prefs. Callbacks: onChange(prefs, before), onBack, onCardClose, onNearby(id), onPlay(regionId).
+    // Starts Explore with the remembered prefs. Callbacks: onChange(prefs, before), onBack, onCardClose, onNearby(id), onPlay(regionId).
     open({ prefs: p, totalCountries = 0, regionOptions = [], onChange, onBack, onCardClose, onNearby, onPlay } = {}) {
       prefs = normaliseExplorePrefs(p);
       total = totalCountries;
       regionOpts = regionOptions;
       cb = { onChange, onBack, onCardClose, onNearby, onPlay };
-      openRow = null;
+      active = true;
+      menuOpen = false;
       menu.hidden = true;
       closeCard({ notify: false });
-      renderRows();
-      root.hidden = false;
+      top.hidden = false;
+      btn.hidden = false;
+      btn.setAttribute('aria-expanded', 'false');
       back.focus();
     },
-    close() { closeMenu({ focus: false }); closeCard({ notify: false }); root.hidden = true; },
+    close() { closeMenu({ focus: false }); closeCard({ notify: false }); active = false; top.hidden = true; btn.hidden = true; },
     showCard,
     closeCard: () => closeCard({ notify: false }),
     closeMenu,

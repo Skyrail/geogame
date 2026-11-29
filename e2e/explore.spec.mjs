@@ -1,18 +1,26 @@
-import { test, expect, openGame, openExplore, exploreState, exploreSelect, setExplore, gameIds, viewBox } from './helpers.mjs';
+import { test, expect, openGame, openExplore, openExploreMenu, exploreState, exploreSelect, setExplore, gameIds, viewBox } from './helpers.mjs';
 
 // M22: Explore, a no-pressure way to browse the map.
 const SAVE_KEY = 'geogame.v1.game';
 
-test('the Explore tile opens the dock: no timer, pause button, progress bar or Play step', async ({ page }) => {
+test('the Explore tile opens Explore with nothing over the map: a Back chip and an options button only', async ({ page }) => {
   await openGame(page);
   await openExplore(page);
   await expect(page.locator('#start-overlay')).toBeHidden();
-  await expect(page.locator('#explore-title')).toHaveText('Explore');
+  await expect(page.locator('#explore-top')).toContainText('Explore');
+  await expect(page.locator('#explore-dock')).toBeHidden(); // the bottom pane only appears with a country card
+  await expect(page.locator('#explore-menu')).toBeHidden();
+  await expect(page.locator('#explore-btn')).toBeVisible();
   await expect(page.locator('#game-panel')).toBeHidden();
   await expect(page.locator('#pause-btn')).toBeHidden();
   await expect(page.locator('#start-play')).toBeHidden();
-  const rows = await page.locator('#explore-rows [data-row]').evaluateAll((els) => els.map((e) => [e.dataset.row, e.querySelector('.row-value').textContent]));
-  expect(rows).toEqual([['region', 'World'], ['names', 'On'], ['capitals', 'Off']]);
+  await openExploreMenu(page); // the three options sit together in one small menu beside the map buttons
+  await expect(page.locator('#explore-region')).toHaveValue('');
+  await expect(page.locator('#explore-menu fieldset', { hasText: 'Country names' }).locator('input:checked')).toHaveValue('on');
+  await expect(page.locator('#explore-menu fieldset', { hasText: 'Capital dots' }).locator('input:checked')).toHaveValue('off');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#explore-menu')).toBeHidden();
+  await expect(page.locator('#explore-top')).toBeVisible(); // the first Esc only closed the menu
   expect(await exploreState(page)).toEqual({ open: true, region: null, selected: null, names: true, capitals: false });
   await expect(page.locator('#map .labels text:not([style*="none"])').first()).toBeAttached(); // names are on
 });
@@ -22,7 +30,9 @@ test('Region works as in games: greys the rest, frames the region, and is apart 
   await openExplore(page);
   const world = await viewBox(page);
   await setExplore(page, 'region', 'europe');
-  await expect(page.locator('#explore-rows [data-row="region"] .row-value')).toHaveText('Europe');
+  await openExploreMenu(page);
+  await expect(page.locator('#explore-region')).toHaveValue('europe');
+  await page.keyboard.press('Escape');
   const ids = await gameIds(page);
   expect(ids.length).toBeGreaterThan(30);
   expect(ids.length).toBeLessThan(60);
@@ -50,7 +60,8 @@ test('the names and capital-dot toggles show and hide labels and dots, and are r
   await page.waitForFunction(() => window.__geogame);
   await openExplore(page);
   expect(await exploreState(page)).toEqual({ open: true, region: 'europe', selected: null, names: false, capitals: true });
-  await expect(page.locator('#explore-rows [data-row="capitals"] .row-value')).toHaveText('On');
+  await openExploreMenu(page);
+  await expect(page.locator('#explore-menu fieldset', { hasText: 'Capital dots' }).locator('input:checked')).toHaveValue('on');
 });
 
 test('Back returns to Pick a topic; Esc goes Back too; the map is cleared', async ({ page }) => {
@@ -59,7 +70,8 @@ test('Back returns to Pick a topic; Esc goes Back too; the map is cleared', asyn
   await setExplore(page, 'region', 'africa');
   await page.locator('#explore-back').click();
   await expect(page.locator('#start-overlay')).toBeVisible();
-  await expect(page.locator('#explore-dock')).toBeHidden();
+  await expect(page.locator('#explore-top')).toBeHidden();
+  await expect(page.locator('#explore-btn')).toBeHidden();
   await expect(page.locator('#map .world:first-of-type .countries [data-outside]')).toHaveCount(0);
   expect((await exploreState(page)).open).toBe(false);
   await openExplore(page);
@@ -180,7 +192,8 @@ test('Esc closes the card first, then goes Back', async ({ page }) => {
   await exploreSelect(page, 'FRA');
   await page.keyboard.press('Escape');
   await expect(card(page)).toBeHidden();
-  await expect(page.locator('#explore-dock')).toBeVisible();
+  await expect(page.locator('#explore-dock')).toBeHidden(); // the card's pane goes with the card
+  await expect(page.locator('#explore-top')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('#start-overlay')).toBeVisible();
 });
@@ -197,7 +210,7 @@ test('Play {region} sets the game Region and opens Pick a topic; a saved game su
   await expect(card(page).locator('.ex-play')).toHaveText('Play Eastern Africa');
   await card(page).locator('.ex-play').click();
   await expect(page.locator('#start-overlay')).toBeVisible();
-  await expect(page.locator('#explore-dock')).toBeHidden();
+  await expect(page.locator('#explore-top')).toBeHidden();
   await expect(page.locator('#start-saved-strip')).toBeVisible();
   expect(await page.evaluate((k) => localStorage.getItem(k), SAVE_KEY)).toBe(saved);
   await page.locator('.topic-tile[data-topic="countries"]').click();

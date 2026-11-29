@@ -15,6 +15,9 @@ Companion to `design/milestone-22.md` (the brief; treat this milestone as ✅ Do
 - **Debug:** `__geogame.explore()` and `__geogame.exploreSelect(id)` as briefed; the readout's Playing line says `explore · FRA`.
 - Exploring re-applies its region, labels and dots after a projection change (`rebuildMap`).
 
+## Follow-up: Explore without the bottom pane
+The first version showed the full dock (Back, three rows) whenever Explore was open, which covered the map before anything was clicked. Now the bottom pane (`#explore-dock`) holds only the country card and is hidden until a country is selected. **‹ Topics** is a chip at the top left (`#explore-top`, same place as the play chip) and the three options (Region, Country names, Capital dots) are one small menu (`#explore-menu`) opened by a sliders button among the map buttons (`#explore-btn`, only shown while exploring). Esc closes the menu, then the card, then goes back. The region is framed in the whole map, since nothing covers it.
+
 ## Known quirks
 - As briefed: "Nearby" is by distance between borders; World-wide dots crowd in Europe at low zoom; Play {region} uses the country's own region.
 - The card's dock grows upward and can cover a selected country near the bottom of the map (the camera doesn't move, as briefed), as in M21's any-order game.

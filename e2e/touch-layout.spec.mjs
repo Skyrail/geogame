@@ -35,8 +35,9 @@ for (const scheme of ['light', 'dark']) for (const screen of SCREENS) {
       for (const sel of ['.topic-tile[data-topic="countries"]', '.topic-tile[data-topic="capitals"]', '.topic-tile[data-topic="explore"]', '#start-stats']) { await page.locator(sel).scrollIntoViewIfNeeded(); inside(await page.locator(sel).boundingBox(), W, H, sel); }
       // Explore (M22): its dock and menu stay inside the screen too
       await page.locator('.topic-tile[data-topic="explore"]').click();
-      inside(await page.locator('#explore-dock').boundingBox(), W, H, 'explore dock');
-      await page.locator('#explore-rows [data-row="region"]').click();
+      inside(await page.locator('#explore-top').boundingBox(), W, H, 'explore chip');
+      inside(await page.locator('#explore-btn').boundingBox(), W, H, 'explore button');
+      await page.locator('#explore-btn').click();
       inside(await page.locator('#explore-menu').boundingBox(), W, H, 'explore menu');
       expect(await noHorizontalScroll(page)).toBe(true);
       await page.keyboard.press('Escape');

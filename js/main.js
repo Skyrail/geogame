@@ -968,7 +968,8 @@ let exploring = false;
 let explorePrefs = loadExplorePrefs();    // region, names, capitals: kept apart from the game's options
 let exploreId = null;                      // the country whose card is open
 const explorePool = () => countriesInRegion(countries, explorePrefs.region);
-const exploreView = () => vp.fitClear(homeBox ?? worldBox(), ...size(), dockCover({ short: isShort(), width: exploreDock.width, height: exploreDock.height, margin: SETUP_MARGIN }), { pad: homeBox ? 0.25 : 0 });
+// Nothing covers the map until a card opens (and the camera doesn't move for that), so the region is framed in the whole map.
+const exploreView = () => vp.fitClear(homeBox ?? worldBox(), ...size(), dockCover({ short: isShort() }), { pad: homeBox ? 0.25 : 0 });
 
 // Puts the map in step with the prefs: the region (greyed outside, framed), the names, the capital dots, and the open card.
 function applyExplore({ move = true } = {}) {

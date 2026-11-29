@@ -229,14 +229,18 @@ test('Explore\'s options come in with the settings (M22), and a file without the
   await expect(message(page)).toHaveText('Imported: settings');
   await page.keyboard.press('Escape');
   await page.locator('.topic-tile[data-topic="explore"]').click();
-  const rows = await page.locator('#explore-rows [data-row]').evaluateAll((els) => els.map((e) => e.querySelector('.row-value').textContent));
-  expect(rows).toEqual(['Asia', 'Off', 'On']);
+  await page.locator('#explore-btn').click();
+  await expect(page.locator('#explore-region')).toHaveValue('asia');
+  await expect(page.locator('#explore-menu fieldset', { hasText: 'Country names' }).locator('input:checked')).toHaveValue('off');
+  await expect(page.locator('#explore-menu fieldset', { hasText: 'Capital dots' }).locator('input:checked')).toHaveValue('on');
+  await page.keyboard.press('Escape');
   await page.locator('#explore-back').click();
   await openStats(page);
   await upload(page, file({ settings: {} })); // an old file: no explore part
   await page.getByRole('button', { name: 'Import', exact: true }).click();
   await page.keyboard.press('Escape');
   await page.locator('.topic-tile[data-topic="explore"]').click();
-  await expect(page.locator('#explore-rows [data-row="region"] .row-value')).toHaveText('Asia');
+  await page.locator('#explore-btn').click();
+  await expect(page.locator('#explore-region')).toHaveValue('asia');
   await page.context().close();
 });

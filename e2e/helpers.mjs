@@ -299,16 +299,20 @@ export const selectCountry = (page, id) => page.evaluate((cid) => window.__geoga
 // Explore (M22): opens the Explore dock from Pick a topic, and reads its state through the debug hook.
 export async function openExplore(page) {
   await page.locator('.topic-tile[data-topic="explore"]').click();
-  await expect(page.locator('#explore-dock')).toBeVisible();
+  await expect(page.locator('#explore-top')).toBeVisible();
 }
 export const exploreState = (page) => page.evaluate(() => window.__geogame.explore());
 export const exploreSelect = (page, id) => page.evaluate((cid) => window.__geogame.exploreSelect(cid), id);
-// Sets an Explore row: 'region' (an id or '' for World), or 'names' / 'capitals' (bool).
-export async function setExplore(page, key, value) {
-  const row = page.locator(`#explore-rows [data-row="${key}"]`);
-  if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
+// Opens Explore's options menu (the button among the map buttons) unless it is already open.
+export async function openExploreMenu(page) {
+  if (!(await page.locator('#explore-menu').isVisible())) await page.locator('#explore-btn').click();
   await expect(page.locator('#explore-menu')).toBeVisible();
+}
+// Sets an Explore option: 'region' (an id or '' for World), or 'names' / 'capitals' (bool). Leaves the menu closed.
+export async function setExplore(page, key, value) {
+  await openExploreMenu(page);
   if (key === 'region') await page.locator('#explore-region').selectOption(value);
-  else await page.locator('#explore-menu label').filter({ hasText: new RegExp(`^${value ? 'On' : 'Off'}$`) }).click();
+  else await page.locator('#explore-menu fieldset', { hasText: key === 'names' ? 'Country names' : 'Capital dots' }).locator('label').filter({ hasText: new RegExp(`^${value ? 'On' : 'Off'}$`) }).click();
   await page.keyboard.press('Escape'); // closes the menu
+  await expect(page.locator('#explore-menu')).toBeHidden();
 }

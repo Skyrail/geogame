@@ -19,10 +19,12 @@ test('tap a country: the card fits the phone sheet and its buttons are big enoug
   expect(dock.y + dock.height).toBeLessThanOrEqual(844.5);
   expect(dock.height).toBeLessThanOrEqual(844 * 0.72 + 1);
   await page.locator('#explore-card').scrollIntoViewIfNeeded();
-  for (const sel of ['.ex-close', '.ex-chip', '.ex-play', '#explore-back']) {
+  for (const sel of ['.ex-close', '.ex-chip', '.ex-play']) {
     for (const el of await page.locator(sel).all()) expect((await el.boundingBox()).height).toBeGreaterThanOrEqual(43.5);
   }
+  expect((await page.locator('#explore-back').boundingBox()).height).toBeGreaterThanOrEqual(43.5);
+  expect((await page.locator('#explore-btn').boundingBox()).height).toBeGreaterThanOrEqual(43.5);
   await page.locator('.ex-play').tap();
   await expect(page.locator('#start-overlay')).toBeVisible();
-  await expect(page.locator('#explore-dock')).toBeHidden();
+  await expect(page.locator('#explore-top')).toBeHidden();
 });
