@@ -105,6 +105,8 @@ The 198 flags are SVGs in `flags/<iso2>.svg`, vendored from [hjnilsson/country-f
 ```
 node tools/build-map.mjs tools/source/ne_10m_admin_0_countries.geojson
 
+Features folded into another country (`MERGES`: Somaliland into Somalia, Northern Cyprus, the buffer zone and the UK bases into Cyprus, Baikonur into Kazakhstan, Guantanamo into Cuba) have their shared borders dissolved (`tools/dissolve.mjs`), so there's no line between the pieces and a filled hole leaves no ring.
+
 France's overseas departments (French Guiana, Guadeloupe, Martinique, Réunion, Mayotte) are part of France's Natural Earth feature, so the build splits them off into scenery (`DETACH` in `tools/country-list.mjs`), as Greenland is for Denmark: distances, framing and nearby countries use mainland France and Corsica only.
 ```
 

@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ALLOWLIST, MERGES, NAME_OVERRIDES, SCENERY, DETACH } from './country-list.mjs';
 import { stitchPolygons } from './stitch.mjs';
+import { dissolvePolygons } from './dissolve.mjs';
 import { encodeMap } from '../js/map/data.js';
 
 const SOURCE_LABEL =
@@ -125,6 +126,15 @@ for (const f of geo.features) {
     c.name = NAME_OVERRIDES[id] ?? p.NAME;
     c.subregion = p.SUBREGION; // merged features keep the target's value
   }
+}
+
+// Merged features (Somaliland into Somalia, the bases into Cyprus, Baikonur into Kazakhstan, …) share borders with the country they were
+// folded into: dissolve those, so no line is drawn between the pieces and a filled hole leaves no ring.
+for (const target of new Set(Object.values(MERGES))) {
+  const c = byId.get(target);
+  const { polygons, joined } = dissolvePolygons(c.polygons);
+  c.polygons = polygons;
+  console.log(`dissolved: ${target}: ${joined} group(s) of pieces joined`);
 }
 
 // Detached parts (see DETACH): split off before simplifying, and drawn as scenery.

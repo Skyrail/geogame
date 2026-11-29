@@ -62,3 +62,12 @@ test('France is mainland France and Corsica only; its overseas departments are s
   for (const poly of fra.polygons) for (const [lon, lat] of poly[0]) assert.ok(lon > -10 && lon < 15 && lat > 40 && lat < 52, `${lon},${lat}`);
   assert.ok(territories.some((t) => t.id === 'FRX' && t.polygons.length >= 5));
 });
+
+// Merged features have their shared borders dissolved: no ring in Kazakhstan (Baikonur), one outline for Somalia and Cyprus.
+test('merged pieces are one outline: Somalia, Cyprus, Kazakhstan and Cuba have no hole where a piece was folded in', async () => {
+  const { countries } = (await import('./helpers/data.mjs')).countryData;
+  const get = (id) => countries.find((c) => c.id === id);
+  assert.equal(get('SOM').polygons.length, 1); // Somaliland is not a second shape
+  assert.equal(get('CYP').polygons.length, 1);
+  for (const id of ['SOM', 'CYP', 'KAZ', 'CUB']) assert.ok(get(id).polygons.every((p) => p.length === 1), `${id} has a hole`);
+});
