@@ -79,11 +79,42 @@ function interiorPoint(pts, b, precision) {
   return [best.x, best.y];
 }
 
+// interiorPoint on a ring thinned to about 300 points (every edge-distance test walks the whole ring, which at 1:10m is thousands of
+// points); the answer is checked against the real ring and the full search is the fallback.
+function innerPoint(best) {
+  const { pts, b } = best;
+  const precision = Math.max(b.w, b.h) / 200;
+  if (pts.length > 400) {
+    const step = Math.ceil(pts.length / 300);
+    const thin = pts.filter((_, i) => i % step === 0);
+    const p = interiorPoint(thin, bbox(thin), precision);
+    if (inRing(p, pts)) return p;
+  }
+  return interiorPoint(pts, b, precision);
+}
+
 // A country's largest outer ring (by bounding-box area), projected: { pts, b }, or null with no polygons.
 // Island groups such as Kiribati use their biggest island, and split countries (Russia, Fiji) don't span the world.
+// How many polygons are looked at for "the largest": the biggest few by lon/lat box (cheap and cached); the winner by projected box is
+// among them. A 1:10m country can have hundreds of islands, and projecting every one of them for every label was most of a render.
+const LARGEST_CANDIDATES = 4;
+const lonLatArea = new WeakMap(); // outer ring → bounding-box area in degrees²
+function ringArea(ring) {
+  let a = lonLatArea.get(ring);
+  if (a === undefined) {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const [x, y] of ring) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    a = (x1 - x0) * (y1 - y0);
+    lonLatArea.set(ring, a);
+  }
+  return a;
+}
+const candidates = (country) => (country.polygons.length <= LARGEST_CANDIDATES ? country.polygons
+  : [...country.polygons].sort((p, q) => ringArea(q[0]) - ringArea(p[0])).slice(0, LARGEST_CANDIDATES));
+
 function largestRing(country, projection) {
   let best = null;
-  for (const polygon of country.polygons) {
+  for (const polygon of candidates(country)) {
     for (const pts of projectRing(polygon[0], projection)) {
       const b = bbox(pts);
       if (!best || b.w * b.h > best.b.w * best.b.h) best = { pts, b };
@@ -101,13 +132,20 @@ export function selectMicrostates(countries, projection, maxSize = MICRO_MAX) {
 
 // → [{ id, x, y, size }] in projected (×100, y-down) units, for every country: the centroid of its largest ring, or the point
 // farthest inside it when the centroid falls outside (the label anchor) and that ring's size (bounding-box max side), which ranks labels so big countries win a crowded spot.
+const anchorCache = new WeakMap(); // countries → Map(projection → anchors): a render asks for them three times (microstates, labels, …)
 export function labelAnchors(countries, projection) {
+  let byProjection = anchorCache.get(countries);
+  if (!byProjection) anchorCache.set(countries, (byProjection = new Map()));
+  if (!byProjection.has(projection)) byProjection.set(projection, computeAnchors(countries, projection));
+  return byProjection.get(projection);
+}
+function computeAnchors(countries, projection) {
   const out = [];
   for (const country of countries) {
     const best = largestRing(country, projection);
     if (!best) continue;
     let [x, y] = centroid(best.pts, best.b);
-    if (!inRing([x, y], best.pts)) [x, y] = interiorPoint(best.pts, best.b, Math.max(best.b.w, best.b.h) / 200); // the centroid fell outside (Vietnam)
+    if (!inRing([x, y], best.pts)) [x, y] = innerPoint(best); // the centroid fell outside (Vietnam)
     out.push({ id: country.id, x, y, size: Math.max(best.b.w, best.b.h) });
   }
   return out;

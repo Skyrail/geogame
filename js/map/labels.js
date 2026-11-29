@@ -31,7 +31,8 @@ const states = new WeakMap(); // svg → { items, els: Map id → [text elements
 export function renderLabels(svg, countries, projection) {
   const items = labelAnchors(countries, projection).map((a) => ({ ...a, name: countries.find((c) => c.id === a.id).name }));
   const els = new Map();
-  const guessEls = new Map();
+  const guessEls = new Map(); // id → its texts, once made
+  const guessGroups = [];
   for (const world of svg.querySelectorAll('.world')) {
     const g = document.createElementNS(SVG_NS, 'g');
     g.setAttribute('class', 'labels');
@@ -47,25 +48,16 @@ export function renderLabels(svg, countries, projection) {
       els.get(it.id).push(t);
     }
     world.append(g);
-    // The guessed-name labels (Name the country): their own group, hidden until setGuessLabels() names the countries.
+    // The guessed-name labels (Name the country): their own group; the texts are made when a country is first named (most games never
+    // name more than a few, and 198 × 3 extra hidden texts slowed every re-render).
     const gg = document.createElementNS(SVG_NS, 'g');
     gg.setAttribute('class', 'labels guess-labels');
-    for (const it of items) {
-      const t = document.createElementNS(SVG_NS, 'text');
-      t.setAttribute('data-id', it.id);
-      t.setAttribute('x', Math.round(it.x * 100) / 100);
-      t.setAttribute('y', Math.round(it.y * 100) / 100);
-      t.textContent = it.name;
-      t.style.display = 'none';
-      gg.append(t);
-      if (!guessEls.has(it.id)) guessEls.set(it.id, []);
-      guessEls.get(it.id).push(t);
-    }
+    guessGroups.push(gg);
     world.append(gg);
   }
   for (const it of items) it.chars = it.name.length;
   const prev = states.get(svg); // rendering again (a new projection): keep what was switched on
-  states.set(svg, { items, els, guessEls, guess: prev?.guess ?? new Set(), active: prev?.active ?? false, outside: prev?.outside ?? null, upp: prev?.upp ?? 0, shown: new Set() });
+  states.set(svg, { items, els, guessEls, guessGroups, guess: prev?.guess ?? new Set(), active: prev?.active ?? false, outside: prev?.outside ?? null, upp: prev?.upp ?? 0, shown: new Set() });
   if (prev) { refresh(svg); showGuesses(svg); }
 }
 
@@ -90,6 +82,22 @@ function refresh(svg) {
 function showGuesses(svg) {
   const st = states.get(svg);
   if (!st) return;
+  for (const id of st.guess) {
+    if (st.guessEls.has(id)) continue;
+    const it = st.items.find((i) => i.id === id);
+    if (!it) continue;
+    const list = [];
+    for (const gg of st.guessGroups) {
+      const t = document.createElementNS(SVG_NS, 'text');
+      t.setAttribute('data-id', it.id);
+      t.setAttribute('x', Math.round(it.x * 100) / 100);
+      t.setAttribute('y', Math.round(it.y * 100) / 100);
+      t.textContent = it.name;
+      gg.append(t);
+      list.push(t);
+    }
+    st.guessEls.set(id, list);
+  }
   for (const [id, list] of st.guessEls) for (const t of list) t.style.display = st.guess.has(id) ? '' : 'none';
 }
 

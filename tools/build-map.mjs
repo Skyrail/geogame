@@ -9,7 +9,7 @@ import { encodeMap } from '../js/map/data.js';
 
 const SOURCE_LABEL =
   'Natural Earth 1:10m admin-0 countries, natural-earth-vector (public domain)';
-const TOLERANCE = 0.005; // Douglas–Peucker tolerance, degrees
+const TOLERANCE = 0.008; // Douglas–Peucker tolerance, degrees
 const MIN_HOLE_AREA = 0.0005; // holes under this (deg²) are dropped; no island ring is ever dropped (M19)
 const MAX_BYTES = 2.5 * 1024 * 1024; // the size budget: the build fails above it
 const DECIMALS = 3;

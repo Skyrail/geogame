@@ -76,7 +76,7 @@ test('real data: points across 180° are in Russia and in Fiji', () => {
 
 test('real data: distances across 180° (1:10m values; the islands now count, so Fiji and Kiribati are closer than on 1:50m)', () => {
   const by = (id) => country(id);
-  const pairs = { RUSUSA: 4, FJIKIR: 1091, FJITON: 317, FJIWSM: 761, KIRNZL: 447, RUSJPN: 23, RUSCAN: 1233, USAJPN: 2193, FJIVUT: 514, KIRMHL: 340, NZLTUV: 839, RUSKAZ: 0 };
+  const pairs = { RUSUSA: 44, FJIKIR: 1091, FJITON: 317, FJIWSM: 761, KIRNZL: 447, RUSJPN: 18, RUSCAN: 1246, USAJPN: 2193, FJIVUT: 514, KIRMHL: 340, NZLTUV: 839, RUSKAZ: 0 };
   for (const [k, km] of Object.entries(pairs)) {
     const d = countryDistanceKm(by(k.slice(0, 3)), by(k.slice(3)));
     assert.ok(Math.abs(d - km) <= Math.max(2, km * 0.01), `${k}: ${d} vs ${km}`);
