@@ -35,7 +35,7 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 | 14 | Timed rounds: an optional per-country countdown (Off / 10 / 20 / 30 / 60 s); time's up reveals the country as missed; pauses with the game, saved and resumed; separate bests per countdown | ✅ Done | `design/milestone-14.md` |
 | 15 | Touch support (pinch, drag, tap in `js/map/input-touch.js`) and small-screen layout | ✅ Done | `design/milestone-15.md` |
 | 16 | Packaging and hosting: `npm run build` → `dist/` with a versioned asset folder, `npm run release` (tests + full specs against `dist/` under `/geogame/` + zip), GitHub Pages workflow | ✅ Done | `design/milestone-16.md`, `design/milestone-16-notes.md` |
-| 17 | More projections: Equal Earth (default), Mercator and Winkel Tripel, plus a centre country; chosen on the start card or from a map button mid-game; prefs only (not in saves or bests) | 📝 Planned (brief written, questions settled) | `design/milestone-17.md` |
+| 17 | More projections: Equal Earth (default), Mercator and Winkel Tripel, plus a centre country; chosen on the start card or from a map button mid-game; prefs only (not in saves or bests) | ✅ Done | `design/milestone-17.md`, `design/milestone-17-notes.md` |
 | 18 | Name and flag extras: guessed countries named on the map, more alt names, "Match the flags" (seventh mode: drag flags onto the map), opt-in flag hint in Find with its own bests | 📝 Planned (brief written, questions settled) | `design/milestone-18.md` |
 
 **M1 extras** (beyond its brief): dependencies and territories are drawn as non-interactive scenery, so the map looks complete. `tools/serve.mjs` replaces `python3 -m http.server`.
@@ -131,6 +131,8 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 - `main.js`: `beginGame` starts New game, review and practice alike; `fly()`, `answerName()`, `revealAndSave()` and `loadJson` remove repeats.
 - Removed as unused: `capitalAnswers` and `isCapitalAnswer` (`capitals.js`), `countdown.reset()`, and the `open` / `width` getters on the end panel and `width` on the game panel.
 - Tests share `tests/helpers/data.mjs` (the data files) and `tests/helpers/util.mjs` (`near`, `roundTrip`, `fakeClock`). Now 387 unit tests, 184 Playwright specs.
+
+**M17 changes** (from its brief): Equal Earth, Mercator and Winkel Tripel, and a centre country, chosen on the start card or from a globe button; prefs only (`map` in `geogame.v1.prefs`, exported with them). `data/countries.json` rings are now whole (longitudes run past ±180°, Russia to 190°), stitched by `tools/stitch.mjs` and cut at the real seam at draw time by `js/map/seam.js`. The projection is a select, not radios. Details in `design/milestone-17-notes.md`.
 
 **M16 changes** (from its brief): packaging and hosting, built in the brief's seven steps (commits `7084d8b`, `0df5007`, `9aab0e6`, `dae0604`, `e295dee`, `7a065a9`, then the docs). Details and the ticked checklist are in `design/milestone-16-notes.md`.
 - `npm run build` (`tools/build-site.mjs`) → `dist/`: `index.html` (tags pointed at `<version>/`), `version.txt`, and `css/`, `js/`, `data/`, `flags/` under `dist/<version>/`. Data and flag URLs resolve against the module, so they follow the code. The version (short hash, `-dirty`) shows in `?debug`.
@@ -282,7 +284,12 @@ js/map/click-suppressor.js         // swallows the click that ends a drag or pin
 js/map/gesture.js                  // pure pinch maths and the tap slop (M15)
 js/layout.js                       // narrow-screen query, panel insets for the camera, --sheet-h (M15)
 js/map/hit-test.js                 // event → { id, lonLat }
-js/map/projections/equal-earth.js
+js/map/projections/equal-earth.js, mercator.js, winkel-tripel.js // M17
+js/map/projections/index.js        // PROJECTIONS, centred(projection, lon0), centreLongitude (M17)
+js/map/seam.js                     // pure: cut whole rings at the map's seam (M17)
+js/map-prefs.js                    // projection and centre prefs: normalise, labels (M17)
+js/ui/map-menu.js                  // shared Map controls, the globe button and popover (M17)
+tools/stitch.mjs                   // sews the ±180° cuts back together for build-map (M17)
 js/geo/distance.js                 // haversine, point-in-polygon (inRing), distance to border, R, rad, isSplitEdge
 js/geo/nearby.js                   // country-to-country distance, nearest countries (M7)
 js/modes/round.js                  // shared round core (M7)
@@ -316,8 +323,5 @@ e2e/*.spec.mjs, e2e/helpers.mjs    // Playwright specs, npm run e2e (M9)
 - **Name the country extras** (after M7): show the guessed country's name on the map, more alternative names.
 - **Flag extras** (after M8): a flags-only "match all" round, tuning `SIMILAR_GROUPS` from play data, showing a flag in the prompt in Find as an opt-in hint, smarter label placement (shorter names for long ones; anchors that stay inside concave countries are done, `d49659d`) and a labels toggle for other modes (Country names on map, after M10, covers the flag and capital modes).
 - **Test extras** (after M9): visual snapshot baselines, Firefox/WebKit projects (the end-of-project cross-browser pass), CI, accessibility scanning.
-- **More projections**, picked in Options (remembered; switching re-renders the map). Each is a new module in `js/map/projections/` with the shared `{ name, project, invert }` interface and round-trip tests. Equal Earth stays the default, because its true sizes suit a learning game.
-  - **Natural Earth first:** a compromise projection with a softer, atlas-like look and more room in the far north. Its forward maths is a polynomial with a Newton inverse, much like `equal-earth.js`, so it's the cheapest to add. Sizes are close to true but not exact.
-  - **Winkel Tripel next, despite the extra work:** the best all-round compromise (National Geographic's world map). It has no closed-form inverse, so `invert()` needs a 2D Newton solve (a good starting guess, plus round-trip tests near the edges and poles), which hit-testing depends on.
-  - Both have curved sides, like Equal Earth, so check per projection: the wrap gaps, microstate selection (by projected size) and the manual `REGION_FRAMES` boxes.
+- **More projections** beyond M17's three (Natural Earth was considered and dropped), a rotatable globe, latitude centring and separate bests per projection.
 - Languages.

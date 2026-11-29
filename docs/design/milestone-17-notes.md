@@ -16,7 +16,22 @@ Companion to `design/milestone-17.md`. Steps 1–7 are committed one each; this 
 - Antarctica isn't in the data (skipped by the build), so the pole-ring closing in `seam.js` is only unit-tested.
 - A whole-world view (zoom ≤ 1) goes to the new home view after a switch, so a new centre lands in the middle; a zoomed view keeps its lon/lat.
 
-## Not done / not verified
-- `e2e/centre.spec.mjs` was folded into `projections.spec.mjs` (Japan near the middle, no long Russia segment); no spec for Reset, a New Zealand click, or the touch/phone popover layout.
-- `npm run e2e:dist` and the visual check of all projections on a phone were not run.
-- README and the `first-steps.md` M17 row / file layout are not updated.
+## Results
+- `node --test`: **457** passing (410 before). `npm run e2e`: **191** passing (185 before; new: `projections.spec.mjs` 3, `centre.spec.mjs` 2, `touch-map-menu.spec.mjs` 1). `npm run build` then `npm run e2e:dist`: **191** passing.
+- The existing specs are unchanged. Two layout changes were needed so they still pass: the start card scrolls inside when a short window can't fit it, and the map button sits in the control column.
+- Looked at: all three projections centred on Japan and Greenwich at 1280 × 720 (Mercator and Winkel Tripel seen), and Winkel Tripel centred on Japan at 390 × 844.
+
+## Acceptance checklist
+- [x] Equal Earth with no centre behaves as before (existing specs unchanged and passing)
+- [x] Mercator and Winkel Tripel round-trip (unit); a correct click scores on Mercator (spec)
+- [x] Switching projection mid-game keeps the target and progress (spec)
+- [x] No stray seam lines for any projection and centre Greenwich, Japan or Brazil; Reset returns to the centre (unit + spec)
+- [x] Nearest lists and pair distances unchanged after stitching (unit); Fiji border points moved 3–6 km
+- [x] Remembered, exported with prefs, never in bests or the settings line (unit + spec)
+- [x] The popover works with mouse, keyboard and touch, and pauses the timer (spec)
+- [x] `node --test`, `npm run e2e`, `npm run e2e:dist` pass
+- [x] Looked at on desktop and a phone
+
+## Known gaps
+- No spec clicks on Winkel Tripel specifically (its inverse is unit-tested); the hit-test path is shared with Mercator.
+- `e2e/centre.spec.mjs` includes the brief's Japan, Reset and New Zealand checks but not a Greenland check (Greenland isn't one of the 198 countries; Russia and Fiji are the seam cases).
