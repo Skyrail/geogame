@@ -94,10 +94,10 @@ test('every mode has a tile blurb', () => {
 });
 
 test('option rows: Difficulty everywhere but Find; Flags beside answers only in Find and Name', () => {
-  assert.deepEqual(settingsRows('find'), { level: false, flags: true, names: false });
-  assert.deepEqual(settingsRows('name'), { level: true, flags: true, names: false });
-  assert.deepEqual(settingsRows('flag-name'), { level: false, flags: false, names: true });
-  assert.deepEqual(settingsRows('flag-pick'), { level: true, flags: false, names: true });
+  assert.deepEqual(settingsRows('find'), { level: false, flags: true, flagHint: true, names: false });
+  assert.deepEqual(settingsRows('name'), { level: true, flags: true, flagHint: false, names: false });
+  assert.deepEqual(settingsRows('flag-name'), { level: false, flags: false, flagHint: false, names: true });
+  assert.deepEqual(settingsRows('flag-pick'), { level: true, flags: false, flagHint: false, names: true });
 });
 
 test('modeUi: what each mode shows in the game panel', () => {
@@ -161,8 +161,8 @@ test('capital modes: intro text, option rows and panel parts', () => {
   assert.equal(introText('capital-name', 3), 'Name the capital of each highlighted country. 3 tries each.');
   assert.equal(introText('capital-find', 1), 'Click the country whose capital is named. 1 try each.');
   // Difficulty only for Name the capital; Flags beside answers and Country names on map for both capital modes
-  assert.deepEqual(settingsRows('capital-name'), { level: true, flags: true, names: true });
-  assert.deepEqual(settingsRows('capital-find'), { level: false, flags: true, names: true });
+  assert.deepEqual(settingsRows('capital-name'), { level: true, flags: true, flagHint: false, names: true });
+  assert.deepEqual(settingsRows('capital-find'), { level: false, flags: true, flagHint: false, names: true });
   assert.deepEqual(modeUi('capital-name', 'hard'), { label: 'Capital?', prompt: false, side: true, wide: true, answer: true, flagQuestion: false, flagGrid: false, easy: false, medium: false, hard: true });
   assert.deepEqual(modeUi('capital-name', 'easy').easy, true);
   assert.deepEqual(modeUi('capital-find', 'hard'), { label: 'Capital:', prompt: true, side: false, wide: false, answer: false, flagQuestion: false, flagGrid: false, easy: false, medium: false, hard: false });

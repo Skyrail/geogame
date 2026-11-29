@@ -32,14 +32,14 @@ async function openOptions(page) {
   if (!open) await page.locator('#opt-summary').click();
 }
 
-const optionRow = (page, legend) => page.locator('#opt-groups fieldset', { has: page.getByText(legend, { exact: true }) });
+export const optionRow = (page, legend) => page.locator('#opt-groups fieldset', { has: page.getByText(legend, { exact: true }) });
 async function pickOption(page, legend, text) {
   await optionRow(page, legend).locator('label').filter({ hasText: new RegExp(`^${text}$`) }).click();
 }
 
 // Sets the start card: mode ('find' | 'name' | 'flag-name' | 'flag-pick'), level ('easy' | 'medium' | 'hard'), region (id such as 'europe'),
-// count (null = all, 50, 20, 10), tries (1–5), timer (bool), countdown (0 = Off, 10, 20, 30, 60), showFlags (bool), showNames (bool, flag modes only). Only the keys you pass are changed.
-export async function chooseSettings(page, { mode, level, region, count, tries, timer, countdown, showFlags, showNames } = {}) {
+// count (null = all, 50, 20, 10), tries (1–5), timer (bool), countdown (0 = Off, 10, 20, 30, 60), showFlags (bool), showNames (bool, flag modes only), flagHint (bool, Find only). Only the keys you pass are changed.
+export async function chooseSettings(page, { mode, level, region, count, tries, timer, countdown, showFlags, showNames, flagHint } = {}) {
   if (mode) await page.locator('#start-modes label.tile', { has: page.locator(`#opt-mode-${mode}`) }).click();
   await openOptions(page);
   if (level) await pickOption(page, 'Difficulty', level[0].toUpperCase() + level.slice(1));
@@ -50,6 +50,7 @@ export async function chooseSettings(page, { mode, level, region, count, tries, 
   if (countdown !== undefined) await pickOption(page, 'Time per country', countdown ? `${countdown} s` : 'Off');
   if (showFlags !== undefined) await pickOption(page, 'Flags beside answers', showFlags ? 'On' : 'Off');
   if (showNames !== undefined) await pickOption(page, 'Country names on map', showNames ? 'On' : 'Off');
+  if (flagHint !== undefined) await pickOption(page, 'Flag hint', flagHint ? 'On' : 'Off'); // Find the country only
 }
 
 // Presses Play, or New game when a save exists.

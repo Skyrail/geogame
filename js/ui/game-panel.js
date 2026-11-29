@@ -57,6 +57,7 @@ export const MODE_BLURBS = {
 export const settingsRows = (mode) => ({
   level: LEVEL_MODES.includes(mode),
   flags: ['find', 'name', 'capital-name', 'capital-find'].includes(mode),
+  flagHint: mode === 'find',
   names: LABEL_MODES.includes(mode),
 });
 
@@ -152,6 +153,7 @@ const OPTION_GROUPS = [
   onOff('timer', 'Timer'),
   { key: 'countdown', legend: 'Time per country', choices: COUNTDOWN_OPTIONS.map((v) => [String(v), v === 0 ? 'Off' : `${v} s`]), parse: Number, value: String },
   onOff('showFlags', 'Flags beside answers'),
+  onOff('flagHint', 'Flag hint'),
   onOff('showNames', 'Country names on map'),
 ];
 
@@ -233,6 +235,7 @@ export function initGamePanel(doc = document) {
   let levelRow = null, levelDesc = null; // the Difficulty row (not in Find) and the line under it
   let flagsRow = null;                   // the Flags beside answers row (Find and Name only)
   let namesRow = null;                   // the Country names on map row (the flag modes only)
+  let flagHintRow = null;                // the Flag hint row (Find the country only)
   let uid = 0;
   for (const g of OPTION_GROUPS) {
     const set = doc.createElement('fieldset');
@@ -256,6 +259,7 @@ export function initGamePanel(doc = document) {
     }
     set.append(legend, seg);
     if (g.key === 'showFlags') flagsRow = set;
+    if (g.key === 'flagHint') flagHintRow = set;
     if (g.key === 'showNames') namesRow = set;
     if (g.key === 'level') {
       levelRow = doc.createElement('div');
@@ -285,6 +289,7 @@ export function initGamePanel(doc = document) {
     levelRow.hidden = !rows.level;
     flagsRow.hidden = !rows.flags;
     namesRow.hidden = !rows.names;
+    flagHintRow.hidden = !rows.flagHint;
     levelDesc.textContent = LEVEL_DESCRIPTIONS[settings.mode]?.[settings.level] ?? LEVEL_DESCRIPTIONS.name[settings.level];
     for (const g of OPTION_GROUPS) for (const r of radios[g.key]) r.checked = r.value === g.value(settings[g.key]);
     regionSelect.value = settings.region ?? '';
@@ -484,8 +489,10 @@ export function initGamePanel(doc = document) {
       panel.classList.remove('gp-wide');
     },
     onSkip(fn) { skip.onclick = fn; },
-    setPrompt(name) {
-      prompt.textContent = name;
+    // With a flag url (Find with the flag hint) the flag sits before the name; its alt is empty because the name is right beside it.
+    setPrompt(name, flagUrl = null) {
+      if (!flagUrl) { prompt.textContent = name; return; }
+      prompt.replaceChildren(buildFlagImg(doc, { url: flagUrl, alt: '', className: 'gp-prompt-flag' }), name);
     },
     // Find shows the country's name in the prompt; the other modes dock the panel at the side with their answer controls (see modeUi).
     setMode(mode, lvl = 'medium') {

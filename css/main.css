@@ -153,6 +153,7 @@ html, body {
 .gp-row { display: flex; align-items: center; gap: 10px; }
 .gp-label { color: var(--text-muted); }
 .gp-prompt { font-size: 22px; flex: 1; }
+.gp-prompt-flag { height: 20px; width: auto; margin-right: 8px; vertical-align: -2px; border: 1px solid var(--border); border-radius: 2px; }
 
 .gp-tries { display: inline-flex; gap: 6px; }
 .gp-tries i {

@@ -24,7 +24,7 @@ test('invalid values fall back to the default for that key only', () => {
 
 test('unknown keys are dropped; input is not mutated', () => {
   const raw = { maxTries: 4, extra: 1 };
-  assert.deepEqual(normaliseSettings(raw), { mode: 'find', level: 'medium', maxTries: 4, timer: true, count: null, region: null, showFlags: true, showNames: true, countdown: 0 });
+  assert.deepEqual(normaliseSettings(raw), { mode: 'find', level: 'medium', maxTries: 4, timer: true, count: null, region: null, showFlags: true, showNames: true, countdown: 0, flagHint: false });
   assert.deepEqual(raw, { maxTries: 4, extra: 1 });
 });
 
@@ -209,4 +209,25 @@ test('the projection and centre are not in the settings, the best key or the set
   assert.ok(!('projection' in s) && !('centre' in s));
   assert.equal(bestKey({ ...s, projection: 'mercator', centre: 'JPN' }, 198), bestKey(s, 198));
   assert.equal(describeSettings({ ...s, projection: 'mercator', centre: 'JPN' }, 198), describeSettings(s, 198));
+});
+
+// --- M18: flag hint in Find ---
+import { settingsRows } from '../js/ui/game-panel.js';
+test('flagHint: Off by default, normalised, and shown only as a Find option', () => {
+  assert.equal(DEFAULT_SETTINGS.flagHint, false);
+  assert.equal(normaliseSettings({ flagHint: true }).flagHint, true);
+  for (const bad of ['yes', 1, null, undefined]) assert.equal(normaliseSettings({ flagHint: bad }).flagHint, false);
+  assert.equal(settingsRows('find').flagHint, true);
+  for (const m of MODE_OPTIONS.filter((x) => x !== 'find')) assert.equal(settingsRows(m).flagHint, false, m);
+});
+
+test('flagHint: the best key and the settings line change only for Find with it on', () => {
+  const find = normaliseSettings({ mode: 'find' });
+  assert.equal(bestKey(find, 198), 'find|-|world|all|3'); // unchanged
+  assert.equal(bestKey({ ...find, flagHint: true }, 198), 'find|-|world|all|3|fh');
+  assert.equal(bestKey({ ...find, flagHint: true, countdown: 20 }, 198), 'find|-|world|all|3|t20|fh');
+  assert.equal(bestKey({ ...normaliseSettings({ mode: 'name' }), flagHint: true }, 198), bestKey(normaliseSettings({ mode: 'name' }), 198));
+  assert.equal(describeSettings(find, 198), 'Find the country · All 198 countries · 3 tries · timer on');
+  assert.equal(describeSettings({ ...find, flagHint: true }, 198), 'Find the country · All 198 countries · 3 tries · timer on · flag hint');
+  assert.ok(!describeSettings({ mode: 'name', flagHint: true }, 198).includes('flag hint'));
 });

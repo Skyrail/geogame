@@ -374,7 +374,10 @@ function flash(id) {
 // Each time a country comes up (and when a saved game resumes).
 function showPrompt() {
   if (settings.mode === 'flag-name') presentFlag();
-  else if (settings.mode === 'find') panel.setPrompt(game.current.name);
+  else if (settings.mode === 'find') {
+    panel.setPrompt(game.current.name, settings.flagHint ? flagUrl(game.current) : null);
+    if (settings.flagHint) preloadUpcoming();
+  }
   else if (settings.mode === 'capital-find') panel.setPrompt(capitalName(capitals, game.current.id));
   else presentTarget(game.phase === 'asking');
   panel.setTries(game.triesLeft, game.maxTries);
