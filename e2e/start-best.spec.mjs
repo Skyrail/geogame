@@ -1,4 +1,4 @@
-import { test, expect, openGame, chooseSettings, injectStats } from './helpers.mjs';
+import { test, expect, openSetup, openGame, chooseSettings, injectStats } from './helpers.mjs';
 
 const best = (page) => page.locator('#start-best');
 const BESTS = {
@@ -9,6 +9,7 @@ const BESTS = {
 
 test('no stats: no best yet', async ({ page }) => {
   await openGame(page);
+  await openSetup(page);
   await expect(best(page)).toHaveText('No best yet for these options');
 });
 

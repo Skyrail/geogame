@@ -1,5 +1,5 @@
 import { buildProjection } from './map/projections/index.js';
-import { countryIdAt, renderMap, updateMicrostates, updateCapitalMarkers, setCapitalMarker, setCountryState, countryState, setCountryHighlight, setCountryTarget, setOutsideRegion, countryBox, snapshotBoard, restoreBoard } from './map/render.js';
+import { countryIdAt, renderMap, updateMicrostates, updateCapitalMarkers, setCapitalMarker, setCountryState, countryState, setCountryHighlight, setCountryTarget, setOutsideRegion, setRegionInside, countryBox, snapshotBoard, restoreBoard } from './map/render.js';
 import { renderLabels, updateLabels, setLabelsActive, setLabelsOutside, setGuessLabels } from './map/labels.js';
 import * as vp from './map/viewport.js';
 import { hitTest, clientToLonLat } from './map/hit-test.js';
@@ -21,13 +21,16 @@ import { loadGame, saveGame, clearGame, loadPrefs, savePrefs, loadMapPrefs, save
 import { buildExport, exportFileName, parseImport, mergeStats, describeImport, describeGame } from './transfer.js';
 import { downloadText } from './ui/download.js';
 import { bestKey, recordGame, formatBest, weakest, hasAnyStats } from './stats.js';
-import { normaliseSettings, describeSettings, FLAG_MODES, LABEL_MODES, CAPITAL_MODES, hasCountdown } from './settings.js';
+import { normaliseSettings, describeSettings, FLAG_MODES, LABEL_MODES, CAPITAL_MODES, hasCountdown, topicOf, topicModes } from './settings.js';
 import { capitalName, capitalLonLat, capitalEntries, CAPITAL_ALT_NAMES } from './capitals.js';
 import { regionOptions, countriesInRegion, restorePool, hasMixedSubregions } from './regions.js';
 import { regionFrame } from './map/region-view.js';
 import { decodeMap } from './map/data.js';
 import { normaliseMapPrefs } from './map-prefs.js';
-import { initMapMenu, createMapControls } from './ui/map-menu.js';
+import { initMapMenu } from './ui/map-menu.js';
+import { initTopicOverlay } from './ui/topic-overlay.js';
+import { initSetupDock } from './ui/setup-dock.js';
+import { regionPreviewLabel, savedStripText } from './setup-rows.js';
 import { initGamePanel, formatStats, formatAnswer, formatTried, formatAmbiguous, MSG_UNKNOWN, MSG_UNKNOWN_CAPITAL } from './ui/game-panel.js';
 import { preloadFlags } from './ui/flag-img.js';
 import { initEndPanel } from './ui/end-panel.js';
@@ -114,6 +117,9 @@ const seedParam = params.get('seed');
 const seed = seedParam !== null && seedParam !== '' && Number.isFinite(Number(seedParam)) ? Number(seedParam) : null;
 const byId = new Map(countries.map((c) => [c.id, c]));
 const panel = initGamePanel();
+const topicOverlay = initTopicOverlay();
+const setupDock = initSetupDock();
+const startOpen = () => topicOverlay.isOpen || setupDock.isOpen; // the start flow (topics, then the dock) is up: no game is running
 const endPanel = initEndPanel();
 
 // How each mode creates and restores a game. `pool` is the region's countries; Name and Pick the flag also match, list and
@@ -169,7 +175,7 @@ function preloadUpcoming() {
 function resetStats() {
   clearStats();
   stats = loadStats();
-  panel.refreshStart({ bests: stats.bests, practiceCount: (s) => weakestFor(s).length });
+  refreshStart();
   return stats;
 }
 // Downloads the player's data as JSON, read from storage now (a live game is saved there on every answer).
@@ -218,7 +224,7 @@ function applyImportChoices({ stats: statsChoice, game: gameChoice }) {
 const statsPanel = initStatsPanel({
   onClose() {
     if (importedSomething) { importedSomething = false; showStartCard(); } // Continue, Best line, Practise and the options follow the import
-    panel.focusStart();
+    topicOverlay.focusStats();
   },
   onThemeAuto: () => themeCtl.set('auto'), onReset: resetStats, onExport: exportData, onPrepareImport: prepareImport, onApplyImport: applyImportChoices,
 });
@@ -230,20 +236,16 @@ const pauseMenu = initPauseMenu({
   onExit() { clearGame(); pauseMenu.close(); exitToStart(); },
   onEnd() { pauseMenu.close(); if (game?.endEarly().type === 'ended') showEnd(); },
 });
-// The start card's Map row and the in-game globe button choose the same thing. Opening the popover pauses the timer, like the pause menu.
+// The globe button's popover is the only place the projection and centre are chosen. Opening the popover pauses the timer, like the pause menu.
 function applyMapChoice(next) {
   const choice = normaliseMapPrefs(next);
-  startMap.set(choice);
   mapMenu.set(choice);
   if (choice.projection === mapChoice.projection && choice.centre === mapChoice.centre) return;
   mapChoice = choice;
   saveMapPrefs(choice);
   rebuildMap(projectionFor(choice));
 }
-const startMap = createMapControls(document, { onChange: applyMapChoice });
-document.getElementById('opt-groups').append(startMap.el);
 const mapMenu = initMapMenu({ onChange: applyMapChoice, onOpen: () => { cancelFly(); syncTimer(); }, onClose: () => syncTimer() });
-startMap.set(mapChoice);
 mapMenu.set(mapChoice);
 const FLASH_MS = 1000;
 const SAVE_EVERY_MS = 10000; // of running time
@@ -283,9 +285,9 @@ const gameLive = () => !!game && (game.phase === 'asking' || game.phase === 'rev
 // The timer runs only while answering, with the page visible and focused and no overlay open.
 // Also keeps the pause button in step: shown while a game is live and the start card is closed.
 function syncTimer() {
-  pauseMenu.setAvailable(gameLive() && !panel.overlayOpen);
+  pauseMenu.setAvailable(gameLive() && !startOpen());
   const run = !!game && game.phase === 'asking' && document.visibilityState === 'visible'
-    && document.hasFocus() && !panel.overlayOpen && !pauseMenu.isOpen && !mapMenu.isOpen;
+    && document.hasFocus() && !startOpen() && !pauseMenu.isOpen && !mapMenu.isOpen;
   // The countdown follows the same rule, one country at a time: a new question gets a full one.
   if (game?.phase === 'asking' && game.current.id !== countdownId) {
     countdownId = game.current.id;
@@ -314,7 +316,7 @@ function onCountdownExpired() {
 }
 
 function pause() {
-  if (!gameLive() || pauseMenu.isOpen || panel.overlayOpen) return;
+  if (!gameLive() || pauseMenu.isOpen || startOpen()) return;
   mapMenu.close({ focus: false });
   cancelFly();
   pauseMenu.open(formatStats(game.stats, settings.timer ? timer.elapsed() : undefined));
@@ -516,7 +518,7 @@ function showEnd() {
         showCapitalDot(id, results.find((r) => r.id === id)?.outcome === 'missed' ? 'missed' : 'correct'); // the capital modes show its dot
         fly(fitFree(countryBox(byId.get(id), projection), undefined, coverOf(endPanelEl)));
       },
-      onPlayAgain: exitToStart,
+      onPlayAgain: () => exitToStart({ setup: true }), // back to the dock, with the same options
       onReview: () => startReview(toReview, gameKind === 'review' ? reviewRound + 1 : 1),
     },
   );
@@ -550,6 +552,7 @@ function revealAndSave(id, timedOut = false) {
 // On a narrow screen the sheet covers the lower part of the map, so the home view is framed in what is left above it.
 const worldBox = () => [-vp.W / 2, -vp.H / 2, vp.W / 2, vp.H / 2];
 const homeView = () => {
+  if (previewing) return previewView();
   const cover = wholeMapUnlessNarrow();
   if (cover.right === 0 && cover.bottom === 0) return homeBox ? vp.fitBox(homeBox, ...size()) : vp.reset(...size());
   return vp.fitClear(homeBox ?? worldBox(), ...size(), cover, { pad: homeBox ? 0.25 : 0 });
@@ -588,6 +591,7 @@ function rebuildMap(next) {
   renderLabels(svg, countries, projection);
   restoreBoard(svg, board);
   if (pool !== countries) homeBox = regionFrame(pool, settings.region, projection);
+  if (previewing) { previewing = false; previewRegion(setupDock.settings.region, false); } // the preview's grey and highlight are re-applied
   const xy = at && Number.isFinite(at[0]) && Number.isFinite(at[1]) ? projection.project(at) : null;
   // The whole-world view goes to the new home (a new centre country is then in the middle); a zoomed view stays on the same place.
   if (!xy) view.set(vp.reset(cw, ch));
@@ -618,6 +622,9 @@ function resetBoard() {
   setCountryTarget(svg, null);
   setCapitalMarker(svg, null);
   setOutsideRegion(svg, null);
+  setRegionInside(svg, null);
+  regionLabelEl.hidden = true;
+  previewing = false;
   setLabelsOutside(svg, null);
   setGuessLabels(svg, null);
   setLabelsActive(svg, false);
@@ -631,7 +638,7 @@ function resetBoard() {
 }
 
 // Back to the start card (Continue / New game if there's a save, else Play). No game is live until one is picked.
-function exitToStart() {
+function exitToStart({ setup = false } = {}) {
   resetBoard();
   game = null;
   countdownId = null;
@@ -640,6 +647,7 @@ function exitToStart() {
   timer = createTimer();
   panel.hide();
   showStartCard();
+  if (setup) openSetup(topicOf(prefs.mode).id);
   syncTimer();
 }
 
@@ -706,6 +714,7 @@ function continueGame(restored, saved) {
   countdownId = game.phase === 'asking' ? game.current.id : null;
   countdown = createCountdown({ total: settings.countdown * 1000, remaining: saved.countdownMs ?? undefined });
   setupAnswerUi();
+  panel.show();
   panel.setTimerVisible(settings.timer);
   timer = createTimer({ elapsed: saved.elapsedMs });
   savedAtElapsed = saved.elapsedMs;
@@ -771,36 +780,96 @@ svg.addEventListener('countryclick', (e) => {
   onResult(game.click(id, lonLat));
 });
 
-// Start card: Continue / New game when there's a save that still fits the country data, else Play.
-function showStartCard() {
+// --- The start flow: Pick a topic (overlay) → Set up (dock, with the region previewed on the map) → Play ---
+// The last mode played in each topic this session; the topic of the remembered (prefs) mode starts from that.
+const lastMode = new Map([[topicOf(prefs.mode).id, prefs.mode]]);
+const regionLabelEl = document.getElementById('region-label');
+const poolSizeOf = (region) => countriesInRegion(countries, region).length;
+const bestOf = (mode) => stats.bests[bestKey({ ...prefs, mode }, poolSizeOf(prefs.region))] ?? null; // the standing best for the remembered options
+const refreshStart = () => {
+  const practiceCount = (s) => weakestFor(s).length;
+  topicOverlay.refresh(bestOf);
+  setupDock.refresh({ bests: stats.bests, practiceCount });
+};
+
+// The setup dock covers the bottom of the map: the preview is framed above it.
+const SETUP_MARGIN = 16;
+const previewView = () => vp.fitClear(homeBox ?? worldBox(), ...size(), { right: 0, bottom: setupDock.height + SETUP_MARGIN }, { pad: homeBox ? 0.25 : 0 });
+let previewing = false;
+// The chosen region while setting up: grey outside (not clickable), highlighted inside, the camera on its frame, and a label.
+function previewRegion(region, move = true) {
+  previewing = true;
+  const inRegion = countriesInRegion(countries, region);
+  homeBox = region === null || inRegion === countries ? null : regionFrame(inRegion, region, projection);
+  const ids = homeBox ? new Set(inRegion.map((c) => c.id)) : null;
+  setOutsideRegion(svg, ids);
+  setRegionInside(svg, ids);
+  setLabelsOutside(svg, ids);
+  regionLabelEl.textContent = regionPreviewLabel(region, inRegion.length);
+  regionLabelEl.hidden = false;
+  if (move) fly(previewView());
+}
+function endPreview() {
+  if (!previewing) return;
+  previewing = false;
+  setOutsideRegion(svg, null);
+  setRegionInside(svg, null);
+  setLabelsOutside(svg, null);
+  regionLabelEl.hidden = true;
+  homeBox = null;
+}
+// Closes whatever part of the start flow is up (a game is starting, or being continued).
+function closeStart() {
+  topicOverlay.hide();
+  setupDock.close();
+  endPreview();
+}
+
+function openSetup(topicId) {
+  const modes = topicModes(topicId);
+  const mode = lastMode.get(topicId) ?? (modes.includes(prefs.mode) ? prefs.mode : modes[0]);
+  if (prefs.mode !== mode) { prefs = { ...prefs, mode }; savePrefs(prefs); }
+  topicOverlay.hide();
+  setupDock.open({
+    topic: topicId,
+    settings: prefs,
+    totalCountries: countries.length,
+    regionOptions: regionOptions(countries),
+    bests: stats.bests,
+    practiceCount: (s) => weakestFor(s).length,
+    onChange(s, before) {
+      prefs = s;
+      savePrefs(s);
+      lastMode.set(topicOf(s.mode).id, s.mode);
+      if (s.region !== before.region) previewRegion(s.region);
+    },
+    onBack: showTopics,
+    onPlay: () => { closeStart(); newGame(); },
+    onPractice: () => { closeStart(); startPractice(); },
+  });
+  previewRegion(prefs.region);
+}
+
+// Pick a topic. Continue / New game sit under the tiles when there's a save that still fits the country data.
+function showTopics() {
   mapMenu.close({ focus: false });
+  setupDock.close();
+  if (previewing) { endPreview(); fly(vp.reset(...size())); }
   const saved = loadGame();
   const savedSettings = normaliseSettings(saved?.settings);
   const restored = saved && MODES[savedSettings.mode].restore(saved.game, savedSettings);
-  // The Options on the card are the prefs: they apply to Play / New game, never to a saved game.
-  const common = {
-    settings: prefs,
-    totalCountries: countries.length,
-    bests: stats.bests,
-    regionOptions: regionOptions(countries),
-    practiceCount: (s) => weakestFor(s).length,
-    onPractice: startPractice,
+  if (saved && !restored) clearGame();
+  topicOverlay.show({
+    bestOf,
+    saved: restored ? { text: savedStripText({ mode: savedSettings.mode, kind: saved.kind, region: savedSettings.region, ...restored.stats }) } : null,
+    onTopic: openSetup,
     onStats: () => statsPanel.open({ stats, mode: prefs.mode, nameOf: answerName, flagUrl: (id) => flagUrl(byId.get(id)), hasSavedGame: loadGame() !== null }),
-    onSettingsChange(s) { prefs = s; savePrefs(s); },
-  };
-  if (restored) {
-    panel.showStart({
-      ...common,
-      saved: { ...restored.stats, mode: savedSettings.mode, kind: saved.kind, elapsedMs: saved.elapsedMs, timer: savedSettings.timer, countdown: savedSettings.countdown },
-      onContinue: () => continueGame(restored, saved),
-      onNewGame: newGame,
-    });
-  } else {
-    if (saved) clearGame();
-    panel.showStart({ ...common, onPlay: newGame });
-  }
+    onContinue: () => { closeStart(); continueGame(restored, saved); },
+    onNewGame: () => { closeStart(); newGame(); },
+  });
 }
-showStartCard();
+const showStartCard = showTopics;
+showTopics();
 
 // ?debug: readout panel with a target-distance picker. Loaded lazily; normal play never fetches it.
 if (params.has('debug')) {

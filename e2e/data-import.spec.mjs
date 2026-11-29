@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { test, expect, openGame, chooseSettings, play, injectStats, target, answerCorrectly } from './helpers.mjs';
+import { test, expect, openSetup, backToTopics, openGame, chooseSettings, play, injectStats, target, answerCorrectly } from './helpers.mjs';
 
 const KEY = { game: 'geogame.v1.game', prefs: 'geogame.v1.prefs', stats: 'geogame.v1.stats' };
 const entry = (o) => ({ date: '2026-11-28T18:15:00Z', line: 'LINE', mode: 'name', kind: 'game', found: 10, total: 10, firstTry: 9, missed: 0, timeMs: null, endedEarly: false, best: false, ...o });
@@ -47,9 +47,13 @@ test('a fresh browser imports everything: Continue, the Best line and the rememb
   await expect(message(page)).toHaveText('Imported: stats, settings, saved game');
   await page.keyboard.press('Escape');
   await expect(page.locator('#start-continue')).toBeVisible();
-  await expect(page.locator('#start-saved')).toContainText('Game in progress (Name the capital): 1 / 10 found');
-  await expect(page.locator('#opt-summary')).toHaveText(/^Options: Name the capital \(easy\) · Europe: 10 of \d+ countries · 3 tries · timer off$/);
+  await expect(page.locator('#start-saved')).toContainText('Saved game: Capitals · Name it · Europe — 1 of 10');
+  await openSetup(page, 'capitals');
+  await expect(page.locator('#setup-rows [data-row="level"] .row-value')).toHaveText('Easy');
+  await expect(page.locator('#setup-rows [data-row="region"] .row-value')).toHaveText('Europe');
+  await expect(page.locator('#setup-rows [data-row="clock"] .row-value')).toHaveText('Off');
   await expect(page.locator('#start-best')).toContainText('Best: 10 / 10 · 9 first try');
+  await backToTopics(page);
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.locator('#game-panel')).toBeVisible();
   expect((await target(page)).capital).toBeTruthy();
@@ -172,7 +176,7 @@ test('a saved game here and one in the file: Keep keeps yours, Replace (two clic
   await expect(message(page)).toContainText('saved game');
   expect(await readKey(page, KEY.game)).not.toBe(mine);
   await page.keyboard.press('Escape');
-  await expect(page.locator('#start-saved')).toContainText('Name the capital');
+  await expect(page.locator('#start-saved')).toContainText('Capitals · Name it');
   await page.context().close();
 });
 

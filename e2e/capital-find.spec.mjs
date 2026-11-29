@@ -71,7 +71,7 @@ test('Continue after a reload resumes the game, including a revealed country\'s 
   await expect(dots(page, 'missed')).toHaveCount(3);
   await page.reload();
   await page.waitForFunction(() => window.__geogame);
-  await expect(page.locator('#start-saved')).toContainText('Game in progress (Find the capital)');
+  await expect(page.locator('#start-saved')).toContainText('Saved game: Capitals · Find it');
   await page.getByRole('button', { name: 'Continue' }).click();
   expect(await target(page)).toEqual(t);
   await expect(page.locator('#gp-prompt')).toHaveText(t.capital);

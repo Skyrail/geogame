@@ -1,4 +1,4 @@
-import { test, expect, startGame, openGame, chooseSettings, play, target, choices, injectSave, freshRound, microEl, countryEl } from './helpers.mjs';
+import { test, expect, openSetup, startGame, openGame, chooseSettings, play, target, choices, injectSave, freshRound, microEl, countryEl } from './helpers.mjs';
 
 const flags = (page) => page.locator('#gp-flags button');
 const tries = (page) => page.locator('#gp-tries');
@@ -54,6 +54,7 @@ test('the same seed gives the same flag order twice', async ({ page }) => {
   const first = (await choices(page)).map((c) => c.id);
   await page.reload(); // pagehide saved the game, so the card offers New game
   await page.waitForFunction(() => window.__geogame);
+  await openSetup(page, 'flags');
   await play(page);
   expect((await choices(page)).map((c) => c.id)).toEqual(first);
 });

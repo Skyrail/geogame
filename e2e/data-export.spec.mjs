@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { test, expect, openGame, chooseSettings, play, injectStats, playRound } from './helpers.mjs';
+import { test, expect, backToTopics, openGame, chooseSettings, play, injectStats, playRound } from './helpers.mjs';
 
 const STATS = {
   bests: { 'find|-|europe|20|3': { found: 10, total: 10, firstTry: 9, timeMs: null, date: '2026-11-28T18:15:00Z', line: 'Find the country · Europe: 10 of 49 countries · 3 tries · timer off' } },
@@ -64,6 +64,7 @@ test('a game that has just finished is not a saved game', async ({ page }) => {
   await play(page);
   await playRound(page, { mode: 'find' }, 10);
   await page.getByRole('button', { name: 'Play again' }).click();
+  await backToTopics(page);
   await stats(page).click();
   await expect(page.getByRole('button', { name: 'Export saved game' })).toBeDisabled();
   const { file } = await download(page, 'Export everything');

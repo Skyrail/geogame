@@ -28,6 +28,7 @@ test('build: the tags point into the versioned folder', () => {
   assert.ok(html.includes('<link rel="stylesheet" href="test/css/fonts.css">'));
   assert.ok(html.includes('href="test/fonts/inter.woff2"') && html.includes('href="test/fonts/space-grotesk.woff2"'));
   assert.ok(html.includes('<link rel="stylesheet" href="test/css/main.css">'));
+  assert.ok(html.includes('<link rel="stylesheet" href="test/css/ui.css">'));
   assert.ok(html.includes('<script type="module" src="test/js/main.js"></script>'));
   assert.ok(!/(?:href|src)="(?:css|js|fonts)\//.test(html));
 });
@@ -59,7 +60,7 @@ test('build: rejects unsafe versions and the repo root as the output', () => {
 });
 
 test('rewriteIndex fails unless each tag is there exactly once', () => {
-  const ok = '<link href="fonts/space-grotesk.woff2"><link href="fonts/inter.woff2"><link rel="stylesheet" href="css/fonts.css"><link rel="stylesheet" href="css/theme.css"><link rel="stylesheet" href="css/main.css"><script type="module" src="js/main.js"></script>';
+  const ok = '<link href="fonts/space-grotesk.woff2"><link href="fonts/inter.woff2"><link rel="stylesheet" href="css/fonts.css"><link rel="stylesheet" href="css/theme.css"><link rel="stylesheet" href="css/main.css"><link rel="stylesheet" href="css/ui.css"><script type="module" src="js/main.js"></script>';
   assert.ok(rewriteIndex(ok, 'v1').includes('src="v1/js/main.js"'));
   assert.throws(() => rewriteIndex(ok.replace('css/main.css', 'css/other.css'), 'v1'), /css\/main\.css.*0 times/);
   assert.throws(() => rewriteIndex(ok + '<script type="module" src="js/main.js"></script>', 'v1'), /js\/main\.js.*2 times/);

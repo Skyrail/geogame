@@ -1,4 +1,4 @@
-import { test, expect, startGame, openGame, target, choices, injectSave, injectStats, freshRound, countryEl, playRound, answerCorrectly, answerWrongly } from './helpers.mjs';
+import { test, expect, backToTopics, openSetup, startGame, openGame, target, choices, injectSave, injectStats, freshRound, countryEl, playRound, answerCorrectly, answerWrongly } from './helpers.mjs';
 
 const dots = (page, state) => page.locator(`#map .capital-dot${state ? `[data-state="${state}"]` : ''}`);
 const easy = { mode: 'capital-name', level: 'easy' };
@@ -104,7 +104,7 @@ test('save and Continue mid-game resumes the same choices and tried capitals', a
   const before = await choices(page);
   await page.reload();
   await page.waitForFunction(() => window.__geogame);
-  await expect(page.locator('#start-saved')).toContainText('Game in progress (Name the capital)');
+  await expect(page.locator('#start-saved')).toContainText('Saved game: Capitals · Name it');
   await page.getByRole('button', { name: 'Continue' }).click();
   expect(await target(page)).toEqual(t);
   expect(await choices(page)).toEqual(before);
@@ -127,6 +127,7 @@ test('end screen lists Country · Capital; a click flies to the country and show
   await expect(page.locator('#ep-title')).toHaveText('Review done!');
   // Stats: the missed country is listed by its capital
   await page.getByRole('button', { name: 'Play again' }).click();
+  await backToTopics(page);
   await page.locator('#start-stats').click();
   await page.locator('#stats-mode').selectOption('capital-name');
   const t = await page.locator('#stats-missed li').first().textContent();
@@ -137,7 +138,8 @@ test('end screen lists Country · Capital; a click flies to the country and show
 test('practice of this mode asks the weakest capitals', async ({ page }) => {
   await injectStats(page, { countries: { 'capital-name': { FRA: [3, 2, 0], DEU: [4, 1, 0] } } });
   await openGame(page);
-  await page.locator('#start-modes label.tile', { has: page.locator('#opt-mode-capital-name') }).click();
+  await openSetup(page, 'capitals');
+  await page.locator('#setup-modes label.mode-opt', { has: page.locator('#opt-mode-capital-name') }).click();
   await page.locator('#start-practice').click();
   expect(await page.evaluate(() => window.__geogame.settings())).toMatch(/^Practice · Name the capital \(medium\) · 2 countries/);
   expect(['FRA', 'DEU']).toContain((await target(page)).id);

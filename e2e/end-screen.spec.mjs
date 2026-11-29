@@ -58,10 +58,15 @@ test('Name the country: flags follow the option too', async ({ page }) => {
   await expect(missedList(page).locator('button img.ep-flag')).toHaveCount(1);
 });
 
-test('Play again returns to the start card', async ({ page }) => {
-  await startGame(page, { mode: 'find' });
+test('Play again returns to the setup dock, with the same options', async ({ page }) => {
+  await startGame(page, { mode: 'find', tries: 2 });
   await missOneThenEnd(page);
   await page.getByRole('button', { name: 'Play again' }).click();
+  await expect(page.locator('#setup-dock')).toBeVisible();
+  await expect(page.locator('#setup-title')).toHaveText('Countries');
+  await expect(page.locator('#opt-mode-find')).toBeChecked();
+  await expect(page.locator('#setup-rows [data-row="maxTries"] .row-value')).toHaveText('2');
+  await page.locator('#setup-back').click();
   await expect(page.locator('#start-overlay')).toBeVisible();
   await expect(page.locator('#end-panel')).toBeHidden();
 });

@@ -47,7 +47,7 @@ test('a practice game saves and continues', async ({ page }) => {
   const t = await target(page);
   await page.reload();
   await page.waitForFunction(() => window.__geogame);
-  await expect(page.locator('#start-saved')).toContainText('Game in progress (Find the country, practice): 0 / 3 found');
+  await expect(page.locator('#start-saved')).toContainText('Saved game: Countries · Find it · Europe, practice — 0 of 3');
   await page.getByRole('button', { name: 'Continue' }).click();
   expect(await page.evaluate(() => window.__geogame.settings())).toMatch(/^Practice · Find the country · Europe: 3 countries/);
   expect(await target(page)).toEqual(t);

@@ -1,4 +1,4 @@
-import { test, expect, startGame, openGame, chooseSettings, play, target, choices, injectSave, injectStats, freshRound, countryEl, clickCountry, answerCorrectly, answerWrongly } from './helpers.mjs';
+import { test, expect, backToTopics, startGame, openGame, chooseSettings, play, target, choices, injectSave, injectStats, freshRound, countryEl, clickCountry, answerCorrectly, answerWrongly } from './helpers.mjs';
 
 // Time per country, with Playwright's fake clock: it is installed and paused before the page loads, then advanced by hand, so the
 // countdown only moves when a test says so.
@@ -89,7 +89,7 @@ test('reload and Continue resume the same country with the time left', async ({ 
   await page.getByRole('button', { name: 'Pause' }).click(); // saves
   await page.reload();
   await page.waitForFunction(() => window.__geogame);
-  await expect(page.locator('#start-saved')).toContainText('10 s per country');
+  await expect(page.locator('#start-saved')).toContainText('Saved game: Countries · Find it');
   await page.getByRole('button', { name: 'Continue' }).click();
   expect(await target(page)).toEqual(t);
   await near(page, 6000, 400);
@@ -159,6 +159,7 @@ test('a review of a timed game is timed, and the settings line and best carry th
   await near(page, 10000, 200);
   await answerCorrectly(page, { mode: 'find' });
   await page.getByRole('button', { name: 'Play again' }).click();
+  await backToTopics(page);
   await page.locator('#start-stats').click();
   const bests = page.locator('#stats-bests li');
   await expect(bests).toHaveCount(2); // the timed game's own best, beside the untimed one

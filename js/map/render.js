@@ -321,6 +321,15 @@ export function setOutsideRegion(svg, ids) {
   }
 }
 
+// The region preview while setting up: the countries in `ids` get data-inside (a highlighted fill and a stronger border).
+// Used with setOutsideRegion, which greys the others. `null` clears it.
+export function setRegionInside(svg, ids) {
+  for (const el of svg.querySelectorAll(COUNTRY_ELS)) {
+    if (ids && ids.has(el.dataset.id)) el.setAttribute('data-inside', '');
+    else el.removeAttribute('data-inside');
+  }
+}
+
 // What is drawn on the countries, so it can be put back after the map is rendered again (another projection or centre).
 export function snapshotBoard(svg) {
   const states = new Map();

@@ -63,7 +63,7 @@ test('a reload mid-review: the card says review and Continue resumes it', async 
   const t = await target(page);
   await page.reload();
   await page.waitForFunction(() => window.__geogame);
-  await expect(page.locator('#start-saved')).toContainText('Game in progress (Find the country, review): 0 / 2 found');
+  await expect(page.locator('#start-saved')).toContainText('Saved game: Countries · Find it · Europe, review — 0 of 2');
   await page.getByRole('button', { name: 'Continue' }).click();
   expect(await page.evaluate(() => window.__geogame.settings())).toMatch(/^Review · Find the country · Europe: 2 countries/);
   expect(await target(page)).toEqual(t);

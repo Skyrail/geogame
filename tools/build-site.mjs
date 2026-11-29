@@ -23,6 +23,7 @@ const TAGS = [
   ['href="css/fonts.css"', (v) => `href="${v}/css/fonts.css"`],
   ['href="css/theme.css"', (v) => `href="${v}/css/theme.css"`],
   ['href="css/main.css"', (v) => `href="${v}/css/main.css"`],
+  ['href="css/ui.css"', (v) => `href="${v}/css/ui.css"`],
   ['src="js/main.js"', (v) => `src="${v}/js/main.js"`],
 ];
 

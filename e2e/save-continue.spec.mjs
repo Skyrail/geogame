@@ -1,6 +1,7 @@
-import { test, expect, startGame, openGame, chooseSettings, target, choices, injectSave, clickCountry, wrongNeighbour, answerCorrectly, loadCountries } from './helpers.mjs';
+import { test, expect, backToTopics, play, startGame, openGame, chooseSettings, target, choices, injectSave, clickCountry, wrongNeighbour, answerCorrectly, loadCountries } from './helpers.mjs';
 
 const LABELS = { find: 'Find:', name: 'Name:', 'flag-name': 'Whose flag?', 'flag-pick': 'Pick the flag:' };
+const SAVED_TEXT = { find: 'Saved game: Countries · Find it', name: 'Saved game: Countries · Name it', 'flag-name': 'Saved game: Flags · Find it', 'flag-pick': 'Saved game: Flags · Pick it' };
 const MODE_TITLES = { find: 'Find the country', name: 'Name the country', 'flag-name': 'Name the flag', 'flag-pick': 'Pick the flag' };
 
 // One wrong answer in each mode, so a try is used and (where there are choices) one is marked.
@@ -38,8 +39,9 @@ for (const [mode, level] of [['find'], ['name', 'easy'], ['flag-name'], ['flag-p
 
     await page.reload();
     await page.waitForFunction(() => window.__geogame);
-    await expect(page.locator('#start-saved')).toContainText(`Game in progress (${MODE_TITLES[mode]})`);
+    await expect(page.locator('#start-saved')).toContainText(SAVED_TEXT[mode]);
     await chooseSettings(page, CHANGE[mode]); // applies to New game only
+    await backToTopics(page);
     await page.getByRole('button', { name: 'Continue' }).click();
 
     await expect(page.locator('#gp-label')).toHaveText(LABELS[mode]);
@@ -72,7 +74,7 @@ test('a save with a bad mode falls back to a Find game', async ({ page }) => {
     settings: { mode: 'bogus', level: 'medium', maxTries: 3, timer: true, count: null, region: 'europe' },
     game: { order: ['FRA', 'DEU', 'ITA'], index: 0, misses: 0, phase: 'asking', log: [] },
   });
-  await expect(page.locator('#start-saved')).toContainText('Game in progress (Find the country)');
+  await expect(page.locator('#start-saved')).toContainText('Saved game: Countries · Find it');
   await page.getByRole('button', { name: 'Continue' }).click();
   await expect(page.locator('#gp-label')).toHaveText('Find:');
   await expect(page.locator('#gp-prompt')).toHaveText('France');
@@ -84,7 +86,7 @@ test('Continue keeps the region\'s choice pool: Easy choices stay in Western Afr
     return (await loadCountries(page)).filter((c) => c.subregion === 'Western Africa').map((c) => c.id);
   })());
   await chooseSettings(page, { mode: 'name', level: 'easy', region: 'western-africa', count: null, tries: 3, timer: false });
-  await page.locator('#start-play:visible, #start-new:visible').click();
+  await play(page);
   await answerCorrectly(page, { mode: 'name', level: 'easy' });
   await page.reload();
   await page.waitForFunction(() => window.__geogame);

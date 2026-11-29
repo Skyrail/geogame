@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/ui.css">
 </head>
 <body>
   <svg id="map" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" role="img" aria-label="World map"></svg>
@@ -85,26 +86,45 @@
     <div id="ep-lists" class="ep-lists"></div>
     <button type="button" id="ep-again" class="ep-again">Play again</button>
   </aside>
-  <div id="start-overlay" class="overlay" hidden>
-    <div class="card" role="dialog" aria-labelledby="start-title">
-      <h1 id="start-title">Find the country</h1>
-      <div id="start-modes"></div>
-      <p id="start-intro">Click each country as its name appears. 3 tries each.</p>
-      <p id="start-saved" hidden></p>
-      <p id="start-best" class="start-best"></p>
-      <details id="start-options" class="options">
-        <summary id="opt-summary"></summary>
-        <div id="opt-groups" class="opt-groups"></div>
-      </details>
-      <div class="start-actions">
-        <button type="button" id="start-play">Play</button>
-        <button type="button" id="start-continue" hidden>Continue</button>
-        <button type="button" id="start-new" class="secondary" hidden>New game</button>
-        <button type="button" id="start-practice" class="secondary" hidden></button>
-        <button type="button" id="start-stats" class="secondary">Stats</button>
+  <div id="start-overlay" class="topic-overlay" hidden>
+    <div class="topic-card" role="dialog" aria-labelledby="start-title">
+      <div class="topic-head">
+        <h1 id="start-title">What shall we practise?</h1>
+        <button type="button" id="start-stats" class="btn-secondary">Stats</button>
+      </div>
+      <div id="topic-tiles" class="topic-tiles"></div>
+      <div id="start-saved-strip" class="saved-strip" hidden>
+        <p id="start-saved"></p>
+        <div class="saved-actions">
+          <button type="button" id="start-continue" class="btn-primary">Continue</button>
+          <button type="button" id="start-new" class="btn-secondary">New game</button>
+        </div>
       </div>
     </div>
   </div>
+  <div id="region-label" class="region-label" role="status" hidden></div>
+  <section id="setup-dock" class="dock setup-dock" aria-labelledby="setup-title" hidden>
+    <div class="dock-head">
+      <button type="button" id="setup-back" class="dock-back">‹ Topics</button>
+      <h2 id="setup-title">Countries</h2>
+    </div>
+    <div class="setup-body">
+      <div class="setup-col">
+        <h3 class="dock-label">How to play</h3>
+        <div id="setup-modes" class="setup-modes" role="radiogroup" aria-label="How to play"></div>
+        <p id="start-best" class="start-best"></p>
+      </div>
+      <div class="setup-col">
+        <h3 class="dock-label">Settings</h3>
+        <div id="setup-rows" class="setup-rows"></div>
+      </div>
+      <div class="setup-actions">
+        <button type="button" id="start-play" class="btn-primary btn-play">Play</button>
+        <button type="button" id="start-practice" class="btn-secondary" hidden></button>
+      </div>
+    </div>
+  </section>
+  <div id="setup-menu" class="setup-menu" role="dialog" hidden></div>
   <div id="stats-overlay" class="overlay" hidden>
     <div class="card stats-card" role="dialog" aria-modal="true" aria-labelledby="stats-title">
       <h1 id="stats-title">Stats</h1>

@@ -1,4 +1,4 @@
-import { test, expect, openGame, chooseSettings, play, injectStats } from './helpers.mjs';
+import { test, expect, openSetup, backToTopics, openGame, chooseSettings, play, injectStats } from './helpers.mjs';
 
 const entry = (o) => ({ date: '2026-11-28T18:15:00Z', line: 'Find the country · Europe: 10 of 49 countries · 3 tries · timer off', mode: 'find', kind: 'game', found: 10, total: 10,
   firstTry: 9, missed: 0, timeMs: null, endedEarly: false, best: false, ...o });
@@ -88,8 +88,11 @@ test('Reset needs two clicks, clears stats and leaves a saved game alone', async
   await expect(reset).toBeDisabled(); // nothing left to reset
   await page.keyboard.press('Escape');
   await expect(stats(page)).toBeVisible();
+  await expect(page.locator('.topic-tile[data-topic="countries"] .topic-best')).toContainText('Not played yet');
+  await openSetup(page, 'countries');
   await expect(page.locator('#start-best')).toHaveText('No best yet for these options');
   await expect(page.locator('#start-practice')).toBeHidden();
+  await backToTopics(page);
   await expect(page.locator('#start-continue')).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('geogame.v1.stats'))).toBeNull();
   expect(await page.evaluate(() => localStorage.getItem('geogame.v1.game'))).not.toBeNull();

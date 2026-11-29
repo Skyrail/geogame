@@ -199,7 +199,6 @@ h1, h2, .gp-prompt, .display { font-family: 'Space Grotesk', system-ui, sans-ser
 .gp-time.paused { opacity: 0.45; }
 
 
-/* Start overlay */
 .overlay {
   position: fixed;
   inset: 0;
@@ -224,22 +223,7 @@ h1, h2, .gp-prompt, .display { font-family: 'Space Grotesk', system-ui, sans-ser
 .overlay .start-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 .overlay button.secondary { background: var(--panel); border-color: var(--line); color: var(--text); }
 .overlay button.secondary:hover { background: var(--panel-2); }
-#start-saved { font-variant-numeric: tabular-nums; }
-.start-best { margin: 0 0 4px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
-/* Options disclosure on the start card */
-.options { margin: 0 0 12px; text-align: left; color: var(--muted); }
-.options summary { cursor: pointer; text-align: center; padding: 4px 8px; border-radius: 6px; }
-.options summary:hover { background: var(--panel-2); }
-.options summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.opt-groups { display: grid; gap: 3px; margin-top: 6px; }
-.opt-groups fieldset { display: flex; align-items: center; gap: 12px; margin: 0; padding: 0; border: 0; min-width: 0; }
-.opt-groups legend { float: left; width: 176px; padding: 0; color: var(--muted); } /* legend floats so it shares the row */
-.opt-groups fieldset > .seg { margin-left: 4px; } /* legend 176 + gap 12 + 4 = 192, where the Difficulty line starts */
-.opt-row { display: flex; align-items: center; gap: 12px; }
-.opt-row label { width: 156px; color: var(--muted); }
-.opt-row select { flex: 1; min-width: 0; padding: 4px 8px; font: inherit; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); cursor: pointer; }
-.opt-row select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .seg label { position: relative; display: block; }
 .seg label + label { border-left: 1px solid var(--line); }
@@ -249,7 +233,7 @@ h1, h2, .gp-prompt, .display { font-family: 'Space Grotesk', system-ui, sans-ser
 .seg input:not(:checked):hover + span { background: var(--panel-2); }
 .seg input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: -2px; }
 
-/* Map options: the start card's Map row, and the popover opened by the globe button. Both hold the same controls. */
+/* Map options: the popover opened by the globe button (the only place the projection and centre are chosen). */
 .map-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; text-align: left; }
 .map-legend { color: var(--muted); }
 .map-row { display: flex; align-items: center; gap: 12px; }
@@ -396,24 +380,7 @@ body.end-open .zoom-controls { right: calc(320px + 16px); }
 .overlay .pause-actions button.link:hover { background: var(--panel-2); }
 #pause-status { font-variant-numeric: tabular-nums; }
 
-/* Start card: a fixed width, so the card doesn't resize when the Difficulty line changes. */
-#start-overlay .card { box-sizing: border-box; width: 560px; max-width: calc(100vw - 24px); padding-top: 22px; padding-bottom: 22px; } /* a little tighter: six tiles plus Options must fit 720 px */
 
-/* Start card: the seven mode tiles (radios styled as cards), 2 × 4 with the last centred */
-.mode-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 0 0 12px; padding: 0; border: 0; min-width: 0; }
-.mode-tiles legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* visually hidden */
-.tile { position: relative; flex: 1; display: block; }
-.mode-tiles .tile:last-of-type:nth-of-type(odd) { grid-column: 1 / -1; width: calc(50% - 6px); justify-self: center; } /* the odd seventh tile is centred */
-.tile input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; } /* still focusable: arrow keys move between tiles */
-.tile-body { display: block; height: 100%; box-sizing: border-box; padding: 7px 14px; text-align: left; border: 2px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); pointer-events: none; }
-.tile-body strong { display: block; margin-bottom: 2px; }
-.tile-body strong::before { content: '○ '; color: var(--muted); }
-.tile-body small { color: var(--muted); font-size: 13px; }
-.tile input:checked + .tile-body { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.tile input:checked + .tile-body strong::before { content: '◉ '; color: var(--accent); }
-.tile input:not(:checked):hover + .tile-body { background: var(--panel-2); }
-.tile input:focus-visible + .tile-body { outline: 2px solid var(--focus); outline-offset: 2px; }
-.overlay .opt-desc { margin: 2px 0 0 192px; /* lines up with the segmented controls */ font-size: 13px; color: var(--muted); }
 
 /* Name the country: the panel docks at the top right (clear of the zoom buttons and the ?debug box), with the answer controls inside. */
 .game-panel.gp-side { top: 12px; left: auto; right: 16px; transform: none; width: 300px; min-width: 0; max-width: calc(100vw - 32px); }
@@ -477,9 +444,6 @@ body.end-open .zoom-controls { right: calc(320px + 16px); }
 .overlay .stats-choice button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 #data-message[data-kind="error"] { color: var(--bad-text); }
 
-#start-overlay .card { max-height: calc(100dvh - 16px); overflow-y: auto; } /* a short window scrolls the card instead of cutting it off */
-@media (max-height: 800px) { #start-overlay .card { padding-top: 16px; padding-bottom: 16px; } #start-overlay h1 { font-size: 24px; } }
-#start-intro { margin-bottom: 8px; } /* a little tighter: six tiles plus eight option rows must fit 720 px */
 
 /* The per-country countdown: a shrinking bar and the seconds left; red for the last 5 s. */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -493,7 +457,7 @@ body.end-open .zoom-controls { right: calc(320px + 16px); }
 .gp-countdown[hidden] { display: none; }
 
 /* Touch screens: no double-tap zoom or tap delay on controls, and finger-sized buttons. */
-button, select, summary, label.tile, .gp-list li { touch-action: manipulation; }
+button, select, summary, .gp-list li { touch-action: manipulation; }
 @media (pointer: coarse) {
   .zoom-controls { gap: 8px; }
   .zoom-controls button { width: 44px; height: 44px; }
@@ -524,23 +488,15 @@ button, select, summary, label.tile, .gp-list li { touch-action: manipulation; }
   body.end-open .zoom-controls { right: 16px; }
 
   /* Cards (start, Stats, pause) fill the width and scroll inside when taller than the screen. */
-  .overlay .card, #start-overlay .card, #stats-overlay .card {
+  .overlay .card, #stats-overlay .card {
     box-sizing: border-box; width: calc(100vw - 16px); max-width: none; max-height: calc(100dvh - 16px); overflow-y: auto; padding: 16px 14px;
   }
   #stats-overlay .card { display: flex; }
   .overlay h1 { font-size: 24px; }
 
   /* The start card: tiles tighter, option rows stack the label above its choices. */
-  .tile-body { padding: 6px 10px; }
-  .tile-body small { font-size: 12px; }
-  .opt-groups fieldset { flex-wrap: wrap; gap: 2px 12px; }
-  .opt-groups legend { float: none; width: 100%; }
-  .opt-groups fieldset > .seg { margin-left: 0; }
-  .opt-row { flex-wrap: wrap; gap: 2px 12px; }
-  .opt-row label { width: 100%; }
   .map-row { flex-wrap: wrap; gap: 2px 12px; }
   .map-row > .map-legend, .map-popover .map-row > .map-legend { width: 100%; }
-  .overlay .opt-desc { margin-left: 0; }
   .seg span { min-width: 30px; padding: 6px 10px; } /* finger-sized */
   .overlay .start-actions button { font-size: 16px; }
 
@@ -551,7 +507,7 @@ button, select, summary, label.tile, .gp-list li { touch-action: manipulation; }
 
 /* Short screens (a phone in landscape): the side panels and cards are compacted so they fit under the status bar. */
 @media (max-height: 500px) {
-  .overlay .card, #start-overlay .card { max-height: calc(100dvh - 12px); overflow-y: auto; padding-top: 12px; padding-bottom: 12px; }
+  .overlay .card { max-height: calc(100dvh - 12px); overflow-y: auto; padding-top: 12px; padding-bottom: 12px; }
   #stats-overlay .card { max-height: calc(100dvh - 12px); }
   .overlay h1 { font-size: 22px; margin-bottom: 4px; }
   .game-panel { padding: 6px 10px; }

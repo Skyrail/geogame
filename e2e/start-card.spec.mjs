@@ -1,99 +1,87 @@
-import { test, expect, openGame, chooseSettings } from './helpers.mjs';
+// The first step of the start flow: "What shall we practise?" and its three topic tiles.
+import { test, expect, openGame, openSetup, backToTopics, play, injectSave, injectStats, freshRound } from './helpers.mjs';
 
-const MODES = [
-  { id: 'find', title: 'Find the country', intro: 'Click each country as its name appears. 3 tries each.', summary: /^Options: Find the country · All \d+ countries · 3 tries · timer on$/ },
-  { id: 'name', title: 'Name the country', intro: 'Name each highlighted country. 3 tries each.', summary: /^Options: Name the country \(medium\) · All \d+ countries/ },
-  { id: 'flag-name', title: 'Name the flag', intro: 'Click the country that has each flag. 3 tries each.', summary: /^Options: Name the flag · All \d+ countries/ },
-  { id: 'flag-pick', title: 'Pick the flag', intro: 'Pick the flag of each highlighted country. 3 tries each.', summary: /^Options: Pick the flag \(medium\) · All \d+ countries/ },
-  { id: 'capital-name', title: 'Name the capital', intro: 'Name the capital of each highlighted country. 3 tries each.', summary: /^Options: Name the capital \(medium\) · All \d+ countries/ },
-  { id: 'capital-find', title: 'Find the capital', intro: 'Click the country whose capital is named. 3 tries each.', summary: /^Options: Find the capital · All \d+ countries · 3 tries · timer on$/ },
-  { id: 'flag-match', title: 'Match the flags', intro: 'Drag each flag onto its country, or tap a flag and then the map. 3 tries each.', summary: /^Options: Match the flags · All \d+ countries · 3 tries · timer on$/ },
+const TOPICS = [
+  { id: 'countries', name: 'Countries', ways: '2 ways to play' },
+  { id: 'flags', name: 'Flags', ways: '3 ways to play' },
+  { id: 'capitals', name: 'Capitals', ways: '2 ways to play' },
 ];
 
-test('page loads with the start card visible', async ({ page }) => {
+test('page loads with the topic overlay: a heading, a Stats button and three tiles', async ({ page }) => {
   await openGame(page);
   await expect(page.getByRole('dialog')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
+  await expect(page.locator('#start-title')).toHaveText('What shall we practise?');
+  await expect(page.locator('#start-stats')).toBeVisible();
+  await expect(page.locator('.topic-tile')).toHaveCount(3);
+  await expect(page.locator('#setup-dock')).toBeHidden();
+  await expect(page.locator('#start-saved-strip')).toBeHidden(); // no saved game
 });
 
-test('seven mode tiles sit in a 2 × 4 grid, the last one centred', async ({ page }) => {
+test('each tile is a real button with its name, a blurb and "N ways to play · Not played yet"', async ({ page }) => {
   await openGame(page);
-  const boxes = [];
-  for (const m of MODES) boxes.push(await page.locator('#start-modes label.tile', { has: page.locator(`#opt-mode-${m.id}`) }).boundingBox());
-  expect(boxes).toHaveLength(7);
-  for (const row of [0, 2, 4]) {
-    expect(Math.abs(boxes[row].y - boxes[row + 1].y)).toBeLessThan(2); // two to a row
-    expect(boxes[row + 1].x).toBeGreaterThan(boxes[row].x + boxes[row].width - 2);
-    if (row) {
-      expect(boxes[row].y).toBeGreaterThan(boxes[row - 2].y + boxes[row - 2].height - 2); // rows stack
-      expect(Math.abs(boxes[row].x - boxes[row - 2].x)).toBeLessThan(2);
-    }
-  }
-  const last = boxes[6], card = await page.locator('#start-overlay .card').boundingBox();
-  expect(last.y).toBeGreaterThan(boxes[4].y + boxes[4].height - 2);
-  expect(Math.abs(last.x + last.width / 2 - (card.x + card.width / 2))).toBeLessThan(3); // centred on the card
-});
-
-test('arrow keys move the selection; the selected tile sets the title, intro and Options summary', async ({ page }) => {
-  await openGame(page);
-  await page.locator('#opt-mode-find').focus();
-  for (const [i, m] of MODES.entries()) {
-    if (i > 0) await page.keyboard.press('ArrowRight');
-    await expect(page.locator(`#opt-mode-${m.id}`)).toBeChecked();
-    await expect(page.locator('#start-title')).toHaveText(m.title);
-    await expect(page.locator('#start-intro')).toHaveText(m.intro);
-    await expect(page.locator('#opt-summary')).toHaveText(m.summary);
+  for (const t of TOPICS) {
+    const tile = page.locator(`.topic-tile[data-topic="${t.id}"]`);
+    expect(await tile.evaluate((e) => e.tagName)).toBe('BUTTON');
+    await expect(tile.locator('.topic-name')).toHaveText(t.name);
+    await expect(tile.locator('.topic-blurb')).not.toBeEmpty();
+    await expect(tile.locator('.topic-best')).toHaveText(`${t.ways} · Not played yet`);
   }
 });
 
-test('Difficulty shows for Name, Pick the flag and Name the capital (with its description); Flags beside answers for Find, Name and the capital modes; Country names on map for the flag and capital modes', async ({ page }) => {
+test('the three tiles sit in a row on a desktop screen, with the map still behind the scrim', async ({ page }) => {
   await openGame(page);
-  const difficulty = page.locator('#opt-groups fieldset', { has: page.getByText('Difficulty', { exact: true }) });
-  const flags = page.locator('#opt-groups fieldset', { has: page.getByText('Flags beside answers', { exact: true }) });
-  const names = page.locator('#opt-groups fieldset', { has: page.getByText('Country names on map', { exact: true }) });
-  const desc = page.locator('#opt-groups .opt-desc');
-  const expected = {
-    find: { level: false, flags: true, names: false },
-    name: { level: true, flags: true, names: false, desc: 'Pick from a list of all countries' },
-    'flag-name': { level: false, flags: false, names: true },
-    'flag-pick': { level: true, flags: false, names: true, desc: 'Pick from 4 look-alike flags' },
-    'capital-name': { level: true, flags: true, names: true, desc: 'Pick from a list of all capitals' },
-    'capital-find': { level: false, flags: true, names: true },
-    'flag-match': { level: false, flags: false, names: true, countdown: false },
-  };
-  const countdown = page.locator('#opt-groups fieldset', { has: page.getByText('Time per country', { exact: true }) });
-  for (const m of MODES) {
-    await chooseSettings(page, { mode: m.id });
-    const e = expected[m.id];
-    await expect(difficulty).toBeVisible({ visible: e.level });
-    await expect(countdown).toBeVisible({ visible: e.countdown !== false }); // Match the flags has no countdown
-    await expect(flags).toBeVisible({ visible: e.flags });
-    await expect(names).toBeVisible({ visible: e.names });
-    if (e.desc) await expect(desc).toHaveText(e.desc);
-  }
+  const boxes = await page.locator('.topic-tile').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
+  expect(Math.abs(boxes[0].y - boxes[1].y)).toBeLessThan(2);
+  expect(Math.abs(boxes[1].y - boxes[2].y)).toBeLessThan(2);
+  expect(boxes[1].x).toBeGreaterThan(boxes[0].x + boxes[0].width - 2);
+  expect(boxes[2].x).toBeGreaterThan(boxes[1].x + boxes[1].width - 2);
+  for (const b of boxes) expect(b.height).toBeGreaterThan(120);
+  await expect(page.locator('#map .countries [data-id]').first()).toBeAttached();
 });
 
-test('with Options expanded the card fits inside 1280 × 720', async ({ page }) => {
+test('a tile shows the best across the topic\'s modes for the remembered options', async ({ page }) => {
+  // Remembered options: World, all countries, 3 tries (the defaults). Flags has two bests; the better one is shown.
+  await injectStats(page, { bests: {
+    'flag-pick|medium|world|all|3': { found: 150, total: 198, firstTry: 100, timeMs: 1, date: '2026-11-28T18:15:00Z', line: 'x' },
+    'flag-name|-|world|all|3': { found: 180, total: 198, firstTry: 120, timeMs: 1, date: '2026-11-28T18:15:00Z', line: 'x' },
+    'find|-|world|all|3': { found: 190, total: 198, firstTry: 100, timeMs: 1, date: '2026-11-28T18:15:00Z', line: 'x' },
+  } });
   await openGame(page);
-  for (const m of MODES) {
-    await chooseSettings(page, { mode: m.id });
-    await expect(page.locator('#start-options')).toHaveJSProperty('open', true);
-    const box = await page.locator('#start-overlay .card').boundingBox();
-    expect(box.y, `${m.id} top`).toBeGreaterThanOrEqual(0);
-    expect(box.x, `${m.id} left`).toBeGreaterThanOrEqual(0);
-    expect(box.y + box.height, `${m.id} bottom`).toBeLessThanOrEqual(720);
-    expect(box.x + box.width, `${m.id} right`).toBeLessThanOrEqual(1280);
-  }
+  await expect(page.locator('.topic-tile[data-topic="flags"] .topic-best')).toHaveText('3 ways to play · Best 180 / 198');
+  await expect(page.locator('.topic-tile[data-topic="countries"] .topic-best')).toHaveText('2 ways to play · Best 190 / 198');
+  await expect(page.locator('.topic-tile[data-topic="capitals"] .topic-best')).toHaveText('2 ways to play · Not played yet');
 });
 
-test('a reload keeps the choices', async ({ page }) => {
+const SAVE = {
+  settings: { mode: 'flag-name', level: 'medium', maxTries: 3, timer: true, count: 10, region: 'europe', showFlags: true, showNames: true, countdown: 0, flagHint: false },
+  game: { ...freshRound(['FRA', 'DEU', 'ITA', 'ESP']), index: 1, log: [['FRA', 'found', 1]] },
+};
+
+test('a saved game shows a strip with Continue and New game; Continue resumes it', async ({ page }) => {
   await openGame(page);
-  await chooseSettings(page, { mode: 'name', level: 'hard', region: 'europe', count: 20, tries: 5, timer: false });
-  await page.reload();
-  await page.waitForFunction(() => window.__geogame);
-  await expect(page.locator('#opt-mode-name')).toBeChecked();
-  await expect(page.locator('#start-title')).toHaveText('Name the country');
-  await expect(page.locator('#opt-summary')).toHaveText(/^Options: Name the country \(hard\) · Europe: 20 of \d+ countries · 5 tries · timer off$/);
-  await page.locator('#opt-summary').click();
-  await expect(page.locator('#opt-region')).toHaveValue('europe');
+  await injectSave(page, SAVE);
+  await expect(page.locator('#start-saved')).toHaveText('Saved game: Flags · Find it · Europe — 1 of 4');
+  await expect(page.locator('#start-continue')).toBeVisible();
+  await expect(page.locator('#start-new')).toBeVisible();
+  await page.locator('#start-continue').click();
+  await expect(page.locator('#game-panel')).toBeVisible();
+  await expect(page.locator('#start-overlay')).toBeHidden();
+  expect(await page.evaluate(() => window.__geogame.settings())).toContain('Name the flag');
+});
+
+test('New game from the strip starts a fresh game with the remembered options and drops the save', async ({ page }) => {
+  await openGame(page);
+  await injectSave(page, SAVE);
+  await page.locator('#start-new').click();
+  await expect(page.locator('#game-panel')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('geogame.v1.game'))).not.toContain('"index":1');
+});
+
+test('Play in the dock replaces a saved game, and the tiles stay usable beside the strip', async ({ page }) => {
+  await openGame(page);
+  await injectSave(page, SAVE);
+  await openSetup(page, 'countries');
+  await play(page);
+  await expect(page.locator('#game-panel')).toBeVisible();
+  expect(await page.evaluate(() => window.__geogame.settings())).toContain('Find the country');
 });

@@ -26,16 +26,21 @@ for (const screen of SCREENS) {
     test.use({ viewport: { width: screen.width, height: screen.height } });
     const { width: W, height: H } = screen;
 
-    test('the start card stays inside the screen with Options open, scrolls inside, and every control can be reached', async ({ page }) => {
+    test('the topic overlay, the setup dock and its menu stay inside the screen, and every control can be reached', async ({ page }) => {
       await openGame(page);
-      await page.locator('#opt-summary').click();
-      inside(await page.locator('#start-overlay .card').boundingBox(), W, H, 'start card');
+      inside(await page.locator('#start-overlay .topic-card').boundingBox(), W, H, 'topic card');
       expect(await noHorizontalScroll(page)).toBe(true);
-      const overflow = await page.locator('#start-overlay .card').evaluate((c) => ({ scrolls: c.scrollHeight > c.clientHeight, y: getComputedStyle(c).overflowY }));
+      const overflow = await page.locator('#start-overlay .topic-card').evaluate((c) => ({ scrolls: c.scrollHeight > c.clientHeight, y: getComputedStyle(c).overflowY }));
       if (overflow.scrolls) expect(overflow.y).toBe('auto'); // taller than the screen? it scrolls inside
-      for (const sel of ['#start-play', '#start-stats']) { await page.locator(sel).scrollIntoViewIfNeeded(); inside(await page.locator(sel).boundingBox(), W, H, sel); }
-      // every option row's choices fit the card's width (no clipped segmented control)
-      const clipped = await page.evaluate(() => [...document.querySelectorAll('#opt-groups .seg')].filter((s) => s.getBoundingClientRect().right > document.querySelector('#start-overlay .card').getBoundingClientRect().right + 1).length);
+      for (const sel of ['.topic-tile[data-topic="countries"]', '.topic-tile[data-topic="capitals"]', '#start-stats']) { await page.locator(sel).scrollIntoViewIfNeeded(); inside(await page.locator(sel).boundingBox(), W, H, sel); }
+      await page.locator('.topic-tile[data-topic="flags"]').click();
+      inside(await page.locator('#setup-dock').boundingBox(), W, H, 'setup dock');
+      for (const sel of ['#start-play', '#setup-back', '#opt-mode-flag-match']) { await page.locator(sel).scrollIntoViewIfNeeded(); inside(await page.locator(sel).boundingBox(), W, H, sel); }
+      await page.locator('#setup-rows [data-row="help"]').click();
+      inside(await page.locator('#setup-menu').boundingBox(), W, H, 'help menu');
+      expect(await noHorizontalScroll(page)).toBe(true);
+      // the menu's choices fit its width (no clipped segmented control)
+      const clipped = await page.evaluate(() => [...document.querySelectorAll('#setup-menu .seg')].filter((s) => s.getBoundingClientRect().right > document.querySelector('#setup-menu').getBoundingClientRect().right + 1).length);
       expect(clipped).toBe(0);
     });
 

@@ -149,175 +149,21 @@ export function regionChoices(opts, totalCountries) {
   return groups.filter((g) => g.options.length);
 }
 
-// The option rows. Radio values are strings; `parse` turns one back into a settings value.
-const onOff = (key, legend) => ({ key, legend, choices: [['on', 'On'], ['off', 'Off']], parse: (v) => v === 'on', value: (v) => (v ? 'on' : 'off') });
-const OPTION_GROUPS = [
-  { key: 'level', legend: 'Difficulty', choices: LEVEL_OPTIONS.map((v) => [v, LEVEL_LABELS[v]]), parse: (v) => v, value: (v) => v },
-  { key: 'count', legend: 'Countries', choices: COUNT_OPTIONS.map((v) => [v === null ? 'all' : String(v), v === null ? 'All' : String(v)]), parse: (v) => (v === 'all' ? null : Number(v)), value: (v) => (v === null ? 'all' : String(v)) },
-  { key: 'maxTries', legend: 'Tries', choices: TRIES_OPTIONS.map((v) => [String(v), String(v)]), parse: Number, value: String },
-  onOff('timer', 'Timer'),
-  { key: 'countdown', legend: 'Time per country', choices: COUNTDOWN_OPTIONS.map((v) => [String(v), v === 0 ? 'Off' : `${v} s`]), parse: Number, value: String },
-  onOff('showFlags', 'Flags beside answers'),
-  onOff('flagHint', 'Flag hint'),
-  onOff('showNames', 'Country names on map'),
-];
-
 export function initGamePanel(doc = document) {
   const $ = (id) => doc.getElementById(id);
-  const panel = $('game-panel'), overlay = $('start-overlay');
+  const panel = $('game-panel');
   const prompt = $('gp-prompt'), tries = $('gp-tries'), hint = $('gp-hint'), message = $('gp-message');
   const counts = $('gp-counts'), time = $('gp-time'), timeWrap = $('gp-time-wrap');
   const cdBox = $('gp-countdown'), cdFill = $('gp-cd-fill'), cdSecs = $('gp-cd-secs'), cdLive = $('gp-cd-live');
   const cdAnnounced = new Set();
   const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const skip = $('gp-skip'), next = $('gp-next');
-  const play = $('start-play'), cont = $('start-continue'), fresh = $('start-new'), practice = $('start-practice'), statsBtn = $('start-stats');
-  const intro = $('start-intro'), savedLine = $('start-saved'), bestEl = $('start-best');
-  const options = $('start-options'), optSummary = $('opt-summary'), optGroups = $('opt-groups');
-  const title = $('start-title'), modeBox = $('start-modes'), label = $('gp-label');
+  const label = $('gp-label');
   const answer = $('gp-answer'), flagQuestion = $('gp-flag-question'), flagsBox = $('gp-flags'), trayBox = $('gp-tray'), easyBox = $('gp-easy'), mediumBox = $('gp-medium'), filter = $('gp-filter'), list = $('gp-list');
   const emptyNote = $('gp-empty'), hardForm = $('gp-hard'), textInput = $('gp-text'), guessBtn = $('gp-guess');
   let onNext = null;
   let trayHandlers = {};
   const tray = createFlagTray(doc, trayBox, { onSelect: (id) => trayHandlers.onSelect?.(id), onDrop: (id, x, y) => trayHandlers.onDrop?.(id, x, y) });
-  let onSettingsChange = null;
-  let totalCountries = 0;
-  let bests = {}; // stats.bests, for the best line
-  let current = null; // the settings last rendered on the card
-  let weakCount = () => 0; // settings → how many countries "Practise your weakest" would ask
-  let regionCounts = new Map(); // region id → how many countries it has (for the summary)
-
-  // Region row: a labelled native <select>, filled by showStart from regionOptions.
-  const regionRow = doc.createElement('div');
-  regionRow.className = 'opt-row';
-  const regionLabel = doc.createElement('label');
-  regionLabel.htmlFor = 'opt-region';
-  regionLabel.textContent = 'Region';
-  const regionSelect = doc.createElement('select');
-  regionSelect.id = 'opt-region';
-  regionRow.append(regionLabel, regionSelect);
-  optGroups.append(regionRow);
-
-  function fillRegionSelect(opts) {
-    regionCounts = new Map(opts.map((o) => [o.id, o.count]));
-    regionSelect.replaceChildren(...regionChoices(opts, totalCountries).map((g) => {
-      const make = (o) => new Option(o.text, o.value);
-      if (!g.label) return make(g.options[0]);
-      const group = doc.createElement('optgroup');
-      group.label = g.label;
-      group.append(...g.options.map(make));
-      return group;
-    }));
-  }
-
-  // Mode tiles: native radios styled as cards (arrow keys move between them).
-  const tiles = doc.createElement('fieldset');
-  tiles.className = 'mode-tiles';
-  const tilesLegend = doc.createElement('legend');
-  tilesLegend.textContent = 'Game';
-  tiles.append(tilesLegend);
-  const modeRadios = MODE_OPTIONS.map((mode) => {
-    const tile = doc.createElement('label');
-    tile.className = 'tile';
-    const input = doc.createElement('input');
-    input.type = 'radio';
-    input.name = 'opt-mode';
-    input.value = mode;
-    input.id = `opt-mode-${mode}`;
-    const body = doc.createElement('span');
-    body.className = 'tile-body';
-    const strong = doc.createElement('strong');
-    strong.textContent = MODE_LABELS[mode];
-    const small = doc.createElement('small');
-    small.textContent = MODE_BLURBS[mode];
-    body.append(strong, small);
-    tile.append(input, body);
-    tiles.append(tile);
-    return input;
-  });
-  modeBox.append(tiles);
-
-  // Segmented controls: a fieldset per option, native radios (arrow keys, focus) with the label as the visible button.
-  const radios = {};
-  let levelRow = null, levelDesc = null; // the Difficulty row (not in Find) and the line under it
-  let flagsRow = null;                   // the Flags beside answers row (Find and Name only)
-  let namesRow = null;                   // the Country names on map row (the flag modes only)
-  let countdownRow = null;               // the Time per country row (not in Match the flags)
-  let flagHintRow = null;                // the Flag hint row (Find the country only)
-  let uid = 0;
-  for (const g of OPTION_GROUPS) {
-    const set = doc.createElement('fieldset');
-    const legend = doc.createElement('legend');
-    legend.textContent = g.legend;
-    const seg = doc.createElement('div');
-    seg.className = 'seg';
-    radios[g.key] = [];
-    for (const [value, text] of g.choices) {
-      const label = doc.createElement('label');
-      const input = doc.createElement('input');
-      input.type = 'radio';
-      input.name = `opt-${g.key}`;
-      input.value = value;
-      input.id = `opt-${g.key}-${uid++}`;
-      const span = doc.createElement('span');
-      span.textContent = text;
-      label.append(input, span);
-      seg.append(label);
-      radios[g.key].push(input);
-    }
-    set.append(legend, seg);
-    if (g.key === 'showFlags') flagsRow = set;
-    if (g.key === 'flagHint') flagHintRow = set;
-    if (g.key === 'countdown') countdownRow = set;
-    if (g.key === 'showNames') namesRow = set;
-    if (g.key === 'level') {
-      levelRow = doc.createElement('div');
-      levelDesc = doc.createElement('p');
-      levelDesc.className = 'opt-desc';
-      levelRow.append(set, levelDesc);
-      optGroups.append(levelRow);
-    } else {
-      optGroups.append(set);
-    }
-  }
-
-  const readSettings = () => normaliseSettings({
-    ...Object.fromEntries(OPTION_GROUPS.map((g) => {
-      const checked = radios[g.key].find((r) => r.checked);
-      return [g.key, checked ? g.parse(checked.value) : DEFAULT_SETTINGS[g.key]];
-    })),
-    mode: modeRadios.find((r) => r.checked)?.value ?? DEFAULT_SETTINGS.mode,
-    region: regionSelect.value || null,
-  });
-
-  function renderSettings(settings) {
-    current = settings;
-    for (const r of modeRadios) r.checked = r.value === settings.mode;
-    title.textContent = MODE_LABELS[settings.mode];
-    const rows = settingsRows(settings.mode);
-    levelRow.hidden = !rows.level;
-    flagsRow.hidden = !rows.flags;
-    namesRow.hidden = !rows.names;
-    flagHintRow.hidden = !rows.flagHint;
-    countdownRow.hidden = !rows.countdown;
-    levelDesc.textContent = LEVEL_DESCRIPTIONS[settings.mode]?.[settings.level] ?? LEVEL_DESCRIPTIONS.name[settings.level];
-    for (const g of OPTION_GROUPS) for (const r of radios[g.key]) r.checked = r.value === g.value(settings[g.key]);
-    regionSelect.value = settings.region ?? '';
-    optSummary.textContent = `Options: ${describeSettings(settings, regionCounts.get(settings.region) ?? totalCountries, totalCountries)}`;
-    intro.textContent = introText(settings.mode, settings.maxTries);
-    bestEl.textContent = bestLine(bests, settings, regionCounts.get(settings.region) ?? totalCountries);
-    const weak = weakCount(settings);
-    practice.hidden = weak < 1;
-    practice.textContent = `Practise your weakest ${weak}`;
-  }
-
-  const onOptionChange = () => {
-    const settings = readSettings();
-    renderSettings(settings);
-    onSettingsChange?.(settings);
-  };
-  optGroups.addEventListener('change', onOptionChange);
-  modeBox.addEventListener('change', onOptionChange);
 
   // --- Name the country: the answer controls (Easy buttons, Medium list, Hard text box) ---
   let level = null;           // 'easy' | 'medium' | 'hard' in a Name or Name the flag game, else null
@@ -444,54 +290,10 @@ export function initGamePanel(doc = document) {
   next.addEventListener('click', () => onNext?.());
 
   function showPanel() {
-    overlay.hidden = true;
     panel.hidden = false;
   }
-  const closeOverlay = (fn) => () => { showPanel(); fn?.(); };
 
   return {
-    // saved: { mode, found, missed, total, elapsedMs, timer } shows Continue / New game instead of Play (timer false hides the time).
-    // settings / onSettingsChange drive the Options disclosure, which applies to Play and New game only.
-    // regionOptions: regionOptions(countries), the choices for the Region select.
-    showStart({ settings = DEFAULT_SETTINGS, totalCountries: total = 0, regionOptions = [], onSettingsChange: onChange, bests: standing = {}, practiceCount: countWeak = () => 0, onPractice, onStats, onPlay, saved = null, onContinue, onNewGame } = {}) {
-      totalCountries = total;
-      onSettingsChange = onChange ?? null;
-      options.open = false;
-      bests = standing;
-      weakCount = countWeak;
-      fillRegionSelect(regionOptions);
-      renderSettings(normaliseSettings(settings));
-      panel.hidden = true;
-      overlay.hidden = false;
-      intro.hidden = !!saved;
-      play.hidden = !!saved;
-      savedLine.hidden = !saved;
-      cont.hidden = !saved;
-      fresh.hidden = !saved;
-      play.onclick = closeOverlay(onPlay);
-      cont.onclick = closeOverlay(onContinue);
-      fresh.onclick = closeOverlay(onNewGame);
-      practice.onclick = closeOverlay(onPractice);
-      statsBtn.onclick = () => onStats?.();
-      if (saved) {
-        savedLine.textContent = formatSavedLine(saved);
-        cont.focus();
-      } else {
-        play.focus();
-      }
-    },
-    // The stats changed under an open card (a reset): the best line and the Practise count follow.
-    refreshStart({ bests: standing, practiceCount: countWeak }) {
-      bests = standing;
-      weakCount = countWeak;
-      if (current) renderSettings(current);
-    },
-    // Focus goes back to the card's Stats button, e.g. after the Stats panel closes.
-    focusStart() {
-      statsBtn.focus();
-    },
-    get overlayOpen() { return !overlay.hidden; },
-    // Shows the game panel without the start card (a review starts from the end screen). The start overlay is already closed then.
     show: showPanel,
     hide() {
       onNext = null;
