@@ -405,3 +405,19 @@ button, select, summary, .gp-list li { touch-action: manipulation; }
 
 .map-popover { z-index: 13; }
 
+
+/* ---------- Terrain background (an experiment): a relief picture behind the outlines ---------- */
+/* The picture never takes clicks. The land fills go mostly transparent so the relief shows through; every state colour stays readable
+   but lets some of it show, and countries outside the region are muted. Borders keep their strokes. */
+#map .terrain-bg { pointer-events: none; }
+[data-theme="dark"] #map .terrain-bg { opacity: 0.55; } /* the picture is bright: dim it in the dark theme */
+#map.terrain .countries path { fill-opacity: 0.1; }
+#map.terrain .territories path { fill-opacity: 0.1; }
+#map.terrain .countries path[data-state],
+#map.terrain .countries path[data-target],
+#map.terrain .countries path[data-inside],
+#map.terrain .countries path[data-droptarget] { fill-opacity: 0.62; }
+#map.terrain .countries path[data-state="hover"] { fill-opacity: 0.4; }
+#map.terrain .countries path[data-outside] { fill-opacity: 0.72; }
+#map.terrain .countries path { stroke-width: calc(0.8px * var(--px, 1)); }
+#map.terrain .countries path[data-target] { stroke-width: calc(3px * var(--px, 1)); }

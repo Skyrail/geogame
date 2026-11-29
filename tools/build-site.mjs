@@ -7,14 +7,15 @@
 //                    release busts every cached file at once (data and flags resolve against the module).
 // The version is the short commit hash, plus -dirty when the working tree has uncommitted changes.
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 // The allowlist: only these are copied, so new dev files never leak into a build.
-export const RUNTIME_DIRS = ['css', 'js', 'data', 'flags', 'fonts'];
+// terrain/ (the optional relief background, from tools/build-terrain.mjs) is shipped when it has been built.
+export const RUNTIME_DIRS = ['css', 'js', 'data', 'flags', 'fonts', ...(existsSync(join(REPO_ROOT, 'terrain')) ? ['terrain'] : [])];
 
 // The tags in index.html that point into the versioned folder.
 const TAGS = [

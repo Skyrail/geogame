@@ -1,11 +1,12 @@
 import { buildProjection } from './map/projections/index.js';
-import { countryIdAt, renderMap, updateMicrostates, updateCapitalMarkers, updateWorldCopies, updateStrokeScale, setCapitalMarker, setCapitalMarkers, setCountryState, countryState, setCountryHighlight, setCountryTarget, setOutsideRegion, setFlagPins, updateFlagPins, setDropTarget, setRegionInside, countryBox, snapshotBoard, restoreBoard } from './map/render.js';
+import { countryIdAt, renderMap, updateMicrostates, updateCapitalMarkers, updateWorldCopies, updateStrokeScale, setCapitalMarker, setCapitalMarkers, setTerrain, setCountryState, countryState, setCountryHighlight, setCountryTarget, setOutsideRegion, setFlagPins, updateFlagPins, setDropTarget, setRegionInside, countryBox, snapshotBoard, restoreBoard } from './map/render.js';
 import { renderLabels, updateLabels, setLabelsActive, setLabelsOutside, setGuessLabels } from './map/labels.js';
 import * as vp from './map/viewport.js';
 import { hitTest, clientToLonLat } from './map/hit-test.js';
 import { initMouseInput, isTypingTarget } from './map/input-mouse.js';
 import { initTouchInput } from './map/input-touch.js';
 import { flyTo } from './map/fly-to.js';
+import { terrainUrl } from './map/terrain.js';
 import { createFindCountry, restoreFindCountry } from './modes/find-country.js';
 import { createNameCountry, restoreNameCountry } from './modes/name-country.js';
 import { createFlagPick, restoreFlagPick } from './modes/flag-pick.js';
@@ -63,6 +64,9 @@ let projection = projectionFor(mapChoice);
 vp.setWorld(projection);
 let { microstates } = renderMap(svg, countries, projection, territories);
 renderLabels(svg, countries, projection);
+// The terrain background (an experiment, a map pref): the relief image for this projection and centre, behind the outlines, or none.
+const syncTerrain = () => setTerrain(svg, mapChoice.terrain ? terrainUrl(mapChoice.projection, mapChoice.centre) : null, projection);
+syncTerrain();
 
 // View controller: owns the state, applies it to the SVG once per animation frame.
 // Fall back to the window size if the SVG has not been laid out yet (clientHeight 0 → infinite units per px).
@@ -248,10 +252,12 @@ const pauseMenu = initPauseMenu({
 function applyMapChoice(next) {
   const choice = normaliseMapPrefs(next);
   mapMenu.set(choice);
-  if (choice.projection === mapChoice.projection && choice.centre === mapChoice.centre) return;
+  if (choice.projection === mapChoice.projection && choice.centre === mapChoice.centre && !choice.terrain === !mapChoice.terrain) return;
+  const redraw = choice.projection !== mapChoice.projection || choice.centre !== mapChoice.centre;
   mapChoice = choice;
   saveMapPrefs(choice);
-  rebuildMap(projectionFor(choice));
+  if (redraw) rebuildMap(projectionFor(choice)); // (rebuildMap applies the terrain too)
+  else syncTerrain();
 }
 const mapMenu = initMapMenu({ onChange: applyMapChoice, onOpen: () => { cancelFly(); syncTimer(); }, onClose: () => syncTimer() });
 mapMenu.set(mapChoice);
@@ -656,6 +662,7 @@ function rebuildMap(next) {
   vp.setWorld(projection);
   ({ microstates } = renderMap(svg, countries, projection, territories));
   renderLabels(svg, countries, projection);
+  syncTerrain();
   restoreBoard(svg, board);
   redrawPins();
   if (pool !== countries) homeBox = regionFrame(pool, settings.region, projection);

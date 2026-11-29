@@ -312,6 +312,28 @@ export function setCapitalMarkers(svg, list, project = projections.get(svg)?.pro
   }
 }
 
+// The terrain background (an experiment): a relief picture covering each world copy, under the territories and countries. `url` is the
+// image made for the active projection and centre (tools/build-terrain.mjs), or null for the plain map. `projection` gives the world's
+// size. The svg gets the class `terrain`, which turns the land fills translucent (css/main.css). Call again after renderMap (it clears the svg).
+export function setTerrain(svg, url, projection = projections.get(svg)) {
+  svg.classList.toggle('terrain', !!url);
+  for (const el of svg.querySelectorAll('image.terrain-bg')) el.remove();
+  if (!url || !projection) return;
+  const [ww, wh] = worldSize(projection);
+  for (const world of svg.querySelectorAll('.world')) {
+    const img = document.createElementNS(SVG_NS, 'image');
+    img.setAttribute('class', 'terrain-bg');
+    img.setAttribute('href', url);
+    img.setAttribute('x', r2(-ww / 2));
+    img.setAttribute('y', r2(-wh / 2));
+    img.setAttribute('width', r2(ww));
+    img.setAttribute('height', r2(wh));
+    img.setAttribute('preserveAspectRatio', 'none');
+    img.setAttribute('aria-hidden', 'true');
+    world.prepend(img);
+  }
+}
+
 // Match the flags: a small flag pin on each placed country, drawn in every world copy at constant on-screen size, never a click target.
 // pins: [{ id, lonLat, url }]. `null` or [] clears them.
 const flagPins = new WeakMap(); // svg → the pins

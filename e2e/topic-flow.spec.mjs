@@ -191,7 +191,7 @@ test('Projection and Centre are only in the map popover, and still work', async 
   await expect(page.locator('#setup-dock .map-select, #setup-dock select#opt-projection')).toHaveCount(0);
   await expect(page.locator('#setup-dock').getByText('Centre on')).toHaveCount(0);
   await page.locator('#map-btn').click();
-  await expect(page.locator('#map-popover .map-select')).toHaveCount(2);
+  await expect(page.locator('#map-popover .map-select')).toHaveCount(3); // Map, Centre on and Background (terrain)
   await page.locator('#map-popover .map-select').first().selectOption('mercator');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('geogame.v1.prefs')).map.projection)).toBe('mercator');
   await expect(page.locator('#map .countries [data-id]').first()).toBeAttached();

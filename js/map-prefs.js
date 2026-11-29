@@ -17,7 +17,8 @@ export const GREENWICH = 'Greenwich';
 // saved by an earlier version) to Greenwich (null).
 export function normaliseMapPrefs(raw) {
   const r = raw !== null && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
-  return { projection: normaliseProjection(r.projection), centre: normaliseCentre(r.centre) };
+  // `terrain` (the relief background, an experiment) is present only when on, so a record without it is exactly as it was.
+  return { projection: normaliseProjection(r.projection), centre: normaliseCentre(r.centre), ...(r.terrain === true ? { terrain: true } : {}) };
 }
 
 // 'Greenwich' or the centre's label.

@@ -131,3 +131,16 @@ The script lists any country with no capital or several and exits non-zero, so n
 
 Country outlines come from [Natural Earth](https://www.naturalearthdata.com/) 1:10m admin-0 countries
 (public domain), natural-earth-vector `VERSION` 5.2.0-pre.
+
+## Terrain background (experiment, branch `terrain-background`)
+
+The globe popover has a **Background** choice, Plain or Terrain: a shaded-relief picture (Natural Earth I with Shaded Relief and Water, public domain) behind the outlines, with the land fills turned translucent (`#map.terrain` in `css/main.css`). There is one picture per projection and centre (`terrain/<projection>[-<centre>].webp`, about 1.2–1.7 MB each), and only the one in use is loaded. The choice is `terrain: true` in the map prefs (present only when on).
+
+Build the pictures once (not committed yet):
+
+```
+# download https://naciscdn.org/naturalearth/50m/raster/NE1_50M_SR_W.zip (88 MB) and unzip it into tools/source/ne1/
+node tools/build-terrain.mjs [--width 5400] [--quality 0.8] [--only equal-earth]
+```
+
+It reprojects the equirectangular source inside the Chromium Playwright already installs, using the game's own projection code (`tools/terrain-page.html`), so there are no new dependencies; macOS `sips` makes the one-off JPEG. `npm run build` ships `terrain/` when it exists.

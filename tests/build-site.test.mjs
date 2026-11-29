@@ -17,7 +17,7 @@ test('build: index.html and version.txt on top, everything else under <version>/
   const r = build({ out, version: 'test' });
   assert.equal(r.version, 'test');
   assert.deepEqual(readdirSync(out).sort(), ['index.html', 'test', 'version.txt']);
-  assert.deepEqual(readdirSync(join(out, 'test')).sort(), ['css', 'data', 'flags', 'fonts', 'js']);
+  assert.deepEqual(readdirSync(join(out, 'test')).sort(), ['css', 'data', 'flags', 'fonts', 'js', ...RUNTIME_DIRS.filter((d) => d === 'terrain')].sort()); // (terrain/ only once it has been built)
   assert.equal(readFileSync(join(out, 'version.txt'), 'utf8'), 'test\n');
   assert.equal(r.files, filesIn(out).length);
 });
