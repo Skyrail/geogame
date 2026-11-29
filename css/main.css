@@ -202,10 +202,6 @@ h1, h2, .gp-prompt, .display { font-family: 'Space Grotesk', system-ui, sans-ser
 
 .overlay p { margin: 0 0 18px; color: var(--muted); }
 
-.overlay button { font-size: 18px; padding: 8px 28px; background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-
-.overlay button:hover { background: var(--accent-hover); }
-
 .overlay .start-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 
 .overlay button.secondary { background: var(--panel); border-color: var(--line); color: var(--text); }

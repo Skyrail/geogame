@@ -21,9 +21,9 @@ const inside = (box, w, h, label) => {
 };
 const noHorizontalScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 
-for (const screen of SCREENS) {
-  test.describe(screen.name, () => {
-    test.use({ viewport: { width: screen.width, height: screen.height } });
+for (const scheme of ['light', 'dark']) for (const screen of SCREENS) {
+  test.describe(`${screen.name} (${scheme})`, () => {
+    test.use({ viewport: { width: screen.width, height: screen.height }, colorScheme: scheme });
     const { width: W, height: H } = screen;
 
     test('the topic overlay, the setup dock and its menu stay inside the screen, and every control can be reached', async ({ page }) => {
