@@ -263,3 +263,234 @@ test('capital game saves and restores like Name', () => {
   assert.deepEqual(back.choices, g.choices);
   assert.equal(back.current.id, g.current.id);
 });
+
+// --- M21: any order (the player selects the country to name)
+const ao = (level, opts = {}) => make(level, { anyOrder: true, limit: 6, ...opts });
+const ids = (g) => g.toJSON().order;
+const wrongFor = (g, id) => ids(g).find((x) => x !== id && !g.tried.includes(x) && !g.results.some((r) => r.id === x) && (!g.choices || g.choices.some((c) => c.id === x)));
+
+test('any order: nothing is selected at the start; answers are ignored until a country is selected', () => {
+  for (const level of ['easy', 'medium', 'hard']) {
+    const g = ao(level);
+    assert.equal(g.anyOrder, true);
+    assert.equal(g.current, null);
+    assert.equal(g.selected, null);
+    assert.equal(g.choices, null);
+    assert.equal(g.phase, 'asking');
+    assert.equal(g.pick('FRA').type, 'ignored');
+    assert.equal(g.guessText('France').type, 'ignored');
+    assert.equal(g.skip().type, 'ignored'); // Skip needs a selection
+    assert.deepEqual(g.stats, { found: 0, missed: 0, total: 6, remaining: 6, firstTry: 0 });
+  }
+});
+
+test('any order: the same seed gives the same game; the Off path is a different, untouched game', () => {
+  assert.deepEqual(ids(ao('medium')), ids(ao('medium')));
+  const off = make('medium', { limit: 6 });
+  assert.equal(off.anyOrder, undefined);
+  assert.ok(off.current);
+  assert.equal(off.toJSON().index, 0);
+});
+
+test('any order: select, answer correctly in any order; the log follows the order played', () => {
+  const g = ao('medium');
+  const order = ids(g);
+  const [a, b] = [order[4], order[1]];
+  assert.deepEqual(g.select(a), { type: 'selected', id: a });
+  assert.equal(g.current.id, a);
+  assert.equal(g.pick(a).type, 'correct');
+  assert.equal(g.current, null);
+  assert.equal(g.select(a).type, 'ignored'); // done
+  assert.equal(g.select('ZZZ').type, 'ignored');
+  g.select(b);
+  assert.equal(g.guessText ? g.pick(b).type : '', 'correct');
+  assert.deepEqual(g.results.map((r) => r.id), [a, b]);
+});
+
+test('any order: switching is free and each country keeps its own tries and wrong guesses', () => {
+  const g = ao('medium');
+  const [a, b] = ids(g);
+  g.select(a);
+  const w1 = wrongFor(g, a);
+  assert.equal(g.pick(w1).triesLeft, 2);
+  g.select(b);
+  assert.equal(g.triesLeft, 3);
+  assert.deepEqual(g.tried, []);
+  const w2 = wrongFor(g, b);
+  g.pick(w2);
+  g.select(a);
+  assert.equal(g.triesLeft, 2);
+  assert.deepEqual(g.tried, [w1]);
+  assert.equal(g.pick(w1).type, 'ignored'); // already tried for this country
+  assert.equal(g.misses, 1);
+});
+
+test('any order: out of tries resolves the country at once, clears the selection, and the guesses go with it', () => {
+  const g = ao('medium', { maxTries: 2 });
+  const a = ids(g)[2];
+  g.select(a);
+  assert.equal(g.pick(wrongFor(g, a)).hint, 'Starts with ' + g.current.name[0].toUpperCase());
+  const r = g.pick(wrongFor(g, a));
+  assert.equal(r.revealed, true);
+  assert.equal(r.targetId, a);
+  assert.equal(g.current, null);
+  assert.deepEqual(g.tried, []);
+  assert.deepEqual(g.results, [{ id: a, outcome: 'missed', tries: 2 }]);
+  assert.equal(g.stats.missed, 1);
+});
+
+test('any order: Skip gives up the selected country, revealed as missed', () => {
+  const g = ao('easy');
+  const a = ids(g)[0];
+  g.select(a);
+  assert.deepEqual(g.skip(), { type: 'revealed', id: a, reason: 'skipped' });
+  assert.equal(g.current, null);
+  assert.equal(g.results[0].outcome, 'missed');
+});
+
+test('any order, Medium: the list shrinks to the countries still to do', () => {
+  const g = ao('medium');
+  const order = ids(g);
+  assert.deepEqual(g.remaining.map((c) => c.id), order);
+  g.select(order[3]);
+  g.pick(order[3]);
+  g.select(order[0]);
+  g.skip();
+  assert.deepEqual(g.remaining.map((c) => c.id).sort(), [order[1], order[2], order[4], order[5]].sort());
+  g.select(order[1]);
+  assert.equal(g.pick(order[3]).type, 'ignored'); // done: no longer in the list
+  assert.equal(g.pick('ZZZ').type, 'ignored');
+  assert.equal(g.pick(all.find((c) => !order.includes(c.id)).id).type, 'ignored'); // not in the game
+});
+
+test('any order, Easy: choices are the answer plus up to 3 still to do, and shrink as countries are done', () => {
+  const g = ao('easy');
+  const order = ids(g);
+  g.select(order[0]);
+  const first = g.choices.map((c) => c.id);
+  assert.equal(first.length, 4);
+  assert.ok(first.includes(order[0]));
+  assert.ok(first.every((id) => order.includes(id))); // only countries in the game, all still to do
+  // Do the others it offered, then come back: they are gone, the answer stays.
+  for (const id of first.filter((x) => x !== order[0])) { g.select(id); g.pick(id); }
+  g.select(order[0]);
+  assert.deepEqual(g.choices.map((c) => c.id), [order[0]]);
+});
+
+test('any order, Easy: a country keeps its choices when you come back to it', () => {
+  const g = ao('easy');
+  const [a, b] = ids(g);
+  g.select(a);
+  const before = g.choices.map((c) => c.id);
+  g.select(b);
+  g.select(a);
+  assert.deepEqual(g.choices.map((c) => c.id), before);
+});
+
+test('any order, Easy: the last country has one button; a wrong pick must be one of the buttons', () => {
+  const g = ao('easy', { limit: 2 });
+  const [a, b] = ids(g);
+  g.select(a);
+  g.pick(a);
+  g.select(b);
+  assert.deepEqual(g.choices.map((c) => c.id), [b]);
+  assert.equal(g.pick('FRA' === b ? 'DEU' : 'FRA').type, 'ignored');
+  assert.equal(g.pick(b).type, 'correct');
+  assert.equal(g.isComplete(), true);
+});
+
+test('any order, Hard: typing a country that is already done says so and costs nothing', () => {
+  const g = ao('hard');
+  const [a, b] = ids(g);
+  g.select(a);
+  assert.equal(g.guessText(byId(a).name).type, 'correct');
+  g.select(b);
+  const r = g.guessText(byId(a).name);
+  assert.equal(r.type, 'already');
+  assert.equal(r.id, a);
+  assert.equal(g.misses, 0);
+  assert.equal(g.guessText('Nowhereland').type, 'unknown');
+  assert.equal(g.misses, 0);
+  const w = wrongFor(g, b);
+  assert.equal(g.guessText(byId(w).name).type, 'wrong');
+  assert.equal(g.guessText(byId(w).name).type, 'repeat');
+  assert.equal(g.misses, 1);
+});
+
+test('any order: the game completes when every country is found or revealed; endEarly counts the rest as not reached', () => {
+  const g = ao('medium');
+  const order = ids(g);
+  for (const id of order.slice(0, 3)) { g.select(id); g.pick(id); }
+  assert.equal(g.isComplete(), false);
+  const r = g.endEarly();
+  assert.equal(r.unreached.length, 3);
+  assert.equal(g.endedEarly, true);
+  assert.equal(g.isComplete(), true);
+  assert.deepEqual(g.results.slice(3).map((x) => x.outcome), ['unreached', 'unreached', 'unreached']);
+  const h = ao('hard', { limit: 2 });
+  h.select(ids(h)[1]); h.skip();
+  h.select(ids(h)[0]); h.guessText(byId(ids(h)[0]).name);
+  assert.equal(h.isComplete(), true);
+  assert.equal(h.phase, 'complete');
+});
+
+test('any order: save and restore mid-country keeps the selection, tries, guesses and Easy choices', () => {
+  for (const level of ['easy', 'medium', 'hard']) {
+    const g = ao(level);
+    const [a, b, c] = ids(g);
+    g.select(a); (level === 'hard' ? g.guessText(byId(a).name) : g.pick(a));
+    g.select(b);
+    const w = wrongFor(g, b);
+    level === 'hard' ? g.guessText(byId(w).name) : g.pick(w);
+    g.select(c);
+    g.select(b);
+    const data = roundTrip(g.toJSON());
+    const back = restoreNameCountry(all, data, { rng: mulberry32(9), level, all, nearestFn, distanceFn, maxTries: 3, anyOrder: true });
+    assert.ok(back, level);
+    assert.equal(back.current.id, b);
+    assert.equal(back.triesLeft, 2);
+    assert.deepEqual(back.tried, [w]);
+    assert.deepEqual(back.choices?.map((x) => x.id), g.choices?.map((x) => x.id));
+    assert.deepEqual(back.toJSON(), g.toJSON());
+    back.select(c);
+    assert.equal(back.triesLeft, 3);
+    assert.deepEqual(back.results, g.results);
+  }
+});
+
+test('any order: restore refuses data that does not fit, and an in-order save', () => {
+  const g = ao('medium');
+  const [a] = ids(g);
+  g.select(a);
+  g.pick(wrongFor(g, a));
+  const good = g.toJSON();
+  const opts = { level: 'medium', all, nearestFn, distanceFn, maxTries: 3, anyOrder: true };
+  assert.ok(restoreNameCountry(all, roundTrip(good), opts));
+  assert.equal(restoreNameCountry(all, { ...good, tried: {} }, opts), null);                    // misses without guesses
+  assert.equal(restoreNameCountry(all, { ...good, tried: { [a]: [a] } }, opts), null);           // guessed itself
+  assert.equal(restoreNameCountry(all, { ...good, tried: { [a]: ['ZZZ'] } }, opts), null);
+  assert.equal(restoreNameCountry(all, { ...good, tried: 'x' }, opts), null);
+  assert.equal(restoreNameCountry(all, { ...good, selected: 'ZZZ' }, opts), null);
+  const inOrder = make('medium', { limit: 6 }).toJSON();
+  assert.equal(restoreNameCountry(all, inOrder, opts), null);            // a game-picks save is not an any-order one
+  assert.equal(restoreNameCountry(all, good, { ...opts, anyOrder: false }), null);
+});
+
+test('any order: a bad Easy choices entry is drawn again on select', () => {
+  const g = ao('easy');
+  const [a] = ids(g);
+  g.select(a);
+  const data = roundTrip(g.toJSON());
+  data.choices[a] = ['ZZZ'];
+  const back = restoreNameCountry(all, data, { level: 'easy', all, nearestFn, distanceFn, maxTries: 3, anyOrder: true, rng: mulberry32(2) });
+  assert.ok(back);
+  back.select(a);
+  assert.ok(back.choices.some((c) => c.id === a));
+  assert.ok(back.choices.length >= 1 && back.choices.length <= 4);
+});
+
+test('any order: a review game plays just those countries', () => {
+  const g = ao('medium', { limit: undefined, only: ['FRA', 'DEU', 'ITA'] });
+  assert.equal(g.stats.total, 3);
+  assert.deepEqual(ids(g).sort(), ['DEU', 'FRA', 'ITA']);
+});
