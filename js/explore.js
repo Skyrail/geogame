@@ -3,6 +3,7 @@
 
 import { REGION_IDS, regionOf, continentOf, regionLabel } from './regions.js';
 import { nearestCountries } from './geo/nearby.js';
+import { ALT_NAMES } from './names.js';
 
 export const NEARBY_COUNT = 4;
 // region: null = World, else a continent or region id (kept apart from the game Region). names: country-name labels. capitals: a dot for every capital.
@@ -32,15 +33,15 @@ export function regionLine(country) {
   return [...new Set(parts)].join(' · ');
 }
 
-// What the country card shows: { id (the flag's country), name, altNames, capital (name or null), capitalLonLat, regionId (the
+// What the country card shows: { id (the flag's country), name, altNames (data altNames plus names.js's accepted short forms), capital (name or null), capitalLonLat, regionId (the
 // country's own region of the 17, or null), regionLine, nearby: [{ id, name }] }. `capitals` is capitals.json's table; `pool` the
 // countries nearby ones are drawn from (the region being explored); nearby are nearest first, never the country itself.
-export function exploreCard(country, { capitals = {}, pool = [], nearestFn = nearestCountries, count = NEARBY_COUNT } = {}) {
+export function exploreCard(country, { capitals = {}, pool = [], nearestFn = nearestCountries, count = NEARBY_COUNT, altTable = ALT_NAMES } = {}) {
   const cap = capitals[country.id] ?? null;
   return {
     id: country.id,
     name: country.name,
-    altNames: [...(country.altNames ?? [])],
+    altNames: [...new Set([...(country.altNames ?? []), ...(altTable[country.id] ?? [])])].filter((n) => n !== country.name), // the data's and the accepted short forms
     capital: cap?.name ?? null,
     capitalLonLat: cap?.lonLat ?? null,
     regionId: regionOf(country),

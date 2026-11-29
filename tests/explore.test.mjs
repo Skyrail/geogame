@@ -95,3 +95,12 @@ test('explore prefs are exported and imported with the other prefs; an old file 
   assert.equal(applyImport({ settings: DEFAULT_SETTINGS, explore: back.parts.prefs.explore }, t), true);
   assert.deepEqual(loadExplorePrefs(t), { region: 'africa', names: true, capitals: true });
 });
+
+test('exploreCard: also called is the data\'s altNames plus the accepted short forms, never the name itself', () => {
+  const usa = exploreCard(country('USA'), { capitals, pool: [] });
+  assert.ok(usa.altNames.length > 0);
+  assert.ok(!usa.altNames.includes('United States'));
+  assert.equal(new Set(usa.altNames).size, usa.altNames.length);
+  const c = exploreCard({ id: 'Q', name: 'Q', altNames: ['A', 'Q'], subregion: '' }, { altTable: { Q: ['A', 'B'] }, nearestFn: () => [] });
+  assert.deepEqual(c.altNames, ['A', 'B']);
+});

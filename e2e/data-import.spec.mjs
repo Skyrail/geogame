@@ -219,3 +219,24 @@ test('a file without stats leaves this browser\'s stats key untouched', async ({
   expect(await readKey(page, KEY.stats)).toBe(before);
   await page.context().close();
 });
+
+test('Explore\'s options come in with the settings (M22), and a file without them leaves Explore as it was', async ({ browser }) => {
+  const page = await fresh(browser);
+  const file = (prefs) => JSON.stringify({ app: 'geogame', v: 1, kind: 'everything', exportedAt: '2026-11-29T10:00:00Z', prefs });
+  await openStats(page);
+  await upload(page, file({ settings: {}, explore: { region: 'asia', names: false, capitals: true } }));
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  await expect(message(page)).toHaveText('Imported: settings');
+  await page.keyboard.press('Escape');
+  await page.locator('.topic-tile[data-topic="explore"]').click();
+  const rows = await page.locator('#explore-rows [data-row]').evaluateAll((els) => els.map((e) => e.querySelector('.row-value').textContent));
+  expect(rows).toEqual(['Asia', 'Off', 'On']);
+  await page.locator('#explore-back').click();
+  await openStats(page);
+  await upload(page, file({ settings: {} })); // an old file: no explore part
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  await page.keyboard.press('Escape');
+  await page.locator('.topic-tile[data-topic="explore"]').click();
+  await expect(page.locator('#explore-rows [data-row="region"] .row-value')).toHaveText('Asia');
+  await page.context().close();
+});
