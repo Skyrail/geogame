@@ -37,8 +37,10 @@ test('?centre=JPN centres on Japan and Russia is drawn without a stray seam line
   expect(Math.abs(box.x + box.width / 2 - vw / 2)).toBeLessThan(vw * 0.12);
   const longest = await page.evaluate(() => {
     const d = document.querySelector('#map .countries [data-id="RUS"]').getAttribute('d');
-    const xs = [...d.matchAll(/[ML]([-\d.]+) /g)].map((m) => Number(m[1]));
-    return Math.max(...xs.slice(1).map((x, i) => Math.abs(x - xs[i])));
+    return Math.max(...d.split('Z').filter(Boolean).map((piece) => {
+      const xs = [...piece.matchAll(/[ML]([-\d.]+) /g)].map((m) => Number(m[1]));
+      return Math.max(0, ...xs.slice(1).map((x, i) => Math.abs(x - xs[i])));
+    }));
   });
   expect(longest).toBeLessThan(541 / 2); // no segment runs half the world across
 });
