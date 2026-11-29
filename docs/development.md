@@ -36,11 +36,11 @@ npm run release     # unit tests → build → every spec against dist/ → rele
 
 **Checks:** `npm run e2e:dist` runs the full Playwright suite (both projects) against `dist/` served at `http://localhost:8081/geogame/`, like GitHub Pages, so a missing file or a URL starting with `/` fails. Build first. `npm run release` stops at the first failing stage and writes no zip. A unit test also fails on any root-absolute URL in `index.html`, `css/` or `js/`. To look at a build by hand: `node tools/serve.mjs 8081 --root dist --base /geogame/`.
 
-**GitHub Pages:** `.github/workflows/pages.yml` runs the unit tests, the build and the dist specs on every push to `main` (or by hand from the Actions tab), then deploys `dist/`. It uses GitHub's own actions only. One-time setup:
+**GitHub Pages:** `.github/workflows/pages.yml` runs the unit tests and the build on every push to `main` (or by hand from the Actions tab), then deploys `dist/`. It doesn't run the Playwright specs (too slow for CI), so run `npm run release` (or `npm run build && npm run e2e:dist`) locally before pushing to `main`. It uses GitHub's own actions only. One-time setup:
 1. Create the GitHub repo, add it as `origin` and push `main`.
 2. In the repo's **Settings → Pages**, set **Source: GitHub Actions**.
 
-The site then lives at `https://<user>.github.io/<repo>/`. If a run fails, its Playwright report is attached to the run.
+The site then lives at `https://<user>.github.io/<repo>/`.
 
 **Other hosts** (Netlify, Cloudflare Pages, itch.io, any static host): upload the zip from `release/` (or the contents of `dist/`). The zip holds `dist/`'s contents, so it unzips straight into the web root, and any sub-path works.
 
