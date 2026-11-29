@@ -2,7 +2,7 @@
 
 Build brief for an LLM coding agent. Read `design/first-steps.md` (Game summary, Game modes, File layout), `design/milestone-15.md` (touch and small-screen layouts), `design/milestone-17.md` (map button and popover) and `design/milestone-18.md` (Match the flags, flag hint).
 
-**Status: 📝 Planned (brief written, design chosen).**
+**Status: ✅ Done** (see `design/milestone-20-notes.md` for what changed from this brief).
 
 **Mockups:** the "D" rows of the design canvas *Geography Game – GUI redesign directions* (https://claude.ai/artifact/Azj6AWKo9g5BDd7ryiWZFj): light and dark versions of Pick a topic, Set up (Capitals), Set up (Flags), Playing (Name the capital), Playing (Match the flags) and End of game. Rows A–C are rejected alternatives. The mockup's map shapes are placeholders.
 

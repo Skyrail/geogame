@@ -14,14 +14,16 @@ Then open http://localhost:8000/. Any other static server works too.
 
 ## Play
 
-Pick a mode with the seven tiles at the top of the start card, then press **Play**. See **Modes** below.
+Pick a topic (**Countries**, **Flags** or **Capitals**), choose a way to play and its settings in the dock that slides up (the region you pick is previewed on the map), then press **Play**. See **Modes** below. A saved game shows as a strip under the topic tiles with **Continue** and **New game**.
+
+The moon / sun button at the top right switches between a light and a dark theme (it starts by following your device; **Match device** in the Stats panel goes back to that).
 
 In **Find the country**, click each country as its name appears. With the default 3 tries per country, after the 2nd miss a subregion
 hint appears (on the last try, never with 1 try), and after the last miss (or **Skip**) the country turns red (and stays red) and the camera flies to it; press **Next** or Enter to
 continue. The status line shows `found / total · missed · time`. The timer only runs while you're answering: it pauses
-while a revealed country waits for Next, when the tab is hidden or the window loses focus, and on the start card.
+while a revealed country waits for Next, when the tab is hidden or the window loses focus, and while you're choosing a topic or setting up.
 
-**Pause** (the ❚❚ button above the zoom controls, or Esc) stops the timer and opens a menu: **Resume**, **Save**
+**Pause** (the ❚❚ button at the top left, beside the name of the game you're playing, or Esc) stops the timer and opens a menu: **Resume**, **Save**
 (save and carry on), **Save and exit** (back to the start screen, where Continue picks the game up), **Exit** (two
 clicks: quits without keeping the game) and **End game and see results** (two clicks: the remaining countries count as
 missed, stay uncoloured and are listed as not reached).
@@ -31,7 +33,7 @@ missed (and not reached) countries, plus (when each country had more than one tr
 
 ### Review round
 
-If anything was missed or found only after a wrong try, the end screen offers **Review N countries**. A review is a short game of just those countries, with the ended game's mode, difficulty, tries, timer, flags and region (the count option is ignored, and the start card's options are untouched). Easy choices still come from the whole region, so even a one-country review has four options. If you miss or stumble again, the end screen offers **Review again**; a clean review says "None. All cleared!". Reviews never set a best, are saved and continued like a game (the start card says "review"), and **Play again** leaves the review set behind.
+If anything was missed or found only after a wrong try, the end screen offers **Review N countries**. A review is a short game of just those countries, with the ended game's mode, difficulty, tries, timer, flags and region (the count option is ignored, and your remembered options are untouched). Easy choices still come from the whole region, so even a one-country review has four options. If you miss or stumble again, the end screen offers **Review again**; a clean review says "None. All cleared!". Reviews never set a best, are saved and continued like a game (the saved-game strip says "review"), and **Play again** leaves the review set behind.
 
 ### Modes
 
@@ -58,9 +60,9 @@ A game keeps its mode (and level) for life: **Continue** resumes the saved mode 
 
 Hard and Medium also accept alternative names (`Ivory Coast`, `Czech Republic`, `UK`, …). They live in `ALT_NAMES` in `js/names.js` (country id → names), together with `AMBIGUOUS` (names that fit several countries). It is a starter set meant to be tweaked: add what you like. `altNames` in `data/countries.json` stays empty and is not rebuilt. A missing alternative name is never unfair: Hard says "Not a country I know" without costing a try, and Medium still lists the display name.
 
-### Options
+### Settings
 
-The start card has a collapsed **Options** section (its summary line shows the current choice):
+The setup dock lists the settings as rows showing their current value (`Region  Europe ›`); a row opens a small menu above the dock (Esc or a click outside closes it). Rows appear only where they apply. **Clock** holds the Timer and Time per country; **Help** holds Flags beside answers, Country names on map and Flag hint. The choices:
 
 - **Difficulty** (Name the country, Pick the flag and Name the capital, with a line under it describing the choice): Easy, Medium (default) or Hard.
 - **Flags beside answers** (Find, Name the country and the capital modes): On (default) or Off. On shows the flag of a guessed or revealed country beside the message (and in the end screen's missed list), after the answer, never before. It is always on in the flag modes, where the flag is the question or the answer.
@@ -74,7 +76,7 @@ The start card has a collapsed **Options** section (its summary line shows the c
 
 ### Map: projection and centre
 
-Under **Options** (and from the globe button beside the zoom buttons while you play) you can change how the world is drawn:
+From the globe button beside the zoom buttons (the only place for it, in setup and while you play) you can change how the world is drawn:
 
 - **Map**: Equal Earth (true sizes, the default), Mercator (true shapes; north of 85° and most of Antarctica are cut off) or Winkel Tripel (balanced).
 - **Centre on**: Greenwich (the default) or **Pacific** (centred on 150°E, so Japan, Australia, New Zealand and the islands sit in the middle instead of at the edge). Any centre has to cut the map somewhere, so only these two are offered: Greenwich's seam runs through Chukotka and Fiji (drawn whole, and continuous as you pan), and the Pacific seam runs through the Atlantic and Greenland, which isn't one of the 198 countries, so no playable country is split. The reset button (or `0`) returns to the centre.
@@ -97,9 +99,9 @@ Everything about which regions exist lives in one table, `js/regions.js`; nothin
 
 ### Bests, stats and practice
 
-- **Personal bests** are kept per set of options (mode, difficulty where it has one, region, count, tries; the timer isn't part of it). Only a finished normal game can set one: more found, then more first-try finds, then a faster time. The end screen shows a **New best!** badge, or the standing **Best** row when you didn't beat it; reviews, practice and games ended early show neither. The start card shows `Best: 47 / 49 · 41 first try · 12:03` (or `No best yet for these options`) for the options currently selected.
-- **Stats** (a button on the start card, always there) opens a panel with your bests, your last 20 games (badges: Best, Review, Practice, Ended early) and a **Most missed** list per mode with flags. **Reset stats** takes two clicks and clears only the stats; a saved game and your options stay.
-- **Practise your weakest N** (start card, when the selected mode and region have countries you missed or only found after a wrong try) plays up to 10 of them, worst first by `(missed + ½ × shaky) / seen`, with the card's options. It is saved and continued like a game, never sets a best, and offers a Review afterwards. The per-country record is kept per mode, and reviews and practice count towards it.
+- **Personal bests** are kept per set of options (mode, difficulty where it has one, region, count, tries; the timer isn't part of it). Only a finished normal game can set one: more found, then more first-try finds, then a faster time. The end screen shows a **New best!** badge, or the standing **Best** row when you didn't beat it; reviews, practice and games ended early show neither. The setup dock shows `Best: 47 / 49 · 41 first try · 12:03` (or `No best yet for these options`) for the options currently selected.
+- **Stats** (a button on the topic overlay, always there) opens a panel with your bests, your last 20 games (badges: Best, Review, Practice, Ended early) and a **Most missed** list per mode with flags. **Reset stats** takes two clicks and clears only the stats; a saved game and your options stay.
+- **Practise your weakest N** (setup dock, and **Practise these N** on the end panel, when the selected mode and region have countries you missed or only found after a wrong try) plays up to 10 of them, worst first by `(missed + ½ × shaky) / seen`, with the dock's options. It is saved and continued like a game, never sets a best, and offers a Review afterwards. The per-country record is kept per mode, and reviews and practice count towards it.
 - Stats live in their own `localStorage` key, `geogame.v1.stats` (bad or unrecognised data starts fresh), written when a game ends. `?debug` adds a **Clear stats** button.
 
 ### Your data: export and import
@@ -111,13 +113,13 @@ The Stats panel's **Your data** section moves your data between browsers, or bac
   - A file that isn't JSON, isn't a Geogame export, is from a different version, is too big or holds nothing usable is refused with a plain message.
   - Each part is checked on its own: a bad one is dropped and listed, and the rest still import. A saved game is only accepted if **Continue could restore it** (the same code, run as a dry run), so a damaged or stale game can never be applied. Stats are all or nothing.
   - **Settings** replace your remembered options. **Stats**: if this browser has none, they are imported; if it has some you choose **Merge** (each best keeps the better one, a tie keeps yours; history is the union without duplicates, newest 20; per-country counts are added, so merging the same file twice double-counts those) or **Replace** (two clicks). A **saved game** is imported if there is none here; if there is one, the card names both and asks: **Replace saved game** (two clicks) or **Keep my saved game**.
-  - Parts are applied whole or not at all, and if the browser refuses a write nothing changes (`Couldn't save that: the browser refused to store it`). The start card (Continue, Best line, Practise, options) updates without a reload.
+  - Parts are applied whole or not at all, and if the browser refuses a write nothing changes (`Couldn't save that: the browser refused to store it`). The topic overlay and dock (Continue, Best line, Practise, options, theme) update without a reload.
 - The file is `{ "app": "geogame", "v": 1, "kind": "everything" | "game", "exportedAt", "game"?, "prefs"?, "stats"? }`. `game` is the saved game as stored (its own `v`), `prefs` is `{ "settings" }`, `stats` is the stats object (its own `v`). The game, options and stats keys and versions in `localStorage` are unchanged.
 
 ### Saving
 
 The game in progress is saved in `localStorage` (key `geogame.v1.game`) after every answer, when the tab is hidden or
-closed, and every 10 s while the timer runs. After a reload the start card offers **Continue** (colours, current
+closed, and every 10 s while the timer runs. After a reload the topic overlay offers **Continue** (colours, current
 country, tries, hint, time and the game's region come back; the camera starts at the region's frame) or **New game**. A save that no
 longer fits the country data is dropped quietly. Finishing or ending a game clears the save.
 
@@ -129,10 +131,12 @@ countries (with a matching `log`) for a shorter game; the saved `order` wins ove
 
 `/?seed=42` plays the countries in a fixed order (handy for testing). Combine with debug: `/?debug&seed=42`.
 
-### Colour themes
+### Colour themes and fonts
 
-All colours live as CSS variables in `css/theme.css`: edit the defaults there, or add a
-`[data-theme="name"] { --ocean: …; }` block overriding any of them and open `/?theme=name`.
+`css/theme.css` holds two full sets of colour variables, light (also the default) and dark; the page picks one with `data-theme` on `<html>` before first paint. The toggle button cycles light and dark and remembers the choice (the `theme` pref, in the same record as your options and exported with them); with no choice it follows `prefers-color-scheme`. To try another look, add a
+`[data-theme="name"] { --ocean: …; }` block overriding any of them and open `/?theme=name` (it wins for that page load and isn't saved).
+
+The fonts, **Space Grotesk** (headings, prompts, big numbers, Play) and **Inter** (everything else), are served from `fonts/` (latin subset, SIL Open Font License, under 150 KB; `node tools/fetch-fonts.mjs` downloaded them once). The page makes no outside requests.
 
 ### Debug mode
 
@@ -180,7 +184,7 @@ npm run e2e                         # headless, about a minute
 npm run e2e:ui                      # Playwright's UI mode
 ```
 
-Specs live in `e2e/*.spec.mjs` (helpers in `e2e/helpers.mjs`) and cover the start card, all seven modes, save/Continue, the end screen, the review round, bests, practice, the Stats panel, export / import and the countdown (with Playwright's fake clock). `e2e/touch-*.spec.mjs` run in a second Playwright project, `touch` (a Pixel 7 profile with touch events), and cover gestures, touch targets, the map popover and the phone, landscape and tablet layouts; drag and pinch use raw touch events through the DevTools protocol. `npm run e2e` runs both projects. They load `./?seed=42&debug` (relative, so they also run under `/geogame/`), so every run plays the same game, and read the right answer from `window.__geogame` (see Debug mode). `npm run e2e` starts `node tools/serve.mjs 8080` itself, or reuses a server already running there. Reduced motion is on, so the camera jumps instead of flying. Any console error fails a test. After a failure, `npx playwright show-report` opens the report; traces and screenshots are in `test-results/`.
+Specs live in `e2e/*.spec.mjs` (helpers in `e2e/helpers.mjs`: `chooseSettings` opens a topic, picks the way to play and sets each row's option) and cover the topic overlay and setup dock, the region preview, the play dock, the theme, all seven modes, save/Continue, the end screen, the review round, bests, practice, the Stats panel, export / import and the countdown (with Playwright's fake clock). `e2e/touch-*.spec.mjs` run in a second Playwright project, `touch` (a Pixel 7 profile with touch events), and cover gestures, touch targets, the map popover and the phone, landscape and tablet layouts; drag and pinch use raw touch events through the DevTools protocol. `npm run e2e` runs both projects. They load `./?seed=42&debug` (relative, so they also run under `/geogame/`), so every run plays the same game, and read the right answer from `window.__geogame` (see Debug mode). `npm run e2e` starts `node tools/serve.mjs 8080` itself, or reuses a server already running there. Reduced motion is on, so the camera jumps instead of flying. Any console error fails a test. After a failure, `npx playwright show-report` opens the report; traces and screenshots are in `test-results/`.
 
 ## Building and deploying
 

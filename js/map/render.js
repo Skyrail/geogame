@@ -296,6 +296,7 @@ export function setFlagPins(svg, pins, project = projections.get(svg)?.project) 
 export function updateFlagPins(svg, unitsPerPx) {
   if (!Number.isFinite(unitsPerPx) || unitsPerPx <= 0) return;
   pinScale.set(svg, unitsPerPx);
+  if (!flagPins.get(svg)?.length) return; // no pins: nothing to scan for (this runs on every frame of a pan)
   for (const g of svg.querySelectorAll('.flag-pin')) g.setAttribute('transform', `translate(${g.dataset.x} ${g.dataset.y}) scale(${unitsPerPx})`);
 }
 

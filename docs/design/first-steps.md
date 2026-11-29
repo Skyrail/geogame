@@ -38,7 +38,7 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 | 17 | More projections: Equal Earth (default), Mercator and Winkel Tripel, plus a centre country; chosen on the start card or from a map button mid-game; prefs only (not in saves or bests) | ✅ Done | `design/milestone-17.md`, `design/milestone-17-notes.md` |
 | 18 | Name and flag extras: guessed countries named on the map, more alt names, "Match the flags" (seventh mode: drag flags onto the map), opt-in flag hint in Find with its own bests | ✅ Done | `design/milestone-18.md`, `design/milestone-18-notes.md` |
 | 19 | Detailed map data: Natural Earth 1:10m everywhere, all islands kept, compact delta-encoded `countries.json` (≤ 2.5 MB) | ✅ Done | `design/milestone-19.md`, `design/milestone-19-notes.md` |
-| 20 | GUI redesign: "Pick a topic" overlay (Countries, Flags, Capitals), setup dock with region preview on the map, one play dock for every mode, end-of-game side panel; light and dark themes | 📝 Planned | `design/milestone-20.md` |
+| 20 | GUI redesign: "Pick a topic" overlay (Countries, Flags, Capitals), setup dock with region preview on the map, one play dock for every mode, end-of-game side panel; light and dark themes (auto, toggle) and vendored fonts | ✅ Done | `design/milestone-20.md`, `design/milestone-20-notes.md` |
 
 **M1 extras** (beyond its brief): dependencies and territories are drawn as non-interactive scenery, so the map looks complete. `tools/serve.mjs` replaces `python3 -m http.server`.
 
@@ -135,6 +135,8 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 - Tests share `tests/helpers/data.mjs` (the data files) and `tests/helpers/util.mjs` (`near`, `roundTrip`, `fakeClock`). Now 387 unit tests, 184 Playwright specs.
 
 **M17 changes** (from its brief): Equal Earth, Mercator and Winkel Tripel, and a centre (Greenwich or Pacific, the two seams that cut no played country), chosen on the start card or from a globe button; prefs only (`map` in `geogame.v1.prefs`, exported with them). `data/countries.json` rings are now whole (longitudes run past ±180°, Russia to 190°), stitched by `tools/stitch.mjs` and cut at the real seam at draw time by `js/map/seam.js`. The projection and centre are selects, not radios or a country picker. Details in `design/milestone-17-notes.md`.
+
+**M20 changes** (from its brief): the start card is gone. **Pick a topic** (`js/ui/topic-overlay.js`: Countries, Flags, Capitals, each with its best and a saved-game strip with Continue / New game) → **setup dock** (`js/ui/setup-dock.js`: the topic's ways to play, a short list of settings rows that each open a menu, Play and Practise; the chosen region is previewed on the map) → **play dock** (`#game-panel`, one dock at the bottom for every mode, with a progress bar from `js/progress.js`) → **end panel** (right-hand, with the score, three stat boxes and chips). The topic table is `TOPICS` / `topicOf` in `js/settings.js`; settings keys, modes, saves, bests and exports are unchanged. Projection and Centre are only in the globe popover. A **theme** pref (`'auto'` | `'light'` | `'dark'`, key `theme` in `geogame.v1.prefs`, written only when not `'auto'`, exported and imported with the other prefs) switches the two full token blocks in `css/theme.css`; `js/theme.js` and a tiny inline script in `index.html` apply it before first paint, `?theme=` still wins. Space Grotesk and Inter are vendored in `fonts/` (≤ 150 KB, OFL; `tools/fetch-fonts.mjs`). Details, measurements and changed specs in `design/milestone-20-notes.md`.
 
 **M19 changes** (from its brief): Natural Earth 1:10m with every island kept (Maldives 1 → 176 polygons, Kiribati 4 → 35, Marshall Islands 1 → 22), a compact `version: 2` data file read through `decodeMap`, new 1:10m features merged (Baikonur, the Cyprus bases and buffer zone, Guantanamo) or drawn as scenery, tolerance 0.008° to hold render times, `TOUCH_KM` 5 → 2. Details, timings and changed tests in `design/milestone-19-notes.md`.
 
@@ -262,8 +264,13 @@ Modes are pure logic (no DOM): they take input and return result objects, and th
 index.html
 package.json, package-lock.json    // dev-only: @playwright/test, scripts (M9); build, e2e:dist, zip, release (M16)
 playwright.config.mjs              // chromium, 1280×720, reduced motion, webServer on 8080 (M9); touch project (M15); E2E_DIST: dist/ at 8081/geogame/ (M16)
-css/theme.css                      // colour variables, ?theme= overrides (M3), --target (M7)
-css/main.css
+css/theme.css                      // light and dark colour tokens, ?theme= overrides (M3, M20)
+css/fonts.css, fonts/              // @font-face for the vendored Space Grotesk and Inter, OFL.txt, CREDITS.md (M20); tools/fetch-fonts.mjs
+css/main.css                       // the map, the controls, the dialogs' base rules
+css/ui.css                         // M20: buttons, topic overlay, docks, menus, end panel, phone and landscape layouts
+js/theme.js, js/theme-pref.js      // M20: apply and toggle the theme; the pure choice (auto / light / dark)
+js/setup-rows.js, js/progress.js   // M20, pure: the dock's rows and summaries; the progress bar's segments
+js/ui/topic-overlay.js, js/ui/setup-dock.js // M20: Pick a topic, the setup dock and its menus
 js/main.js                         // app shell, wiring, mode dispatch
 js/util.js                         // isObject, plural, formatKmNumber
 js/debug.js                        // ?debug readout (M2), window.__geogame read hook (M9)
@@ -305,7 +312,7 @@ js/modes/name-country.js           // M7, pure, three levels (also drives Name t
 js/modes/flag-pick.js              // M8, pure, built on round.js
 js/modes/flag-match.js             // M18, pure: Match the flags (player-chosen current, per-flag tries)
 js/ui/flag-tray.js                 // M18: the tray, drag ghost, tap and keyboard, drop resolution
-js/ui/game-panel.js                // prompt, status, start overlay (M3), options (M5), region select (M6), mode tiles + answer controls (M7), flag question and flag grid (M8), best line (M11), countdown bar (M14)
+js/ui/game-panel.js                // the play dock: prompt, progress, answer controls (M7), flag question and flag grid (M8), countdown bar (M14); the pure helpers (best line, region choices, messages). The start card moved out in M20
 js/ui/flag-img.js                  // flag <img> props and builders, preloading (M8)
 js/ui/pause-menu.js                // pause button + menu (M4)
 js/ui/confirm.js                   // two-click confirm: confirmable, CONFIRM_MS (pause menu, Reset stats)
