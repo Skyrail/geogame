@@ -1,16 +1,17 @@
-// One-off: Natural Earth admin-0 GeoJSON → data/countries.json
-// Usage: node tools/build-map.mjs tools/source/ne_50m_admin_0_countries.geojson
+// One-off: Natural Earth 1:10m admin-0 GeoJSON → data/countries.json (version 2, compact: see js/map/data.js)
+// Usage: node tools/build-map.mjs tools/source/ne_10m_admin_0_countries.geojson
 import { readFileSync, writeFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ALLOWLIST, MERGES, NAME_OVERRIDES } from './country-list.mjs';
+import { ALLOWLIST, MERGES, NAME_OVERRIDES, SCENERY } from './country-list.mjs';
 import { stitchPolygons } from './stitch.mjs';
 import { encodeMap } from '../js/map/data.js';
 
 const SOURCE_LABEL =
-  'Natural Earth 1:50m admin-0 countries, natural-earth-vector VERSION 5.2.0-pre (public domain)';
+  'Natural Earth 1:10m admin-0 countries, natural-earth-vector (public domain)';
 const TOLERANCE = 0.005; // Douglas–Peucker tolerance, degrees
-const MIN_RING_AREA = 0.005; // drop island rings smaller than this (deg²), except a country's largest
+const MIN_HOLE_AREA = 0.0005; // holes under this (deg²) are dropped; no island ring is ever dropped (M19)
+const MAX_BYTES = 2.5 * 1024 * 1024; // the size budget: the build fails above it
 const DECIMALS = 3;
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'data', 'countries.json');
 
@@ -77,14 +78,11 @@ const round = (n) => Number(n.toFixed(DECIMALS));
 // Natural Earth's shapes are cut at ±180°: sew the pieces back together first (longitudes may then run past ±180°).
 function processPolygons(rawPolys) {
   const polys = stitchPolygons(rawPolys);
-  const areas = polys.map((poly) => ringArea(poly[0]));
-  const largest = areas.indexOf(Math.max(...areas));
   const out = [];
-  polys.forEach((poly, i) => {
-    if (i !== largest && areas[i] < MIN_RING_AREA) return;
+  polys.forEach((poly) => {
     const rings = poly
       .map((ring, ri) => {
-        if (ri > 0 && ringArea(ring) < MIN_RING_AREA / 10) return null; // tiny hole
+        if (ri > 0 && ringArea(ring) < MIN_HOLE_AREA) return null; // tiny hole
         const simple = simplifyRing(ring, TOLERANCE).map(([x, y]) => [round(x), round(y)]);
         if (simple.length >= 4) return simple;
         return ri === 0 ? ring.map(([x, y]) => [round(x), round(y)]) : null; // outer ring is never dropped
@@ -110,6 +108,7 @@ for (const f of geo.features) {
     merged.push(`${id} (${p.NAME}) → ${MERGES[id]}`);
     f.__mergeInto = MERGES[id];
   } else if (!allow.has(id)) {
+    if (!SCENERY.includes(id)) fail(`unknown source feature ${id} (${p.NAME}) [${p.TYPE}]: add it to MERGES or SCENERY in tools/country-list.mjs`);
     dropped.push(`${id} ${p.NAME} [${p.TYPE}]`);
     if (!SKIP_TERRITORIES.has(id)) territoryFeatures.push(f);
     continue;
@@ -149,7 +148,9 @@ const territories = territoryFeatures
   .sort((a, b) => a.name.localeCompare(b.name));
 
 const out = { version: 1, source: SOURCE_LABEL, countries, territories };
-writeFileSync(OUT, JSON.stringify(encodeMap(out))); // version 2: compact delta-encoded rings (js/map/data.js)
+const text = JSON.stringify(encodeMap(out)); // version 2: compact delta-encoded rings (js/map/data.js)
+if (Buffer.byteLength(text) > MAX_BYTES) fail(`data is ${(Buffer.byteLength(text) / 1048576).toFixed(2)} MB, over the ${(MAX_BYTES / 1048576).toFixed(1)} MB budget: raise TOLERANCE`);
+writeFileSync(OUT, text);
 
 const points = countries.reduce(
   (n, c) => n + c.polygons.reduce((m, poly) => m + poly.reduce((k, r) => k + r.length, 0), 0), 0);

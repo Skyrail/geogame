@@ -23,7 +23,35 @@ export const ALLOWLIST = [...UN_MEMBERS, ...EXTRAS];
 export const MERGES = {
   SOL: 'SOM', // Somaliland → Somalia
   CYN: 'CYP', // Northern Cyprus → Cyprus
+  // 1:10m splits these out; on the 1:50m map they were part of the country that holds them, so they stay there (M19).
+  KAB: 'KAZ', // Baikonur (leased to Russia) → Kazakhstan
+  WSB: 'CYP', // Akrotiri (UK base) → Cyprus
+  ESB: 'CYP', // Dhekelia (UK base) → Cyprus
+  CNM: 'CYP', // the U.N. buffer zone → Cyprus
+  USG: 'CUB', // USNB Guantanamo Bay → Cuba
 };
+
+// Every other source feature is drawn as non-clickable scenery (dependencies, disputed or unclaimed spots; the app takes no side).
+// The build FAILS on a feature that is in none of the allowlist, MERGES or this list, so a source update can't add one unseen.
+// ATA (Antarctica) is listed but never drawn: it would dominate the bottom of the map.
+export const SCENERY = [
+  // On the 1:50m map already:
+  'MNP', 'VIR', 'GUM', 'ASM', 'PRI', 'SGS', 'IOT', 'SHN', 'PCN', 'AIA', 'FLK', 'CYM', 'BMU', 'VGB', 'TCA', 'MSR', 'JEY', 'GGY', 'IMN',
+  'NIU', 'COK', 'ABW', 'CUW', 'SPM', 'WLF', 'MAF', 'BLM', 'PYF', 'NCL', 'ATF', 'ALD', 'GRL', 'FRO', 'MAC', 'HKG', 'IOA', 'HMD', 'NFK',
+  'ATC', 'KAS', 'ATA', 'SXM',
+  // New in 1:10m (M19):
+  'SPI', // Southern Patagonian Ice Field
+  'BRI', // Brazilian Island
+  'PGA', // Spratly Islands
+  'SCR', // Scarborough Reef
+  'BJN', // Bajo Nuevo Bank
+  'SER', // Serranilla Bank
+  'CSI', // Coral Sea Islands
+  'CLP', // Clipperton Island
+  'GIB', // Gibraltar (too small to be one of the 198; part of no country on the old map)
+  'BRT', // Bir Tawil (unclaimed)
+  'UMI', // U.S. Minor Outlying Islands
+];
 
 // Preferred display names where Natural Earth's NAME differs.
 export const NAME_OVERRIDES = {

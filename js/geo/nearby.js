@@ -4,8 +4,8 @@ import { distanceToSegmentKm, haversineKm, pointInCountry, isSplitEdge, rad, R }
 
 const KM_PER_DEG = (Math.PI * R) / 180;
 
-// Simplified borders don't quite meet: anything under this counts as touching.
-export const TOUCH_KM = 5;
+// Simplified borders don't quite meet: anything under this counts as touching (5 km on the 1:50m map; 2 km since 1:10m, whose borders meet closely, so the 4 km Bering Strait gap is not a border).
+export const TOUCH_KM = 2;
 // How many bounding-box-nearest countries get an exact distance in nearestCountries.
 export const EXACT_CANDIDATES = 15;
 

@@ -69,27 +69,27 @@ test('real data: points across 180° are in Russia and in Fiji', () => {
   assert.ok(pointInCountry([-178, 71.2], rus), 'Wrangel Island');
   assert.ok(!pointInCountry([-165, 64.5], rus), 'Nome is Alaska');
   assert.ok(pointInCountry([-165, 64.5], country('USA').polygons));
-  assert.ok(pointInCountry([179.9, -16.7], fji), 'Fiji, east of 180');
+  assert.ok(pointInCountry([179.4, -16.8], fji), 'Fiji, east of 180');
   assert.ok(pointInCountry([-179.95, -16.9], fji), 'Fiji, west of 180');
   assert.ok(!pointInCountry([180, -25], fji));
 });
 
-test('real data: distances across 180° are unchanged by stitching (values from before)', () => {
+test('real data: distances across 180° (1:10m values; the islands now count, so Fiji and Kiribati are closer than on 1:50m)', () => {
   const by = (id) => country(id);
-  const pairs = { RUSUSA: 87, FJIKIR: 1803, FJITON: 448, FJIWSM: 762, KIRNZL: 3739, RUSJPN: 32, RUSCAN: 1248, USAJPN: 2194, FJIVUT: 812, KIRMHL: 699, NZLTUV: 2947, RUSKAZ: 0 };
+  const pairs = { RUSUSA: 4, FJIKIR: 1091, FJITON: 317, FJIWSM: 761, KIRNZL: 447, RUSJPN: 23, RUSCAN: 1233, USAJPN: 2193, FJIVUT: 514, KIRMHL: 340, NZLTUV: 839, RUSKAZ: 0 };
   for (const [k, km] of Object.entries(pairs)) {
     const d = countryDistanceKm(by(k.slice(0, 3)), by(k.slice(3)));
     assert.ok(Math.abs(d - km) <= Math.max(2, km * 0.01), `${k}: ${d} vs ${km}`);
   }
   assert.ok(distanceToBorderKm([-175, 66.5], by('RUS').polygons) === 0);
   assert.ok(distanceToBorderKm([177.5, 64.7], by('RUS').polygons) <= 10); // Anadyr, on the coast
-  assert.ok(Math.abs(distanceToBorderKm([-172, 65], by('RUS').polygons) - 11) <= 10); // the Bering Strait, close to Chukotka
-  assert.ok(Math.abs(distanceToBorderKm([-179, 51.5], by('USA').polygons) - 67) <= 5); // the Aleutians, west of 180
-  assert.ok(Math.abs(distanceToBorderKm([-170, 0], by('FJI').polygons) - 2105) <= 30);
+  assert.ok(Math.abs(distanceToBorderKm([-172, 65], by('RUS').polygons) - 7) <= 10); // the Bering Strait, close to Chukotka
+  assert.ok(distanceToBorderKm([-179, 51.5], by('USA').polygons) <= 20); // the Aleutians, west of 180
+  assert.ok(Math.abs(distanceToBorderKm([-170, 0], by('FJI').polygons) - 1986) <= 40);
 });
 
 test('real data: nearest countries across 180° (Russia ↔ USA, Fiji ↔ its neighbours)', () => {
   const near5 = (id) => nearestCountries(country(id), countries, 5).map((c) => c.id);
   assert.deepEqual(near5('USA'), ['CAN', 'MEX', 'RUS', 'BHS', 'CUB']); // Russia is third: its Chukotka is across the Bering Strait
-  assert.deepEqual(near5('FJI'), ['TON', 'WSM', 'VUT', 'TUV', 'SLB']);
+  assert.deepEqual(near5('FJI'), ['TON', 'TUV', 'VUT', 'WSM', 'SLB']);
 });
