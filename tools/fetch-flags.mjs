@@ -8,6 +8,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { decodeMap } from '../js/map/data.js';
 
 export const SOURCE_REPO = 'hjnilsson/country-flags';
 export const COMMIT = 'c09927e63705529bbf59ca6684cd9b23225dddad';
@@ -18,7 +19,7 @@ export const COMMIT = 'c09927e63705529bbf59ca6684cd9b23225dddad';
 export const FLAG_FILE_OVERRIDES = {};
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const { countries } = JSON.parse(readFileSync(join(root, 'data/countries.json'), 'utf8'));
+const { countries } = decodeMap(JSON.parse(readFileSync(join(root, 'data/countries.json'), 'utf8')));
 const outDir = join(root, 'flags');
 mkdirSync(outDir, { recursive: true });
 

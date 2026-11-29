@@ -1,5 +1,6 @@
 // Shared helpers for the Playwright specs. Specs never import game modules: they read the answer through window.__geogame (?debug only).
 import { test as base, expect } from '@playwright/test';
+import { decodeMap } from '../js/map/data.js';
 
 export { expect };
 
@@ -71,11 +72,12 @@ export const choices = (page) => page.evaluate(() => window.__geogame.choices())
 export const settingsLine = (page) => page.evaluate(() => window.__geogame.settings());
 
 // The game's own country list. Resolved like the game does, next to js/ (a build keeps it in dist/<version>/data/).
-export function loadCountries(page) {
-  return page.evaluate(async () => {
+export async function loadCountries(page) {
+  const raw = await page.evaluate(async () => {
     const main = document.querySelector('script[type="module"][src$="js/main.js"]').src;
-    return (await (await fetch(new URL('../data/countries.json', main))).json()).countries;
+    return (await fetch(new URL('../data/countries.json', main))).json();
   });
+  return decodeMap(raw).countries; // decoded here, in Node, with the game's own decoder
 }
 
 // id → name, from the game's own data file.

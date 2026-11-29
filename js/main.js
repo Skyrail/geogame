@@ -24,6 +24,7 @@ import { normaliseSettings, describeSettings, FLAG_MODES, LABEL_MODES, CAPITAL_M
 import { capitalName, capitalLonLat, capitalEntries, CAPITAL_ALT_NAMES } from './capitals.js';
 import { regionOptions, countriesInRegion, restorePool, hasMixedSubregions } from './regions.js';
 import { regionFrame } from './map/region-view.js';
+import { decodeMap } from './map/data.js';
 import { normaliseMapPrefs } from './map-prefs.js';
 import { initMapMenu, createMapControls } from './ui/map-menu.js';
 import { initGamePanel, formatStats, formatAnswer, formatTried, formatAmbiguous, MSG_UNKNOWN, MSG_UNKNOWN_CAPITAL } from './ui/game-panel.js';
@@ -41,7 +42,7 @@ async function loadJson(path) {
 
 const svg = document.getElementById('map');
 // Data URLs resolve against this module, not the page, so they follow the code into a build's versioned folder (M16).
-const [{ countries, territories }, { capitals }] = await Promise.all([loadJson(new URL('../data/countries.json', import.meta.url)), loadJson(new URL('../data/capitals.json', import.meta.url))]); // capitals: { [countryId]: { name, lonLat, also } }
+const [{ countries, territories }, { capitals }] = await Promise.all([loadJson(new URL('../data/countries.json', import.meta.url)).then(decodeMap), loadJson(new URL('../data/capitals.json', import.meta.url))]); // capitals: { [countryId]: { name, lonLat, also } }
 // The active projection: the player's choice from the prefs (Equal Earth, centred on Greenwich, unless chosen otherwise), turned to a
 // centre. ?projection=mercator&centre=JPN override the choice for this page load only (they are not saved).
 // Everything below reads `projection`; changing the choice calls rebuildMap().

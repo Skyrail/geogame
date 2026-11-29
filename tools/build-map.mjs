@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ALLOWLIST, MERGES, NAME_OVERRIDES } from './country-list.mjs';
 import { stitchPolygons } from './stitch.mjs';
+import { encodeMap } from '../js/map/data.js';
 
 const SOURCE_LABEL =
   'Natural Earth 1:50m admin-0 countries, natural-earth-vector VERSION 5.2.0-pre (public domain)';
@@ -148,7 +149,7 @@ const territories = territoryFeatures
   .sort((a, b) => a.name.localeCompare(b.name));
 
 const out = { version: 1, source: SOURCE_LABEL, countries, territories };
-writeFileSync(OUT, JSON.stringify(out));
+writeFileSync(OUT, JSON.stringify(encodeMap(out))); // version 2: compact delta-encoded rings (js/map/data.js)
 
 const points = countries.reduce(
   (n, c) => n + c.polygons.reduce((m, poly) => m + poly.reduce((k, r) => k + r.length, 0), 0), 0);

@@ -8,6 +8,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { decodeMap } from '../js/map/data.js';
 import { CAPITAL_OVERRIDES } from './capital-overrides.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -20,7 +21,7 @@ const key = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' '
 const file = process.argv[2];
 if (!file) { console.error('Usage: node tools/build-capitals.mjs <ne_10m_populated_places_simple.geojson>'); process.exit(2); }
 const places = JSON.parse(readFileSync(file, 'utf8')).features.map((f) => f.properties);
-const { countries } = JSON.parse(readFileSync(join(root, 'data/countries.json'), 'utf8'));
+const { countries } = decodeMap(JSON.parse(readFileSync(join(root, 'data/countries.json'), 'utf8')));
 
 const rowsFor = (id) => places.filter((p) => CAPITAL_CLASSES.has(p.featurecla) && p.adm0_a3 === (NE_IDS[id] ?? id));
 const point = (p) => [round(p.longitude), round(p.latitude)];

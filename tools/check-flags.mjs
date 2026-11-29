@@ -5,6 +5,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
+import { decodeMap } from '../js/map/data.js';
 
 export const MAX_FILE_BYTES = 300 * 1024; // a few detailed emblems (El Salvador, Bolivia) are ~240 KB
 export const TOTAL_NOTE_BYTES = 4 * 1024 * 1024; // note it in the milestone notes if flags/ grows past this
@@ -13,7 +14,7 @@ const defaultRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 export function checkFlags(root = defaultRoot) {
   const errors = [];
-  const { countries } = JSON.parse(readFileSync(join(root, 'data/countries.json'), 'utf8'));
+  const { countries } = decodeMap(JSON.parse(readFileSync(join(root, 'data/countries.json'), 'utf8')));
   const dir = join(root, 'flags');
   const files = readdirSync(dir).filter((f) => f.endsWith('.svg'));
   const credits = readFileSync(join(dir, 'CREDITS.md'), 'utf8');
