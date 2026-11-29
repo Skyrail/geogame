@@ -1,5 +1,5 @@
 import { buildProjection } from './map/projections/index.js';
-import { countryIdAt, renderMap, updateMicrostates, updateCapitalMarkers, updateWorldCopies, updateStrokeScale, setCapitalMarker, setCountryState, countryState, setCountryHighlight, setCountryTarget, setOutsideRegion, setFlagPins, updateFlagPins, setDropTarget, setRegionInside, countryBox, snapshotBoard, restoreBoard } from './map/render.js';
+import { countryIdAt, renderMap, updateMicrostates, updateCapitalMarkers, updateWorldCopies, updateStrokeScale, setCapitalMarker, setCapitalMarkers, setCountryState, countryState, setCountryHighlight, setCountryTarget, setOutsideRegion, setFlagPins, updateFlagPins, setDropTarget, setRegionInside, countryBox, snapshotBoard, restoreBoard } from './map/render.js';
 import { renderLabels, updateLabels, setLabelsActive, setLabelsOutside, setGuessLabels } from './map/labels.js';
 import * as vp from './map/viewport.js';
 import { hitTest, clientToLonLat } from './map/hit-test.js';
@@ -17,7 +17,7 @@ import { createTimer } from './timer.js';
 import { createCountdown } from './countdown.js';
 import { isNarrow, isShort, coverInset, dockCover } from './layout.js';
 import { initTheme } from './theme.js';
-import { loadGame, saveGame, clearGame, loadPrefs, savePrefs, loadMapPrefs, saveMapPrefs, loadThemePref, saveThemePref, loadStats, saveStats, clearStats, readExportParts, applyImport } from './store.js';
+import { loadGame, saveGame, clearGame, loadPrefs, savePrefs, loadMapPrefs, saveMapPrefs, loadThemePref, saveThemePref, loadStats, saveStats, clearStats, loadExplorePrefs, saveExplorePrefs, readExportParts, applyImport } from './store.js';
 import { buildExport, exportFileName, parseImport, mergeStats, describeImport, describeGame } from './transfer.js';
 import { downloadText } from './ui/download.js';
 import { bestKey, recordGame, formatBest, weakest, hasAnyStats } from './stats.js';
@@ -30,6 +30,8 @@ import { normaliseMapPrefs } from './map-prefs.js';
 import { initMapMenu } from './ui/map-menu.js';
 import { initTopicOverlay } from './ui/topic-overlay.js';
 import { initSetupDock } from './ui/setup-dock.js';
+import { initExploreDock } from './ui/explore-dock.js';
+import { exploreCard } from './explore.js';
 import { regionPreviewLabel, savedStripText } from './setup-rows.js';
 import { initGamePanel, formatStats, formatAnswer, formatTried, formatAmbiguous, MSG_UNKNOWN, MSG_UNKNOWN_CAPITAL, MSG_ALREADY } from './ui/game-panel.js';
 import { preloadFlags } from './ui/flag-img.js';
@@ -121,7 +123,8 @@ const byId = new Map(countries.map((c) => [c.id, c]));
 const panel = initGamePanel();
 const topicOverlay = initTopicOverlay();
 const setupDock = initSetupDock();
-const startOpen = () => topicOverlay.isOpen || setupDock.isOpen; // the start flow (topics, then the dock) is up: no game is running
+const exploreDock = initExploreDock();
+const startOpen = () => topicOverlay.isOpen || setupDock.isOpen || exploreDock.isOpen; // the start flow (topics, then the dock) is up: no game is running
 const endPanel = initEndPanel();
 
 // How each mode creates and restores a game. `pool` is the region's countries; Name and Pick the flag also match, list and
@@ -221,6 +224,7 @@ function applyImportChoices({ stats: statsChoice, game: gameChoice }) {
   prefs = loadPrefs();
   if (parts.prefs?.map) applyMapChoice(parts.prefs.map);
   if (parts.prefs?.theme) themeCtl.refresh(parts.prefs.theme);
+  if (parts.prefs?.explore) explorePrefs = loadExplorePrefs();
   importedSomething = true;
   const did = [newStats && (statsChoice === 'merge' ? 'stats (merged)' : 'stats'), parts.prefs && 'settings', newGame && 'saved game'].filter(Boolean);
   return { ok: true, message: did.length ? `Imported: ${did.join(', ')}` : 'Nothing imported: your saved game was kept', stats, hasSavedGame: loadGame() !== null };
@@ -655,6 +659,7 @@ function rebuildMap(next) {
   restoreBoard(svg, board);
   redrawPins();
   if (pool !== countries) homeBox = regionFrame(pool, settings.region, projection);
+  if (exploring) applyExplore({ move: false }); // Explore's region, names and dots are re-applied
   if (previewing) { previewing = false; previewRegion(setupDock.settings.region, false); } // the preview's grey and highlight are re-applied
   const xy = at && Number.isFinite(at[0]) && Number.isFinite(at[1]) ? projection.project(at) : null;
   // The whole-world view goes to the new home (a new centre country is then in the middle); a zoomed view stays on the same place.
@@ -695,6 +700,7 @@ function resetBoard() {
   setLabelsOutside(svg, null);
   setGuessLabels(svg, null);
   setLabelsActive(svg, false);
+  setCapitalMarkers(svg, null);
   outsideIds = null;
   pool = countries;
   homeBox = null;
@@ -869,6 +875,12 @@ const onPick = (id) => { if (game && !isClickGame()) onResult(game.pick(id)); };
 const onGuessText = (text) => { if (game && !isClickGame()) onResult(game.guessText(text)); };
 
 svg.addEventListener('countryclick', (e) => {
+  if (exploring) { // Explore: a click on a country opens its card; the sea closes it; greyed countries do nothing
+    const { id } = e.detail;
+    if (id) selectExplore(id);
+    else closeExploreCard();
+    return;
+  }
   if (game && anyOrderGame()) { // any order: a click on a country still to do selects it; anything else does nothing
     const { id } = e.detail;
     if (id && (!outsideIds || outsideIds.has(id))) selectCountry(id);
@@ -951,6 +963,79 @@ function openSetup(topicId) {
   previewRegion(prefs.region);
 }
 
+// --- Explore (M22): browse the map with names on; click a country for its card. Not a game: no timer, no saves, nothing recorded. ---
+let exploring = false;
+let explorePrefs = loadExplorePrefs();    // region, names, capitals: kept apart from the game's options
+let exploreId = null;                      // the country whose card is open
+const explorePool = () => countriesInRegion(countries, explorePrefs.region);
+const exploreView = () => vp.fitClear(homeBox ?? worldBox(), ...size(), dockCover({ short: isShort(), width: exploreDock.width, height: exploreDock.height, margin: SETUP_MARGIN }), { pad: homeBox ? 0.25 : 0 });
+
+// Puts the map in step with the prefs: the region (greyed outside, framed), the names, the capital dots, and the open card.
+function applyExplore({ move = true } = {}) {
+  const inRegion = explorePool();
+  homeBox = inRegion === countries ? null : regionFrame(inRegion, explorePrefs.region, projection);
+  outsideIds = homeBox ? new Set(inRegion.map((c) => c.id)) : null;
+  setOutsideRegion(svg, outsideIds);
+  setLabelsOutside(svg, outsideIds);
+  setLabelsActive(svg, explorePrefs.names);
+  setCapitalMarkers(svg, explorePrefs.capitals ? inRegion.map((c) => ({ id: c.id, lonLat: capitalLonLat(capitals, c.id) })) : null);
+  if (exploreId && outsideIds && !outsideIds.has(exploreId)) closeExploreCard(); // its country is now outside
+  if (move) fly(exploreView());
+}
+
+// Opens the card for a country: Name-style highlight, its capital's dot, its name always labelled; the camera stays.
+function selectExplore(id) {
+  const c = byId.get(id);
+  if (!exploring || !c || (outsideIds && !outsideIds.has(id))) return false;
+  exploreId = id;
+  setCountryTarget(svg, id);
+  setGuessLabels(svg, [id]);
+  setCapitalMarker(svg, capitalLonLat(capitals, id), 'correct');
+  exploreDock.showCard(exploreCard(c, { capitals, pool: explorePool() }), flagUrl(c));
+  debug?.refresh();
+  return true;
+}
+function closeExploreCard() {
+  exploreId = null;
+  setCountryTarget(svg, null);
+  setGuessLabels(svg, null);
+  setCapitalMarker(svg, null);
+  exploreDock.closeCard();
+  debug?.refresh();
+}
+
+function openExplore() {
+  mapMenu.close({ focus: false });
+  topicOverlay.hide();
+  exploring = true;
+  exploreId = null;
+  exploreDock.open({
+    prefs: explorePrefs,
+    totalCountries: countries.length,
+    regionOptions: regionOptions(countries),
+    onChange(p, before) {
+      explorePrefs = p;
+      saveExplorePrefs(p);
+      applyExplore({ move: p.region !== before.region });
+    },
+    onBack: leaveExplore,
+    onCardClose: closeExploreCard,
+    onNearby(id) { fly(fitFree(countryBox(byId.get(id), projection), { pad: 1.5, maxZoom: 6 }, dockCover({ short: isShort(), width: exploreDock.width, height: exploreDock.height, margin: SETUP_MARGIN }))); selectExplore(id); exploreDock.focusCard(); },
+    onPlay(region) { prefs = { ...prefs, region }; savePrefs(prefs); leaveExplore(); },
+  });
+  applyExplore();
+  debug?.refresh();
+}
+
+// Back to Pick a topic: the map is cleared and the saved game (if any) is offered as ever.
+function leaveExplore() {
+  exploring = false;
+  exploreId = null;
+  exploreDock.close();
+  resetBoard();
+  showTopics();
+}
+
 // Pick a topic. Continue / New game sit under the tiles when there's a save that still fits the country data.
 function showTopics() {
   mapMenu.close({ focus: false });
@@ -964,6 +1049,7 @@ function showTopics() {
     bestOf,
     saved: restored ? { text: savedStripText({ mode: savedSettings.mode, kind: saved.kind, region: savedSettings.region, ...restored.stats }) } : null,
     onTopic: openSetup,
+    onExplore: openExplore,
     onStats: () => statsPanel.open({ stats, mode: prefs.mode, nameOf: answerName, flagUrl: (id) => flagUrl(byId.get(id)), hasSavedGame: loadGame() !== null }),
     onContinue: () => { closeStart(); continueGame(restored, saved); },
     onNewGame: () => { closeStart(); newGame(); },
@@ -975,5 +1061,5 @@ showTopics();
 // ?debug: readout panel with a target-distance picker. Loaded lazily; normal play never fetches it.
 if (params.has('debug')) {
   const { initDebug } = await import('./debug.js');
-  debug = initDebug({ svg, countries, view, getMicrostateCount: () => microstates.length, getView: () => ({ ...mapChoice }), seed, getTarget: () => game?.current ?? null, getTray: () => (game?.tray ? game.tray(trayN()) : null), getTimer: () => timer, getSettings: () => (game ? settingsLine() : null), getChoices: () => game?.choices ?? null, getCountdown: () => (timedAsking() ? countdown.remaining() : null), getCapital: () => (game?.current && isCapitalMode() ? capitalName(capitals, game.current.id) : null), onSelect: selectCountry, onClearSave: clearGame, onClearStats: resetStats });
+  debug = initDebug({ svg, countries, view, getMicrostateCount: () => microstates.length, getView: () => ({ ...mapChoice }), seed, getTarget: () => game?.current ?? null, getTray: () => (game?.tray ? game.tray(trayN()) : null), getTimer: () => timer, getSettings: () => (game ? settingsLine() : null), getChoices: () => game?.choices ?? null, getCountdown: () => (timedAsking() ? countdown.remaining() : null), getCapital: () => (game?.current && isCapitalMode() ? capitalName(capitals, game.current.id) : null), onSelect: selectCountry, getExplore: () => ({ open: exploring, region: explorePrefs.region, selected: exploreId, names: explorePrefs.names, capitals: explorePrefs.capitals }), onExploreSelect: selectExplore, onClearSave: clearGame, onClearStats: resetStats });
 }

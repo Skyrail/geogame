@@ -1,4 +1,4 @@
-// The first step of the start flow: "What shall we practise?" and its three topic tiles.
+// The first step of the start flow: "What shall we practise?" and its four tiles (three topics and Explore).
 import { test, expect, openGame, openSetup, backToTopics, play, injectSave, injectStats, freshRound } from './helpers.mjs';
 
 const TOPICS = [
@@ -7,12 +7,12 @@ const TOPICS = [
   { id: 'capitals', name: 'Capitals', ways: '2 ways to play' },
 ];
 
-test('page loads with the topic overlay: a heading, a Stats button and three tiles', async ({ page }) => {
+test('page loads with the topic overlay: a heading, a Stats button and four tiles', async ({ page }) => {
   await openGame(page);
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.locator('#start-title')).toHaveText('What shall we practise?');
   await expect(page.locator('#start-stats')).toBeVisible();
-  await expect(page.locator('.topic-tile')).toHaveCount(3);
+  await expect(page.locator('.topic-tile')).toHaveCount(4);
   await expect(page.locator('#setup-dock')).toBeHidden();
   await expect(page.locator('#start-saved-strip')).toBeHidden(); // no saved game
 });
@@ -28,15 +28,26 @@ test('each tile is a real button with its name, a blurb and "N ways to play · N
   }
 });
 
-test('the three tiles sit in a row on a desktop screen, with the map still behind the scrim', async ({ page }) => {
+test('the four tiles sit in a row on a desktop screen, with the map still behind the scrim', async ({ page }) => {
   await openGame(page);
   const boxes = await page.locator('.topic-tile').evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
   expect(Math.abs(boxes[0].y - boxes[1].y)).toBeLessThan(2);
   expect(Math.abs(boxes[1].y - boxes[2].y)).toBeLessThan(2);
+  expect(Math.abs(boxes[2].y - boxes[3].y)).toBeLessThan(2);
+  expect(boxes[3].x).toBeGreaterThan(boxes[2].x + boxes[2].width - 2);
   expect(boxes[1].x).toBeGreaterThan(boxes[0].x + boxes[0].width - 2);
   expect(boxes[2].x).toBeGreaterThan(boxes[1].x + boxes[1].width - 2);
   for (const b of boxes) expect(b.height).toBeGreaterThan(120);
   await expect(page.locator('#map .countries [data-id]').first()).toBeAttached();
+});
+
+test('the Explore tile is the fourth, with its blurb and no best line', async ({ page }) => {
+  await openGame(page);
+  const tile = page.locator('.topic-tile').nth(3);
+  await expect(tile).toHaveAttribute('data-topic', 'explore');
+  await expect(tile.locator('.topic-name')).toHaveText('Explore');
+  await expect(tile.locator('.topic-blurb')).toHaveText('Browse the map at your own pace');
+  await expect(tile.locator('.topic-best')).toHaveCount(0);
 });
 
 test('a tile shows the best across the topic\'s modes for the remembered options', async ({ page }) => {

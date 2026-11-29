@@ -295,3 +295,20 @@ export async function countryPoint(page, id) {
 // and the selected country (null when nothing is selected).
 export const gameIds = (page) => page.evaluate(() => [...document.querySelectorAll('#map .world:first-of-type .countries [data-id]:not([data-outside])')].map((e) => e.dataset.id));
 export const selectCountry = (page, id) => page.evaluate((cid) => window.__geogame.select(cid), id);
+
+// Explore (M22): opens the Explore dock from Pick a topic, and reads its state through the debug hook.
+export async function openExplore(page) {
+  await page.locator('.topic-tile[data-topic="explore"]').click();
+  await expect(page.locator('#explore-dock')).toBeVisible();
+}
+export const exploreState = (page) => page.evaluate(() => window.__geogame.explore());
+export const exploreSelect = (page, id) => page.evaluate((cid) => window.__geogame.exploreSelect(cid), id);
+// Sets an Explore row: 'region' (an id or '' for World), or 'names' / 'capitals' (bool).
+export async function setExplore(page, key, value) {
+  const row = page.locator(`#explore-rows [data-row="${key}"]`);
+  if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
+  await expect(page.locator('#explore-menu')).toBeVisible();
+  if (key === 'region') await page.locator('#explore-region').selectOption(value);
+  else await page.locator('#explore-menu label').filter({ hasText: new RegExp(`^${value ? 'On' : 'Off'}$`) }).click();
+  await page.keyboard.press('Escape'); // closes the menu
+}

@@ -22,7 +22,7 @@ export async function loadVersion(fetchFn = globalThis.fetch, inBuild = true) {
   }
 }
 
-export function initDebug({ svg, countries, view, getMicrostateCount = () => 0, getView = () => ({ projection: 'equal-earth', centre: null }), seed = null, getTarget = () => null, getTray = () => null, getTimer = () => null, getSettings = () => null, getChoices = () => null, getCapital = () => null, getCountdown = () => null, onSelect = () => false, onClearSave = () => {}, onClearStats = () => {} }) {
+export function initDebug({ svg, countries, view, getMicrostateCount = () => 0, getView = () => ({ projection: 'equal-earth', centre: null }), seed = null, getTarget = () => null, getTray = () => null, getTimer = () => null, getSettings = () => null, getChoices = () => null, getCapital = () => null, getCountdown = () => null, onSelect = () => false, getExplore = () => null, onExploreSelect = () => false, onClearSave = () => {}, onClearStats = () => {} }) {
   const byId = new Map(countries.map((c) => [c.id, c]));
 
   const panel = document.createElement('div');
@@ -85,7 +85,8 @@ export function initDebug({ svg, countries, view, getMicrostateCount = () => 0, 
   // Called by main.js whenever the current question or the timer state changes, so you can play quickly by hand.
   const refresh = () => {
     const t = getTarget();
-    f('playing').textContent = t ? `${t.name} (${t.id})` : '–';
+    const ex = getExplore();
+    f('playing').textContent = ex?.open ? `explore${ex.selected ? ` · ${ex.selected}` : ''}` : t ? `${t.name} (${t.id})` : '–';
     f('settings').textContent = getSettings() ?? 'no game';
     f('micro').textContent = getMicrostateCount();
     f('map').textContent = `${getView().projection} · ${getView().centre ?? 'Greenwich'}`;
@@ -110,6 +111,8 @@ export function initDebug({ svg, countries, view, getMicrostateCount = () => 0, 
     settings: () => getSettings(),
     view: () => ({ ...getView() }), // { projection, centre } (centre: a country id, or null for Greenwich)
     select: (id) => onSelect(id), // Name the country in any order: selects a country (true when it took); false in every other game
+    explore: () => getExplore(), // Explore: { open, region, selected, names, capitals } (null before the page is ready)
+    exploreSelect: (id) => onExploreSelect(id), // Explore: opens a country's card (true when it took)
     countdown: () => getCountdown(), // ms left for the current country, or null (Off, or not asking)
   });
   return { refresh };

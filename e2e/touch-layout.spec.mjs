@@ -32,7 +32,15 @@ for (const scheme of ['light', 'dark']) for (const screen of SCREENS) {
       expect(await noHorizontalScroll(page)).toBe(true);
       const overflow = await page.locator('#start-overlay .topic-card').evaluate((c) => ({ scrolls: c.scrollHeight > c.clientHeight, y: getComputedStyle(c).overflowY }));
       if (overflow.scrolls) expect(overflow.y).toBe('auto'); // taller than the screen? it scrolls inside
-      for (const sel of ['.topic-tile[data-topic="countries"]', '.topic-tile[data-topic="capitals"]', '#start-stats']) { await page.locator(sel).scrollIntoViewIfNeeded(); inside(await page.locator(sel).boundingBox(), W, H, sel); }
+      for (const sel of ['.topic-tile[data-topic="countries"]', '.topic-tile[data-topic="capitals"]', '.topic-tile[data-topic="explore"]', '#start-stats']) { await page.locator(sel).scrollIntoViewIfNeeded(); inside(await page.locator(sel).boundingBox(), W, H, sel); }
+      // Explore (M22): its dock and menu stay inside the screen too
+      await page.locator('.topic-tile[data-topic="explore"]').click();
+      inside(await page.locator('#explore-dock').boundingBox(), W, H, 'explore dock');
+      await page.locator('#explore-rows [data-row="region"]').click();
+      inside(await page.locator('#explore-menu').boundingBox(), W, H, 'explore menu');
+      expect(await noHorizontalScroll(page)).toBe(true);
+      await page.keyboard.press('Escape');
+      await page.locator('#explore-back').click();
       await page.locator('.topic-tile[data-topic="flags"]').click();
       inside(await page.locator('#setup-dock').boundingBox(), W, H, 'setup dock');
       for (const sel of ['#start-play', '#setup-back', '#opt-mode-flag-match']) { await page.locator(sel).scrollIntoViewIfNeeded(); inside(await page.locator(sel).boundingBox(), W, H, sel); }

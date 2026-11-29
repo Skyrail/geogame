@@ -19,12 +19,12 @@
   background: var(--scrim);
 }
 .topic-card {
-  box-sizing: border-box; width: 880px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow-y: auto;
-  padding: 28px 32px 30px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 10px 40px var(--shadow-strong);
+  box-sizing: border-box; width: 960px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); overflow-y: auto;
+  padding: 28px 28px 30px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 10px 40px var(--shadow-strong);
 }
 .topic-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 0 22px; }
 .topic-head h1 { margin: 0; font-size: 30px; }
-.topic-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.topic-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
 .topic-tile {
   display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 190px; padding: 20px; text-align: left; font: inherit; color: var(--text);
   background: var(--panel-2); border: 2px solid var(--line); border-radius: 18px; cursor: pointer; touch-action: manipulation;
@@ -93,6 +93,24 @@
 .seg input:checked + span { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .seg input:not(:checked):hover + span { background: var(--panel-2); }
 
+/* ---------- Explore (M22) ---------- */
+.explore-body { display: grid; grid-template-columns: 1fr; gap: 12px 22px; }
+.explore-dock.has-card .explore-body { grid-template-columns: 0.8fr 1.2fr; align-items: start; }
+.explore-card { display: grid; gap: 10px; min-width: 0; padding: 12px 14px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 14px; }
+.ex-head { display: flex; align-items: center; gap: 12px; }
+.ex-flag { height: 40px; width: auto; max-width: 64px; object-fit: contain; border: 1px solid var(--line); border-radius: 4px; }
+.ex-name { flex: 1; margin: 0; font-size: 22px; font-family: 'Space Grotesk', system-ui, sans-serif; outline: none; }
+.ex-close { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; font: inherit; font-size: 24px; line-height: 1; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+.ex-close:hover { background: var(--accent-soft); }
+.ex-facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin: 0; }
+.ex-facts dt { color: var(--muted); }
+.ex-facts dd { margin: 0; font-weight: 600; min-width: 0; }
+.ex-nearby { display: flex; flex-wrap: wrap; gap: 6px; }
+.ex-chip { min-height: 44px; padding: 4px 12px; font: inherit; font-weight: 600; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; cursor: pointer; touch-action: manipulation; }
+.ex-chip:hover { background: var(--accent-soft); border-color: var(--accent); }
+.ex-chip:focus-visible, .ex-close:focus-visible, .ex-play:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ex-play { justify-self: start; }
+
 /* ---------- The region label on the map (while setting up) ---------- */
 .region-label {
   position: fixed; top: 16px; left: 50%; z-index: 5; transform: translateX(-50%); padding: 8px 18px; font-weight: 600; white-space: nowrap;
@@ -117,6 +135,7 @@
   .topic-card { padding: 18px 14px 20px; border-radius: 18px; }
   .topic-head h1 { font-size: 24px; }
   .topic-tiles { grid-template-columns: 1fr; gap: 10px; }
+  .explore-dock.has-card .explore-body { grid-template-columns: 1fr; }
   .topic-tile { display: grid; grid-template-columns: 56px 1fr; column-gap: 14px; min-height: 0; padding: 12px 14px; }
   .topic-icon { grid-row: 1 / span 3; margin: 0; align-self: center; }
   .topic-best { margin-top: 0; }
