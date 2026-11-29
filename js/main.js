@@ -1,6 +1,6 @@
 import { buildProjection } from './map/projections/index.js';
 import { renderMap, updateMicrostates, updateCapitalMarkers, setCapitalMarker, setCountryState, countryState, setCountryHighlight, setCountryTarget, setOutsideRegion, countryBox, snapshotBoard, restoreBoard } from './map/render.js';
-import { renderLabels, updateLabels, setLabelsActive, setLabelsOutside } from './map/labels.js';
+import { renderLabels, updateLabels, setLabelsActive, setLabelsOutside, setGuessLabels } from './map/labels.js';
 import * as vp from './map/viewport.js';
 import { hitTest } from './map/hit-test.js';
 import { initMouseInput, isTypingTarget } from './map/input-mouse.js';
@@ -403,6 +403,7 @@ const nameView = (country) => fitFree(countryBox(country, projection), { pad: 1.
 function presentTarget(asking) {
   const target = game.current;
   panel.resetAnswer();
+  setGuessLabels(svg, settings.mode === 'flag-pick' ? null : game.tried); // Name the country / capital: the wrong guesses so far are named on the map (none in Pick the flag)
   if (settings.mode === 'flag-pick') {
     panel.setFlagChoices(game.choices.map(({ id }) => ({ id, url: flagUrl(byId.get(id)) })), onPick);
     preloadUpcoming();
@@ -441,6 +442,7 @@ function showEnd() {
   clearGame();
   setCountryTarget(svg, null);
   setCapitalMarker(svg, null);
+  setGuessLabels(svg, null);
   setLabelsActive(svg, false);
   panel.hide();
   const results = game.results;
@@ -571,6 +573,7 @@ function resetBoard() {
   setCapitalMarker(svg, null);
   setOutsideRegion(svg, null);
   setLabelsOutside(svg, null);
+  setGuessLabels(svg, null);
   setLabelsActive(svg, false);
   outsideIds = null;
   pool = countries;
@@ -696,6 +699,7 @@ function onResult(r) {
   } else if (r.type === 'wrong') {
     flash(r.id);
     if (!click) { panel.markTried(r.id); panel.clearAnswer(); }
+    if (!click && settings.mode !== 'flag-pick') setGuessLabels(svg, game.tried);
     panel.setTries(r.triesLeft, game.maxTries);
     panel.setHint(r.hint);
     panel.setStats(game.stats);

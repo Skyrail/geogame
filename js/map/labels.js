@@ -31,6 +31,7 @@ const states = new WeakMap(); // svg → { items, els: Map id → [text elements
 export function renderLabels(svg, countries, projection) {
   const items = labelAnchors(countries, projection).map((a) => ({ ...a, name: countries.find((c) => c.id === a.id).name }));
   const els = new Map();
+  const guessEls = new Map();
   for (const world of svg.querySelectorAll('.world')) {
     const g = document.createElementNS(SVG_NS, 'g');
     g.setAttribute('class', 'labels');
@@ -46,11 +47,26 @@ export function renderLabels(svg, countries, projection) {
       els.get(it.id).push(t);
     }
     world.append(g);
+    // The guessed-name labels (Name the country): their own group, hidden until setGuessLabels() names the countries.
+    const gg = document.createElementNS(SVG_NS, 'g');
+    gg.setAttribute('class', 'labels guess-labels');
+    for (const it of items) {
+      const t = document.createElementNS(SVG_NS, 'text');
+      t.setAttribute('data-id', it.id);
+      t.setAttribute('x', Math.round(it.x * 100) / 100);
+      t.setAttribute('y', Math.round(it.y * 100) / 100);
+      t.textContent = it.name;
+      t.style.display = 'none';
+      gg.append(t);
+      if (!guessEls.has(it.id)) guessEls.set(it.id, []);
+      guessEls.get(it.id).push(t);
+    }
+    world.append(gg);
   }
   for (const it of items) it.chars = it.name.length;
   const prev = states.get(svg); // rendering again (a new projection): keep what was switched on
-  states.set(svg, { items, els, active: prev?.active ?? false, outside: prev?.outside ?? null, upp: prev?.upp ?? 0, shown: new Set() });
-  if (prev) refresh(svg);
+  states.set(svg, { items, els, guessEls, guess: prev?.guess ?? new Set(), active: prev?.active ?? false, outside: prev?.outside ?? null, upp: prev?.upp ?? 0, shown: new Set() });
+  if (prev) { refresh(svg); showGuesses(svg); }
 }
 
 function refresh(svg) {
@@ -71,11 +87,30 @@ function refresh(svg) {
   st.shown = shown;
 }
 
+function showGuesses(svg) {
+  const st = states.get(svg);
+  if (!st) return;
+  for (const [id, list] of st.guessEls) for (const t of list) t.style.display = st.guess.has(id) ? '' : 'none';
+}
+
+// Names the wrongly guessed countries on the map (Name the country and Name the capital): `ids` is an array or Set of country ids, or
+// null for none. Always shown at the constant label size, whatever the Country names overlay does, and never culled by layoutLabels.
+export function setGuessLabels(svg, ids) {
+  const st = states.get(svg);
+  if (!st) return;
+  st.guess = new Set(ids ?? []);
+  showGuesses(svg);
+}
+
 // Called on every view change.
 export function updateLabels(svg, unitsPerPx) {
   const st = states.get(svg);
   if (!st || !Number.isFinite(unitsPerPx) || unitsPerPx <= 0) return;
   st.upp = unitsPerPx;
+  for (const g of svg.querySelectorAll('.labels')) { // sized even while the overlay is off: the guessed-name labels need it
+    g.style.fontSize = `${LABEL_PX * unitsPerPx}px`;
+    g.style.strokeWidth = `${3 * unitsPerPx}px`;
+  }
   if (st.active) refresh(svg);
 }
 

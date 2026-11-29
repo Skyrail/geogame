@@ -76,3 +76,35 @@ test('every country\'s label anchor lies inside its largest ring', async () => {
   }
   assert.deepEqual(bad, []);
 });
+
+// --- M18: guessed names (setGuessLabels) on a stand-in DOM ---
+function fakeDom() {
+  const mk = () => {
+    const e = { children: [], attrs: {}, style: {}, textContent: '', setAttribute(k, v) { this.attrs[k] = v; }, append(...c) { this.children.push(...c); } };
+    return e;
+  };
+  const world = mk();
+  const all = () => { const out = []; const walk = (n) => { for (const c of n.children) { out.push(c); walk(c); } }; walk(world); return out; };
+  const svg = { querySelectorAll: (sel) => (sel === '.world' ? [world] : all().filter((e) => (e.attrs.class ?? '').split(' ').includes(sel.slice(1)))) };
+  globalThis.document = { createElementNS: () => mk() };
+  return { svg, texts: () => all().filter((e) => e.attrs['data-id']) };
+}
+
+test('guess labels: named countries show, the rest stay hidden, null clears, and they are not culled', async () => {
+  const { renderLabels, setGuessLabels, updateLabels } = await import('../js/map/labels.js');
+  const sq = (x, y) => [[[x, y], [x + 4, y], [x + 4, y + 4], [x, y + 4], [x, y]]];
+  const countries = [{ id: 'AAA', name: 'Aland', polygons: [sq(0, 0)] }, { id: 'BBB', name: 'Bland', polygons: [sq(0.5, 0.5)] }, { id: 'CCC', name: 'Cland', polygons: [sq(40, 40)] }];
+  const { svg, texts } = fakeDom();
+  renderLabels(svg, countries, { project: ([x, y]) => [x / 100, -y / 100] });
+  const shown = () => texts().filter((t) => t.attrs['data-id'] && t.style.display === '' && svg.querySelectorAll('.guess-labels')[0].children.includes(t)).map((t) => t.attrs['data-id']).sort();
+  assert.deepEqual(shown(), []);
+  setGuessLabels(svg, ['AAA', 'BBB']); // two overlapping countries: both still show (layoutLabels would drop one)
+  assert.deepEqual(shown(), ['AAA', 'BBB']);
+  setGuessLabels(svg, new Set(['CCC']));
+  assert.deepEqual(shown(), ['CCC']);
+  setGuessLabels(svg, null);
+  assert.deepEqual(shown(), []);
+  updateLabels(svg, 0.5); // sized even though the overlay is off
+  assert.equal(svg.querySelectorAll('.guess-labels')[0].style.fontSize, '5.5px');
+  delete globalThis.document;
+});

@@ -428,6 +428,7 @@ body.end-open .zoom-controls { right: calc(320px + 16px); }
 /* A capital's dot: shown only after the answer, never a click target. */
 .capital-dot { pointer-events: none; stroke: #fff; stroke-width: 1.5px; vector-effect: non-scaling-stroke; fill: var(--capital-correct); }
 .capital-dot[data-state="missed"] { fill: var(--capital-missed); }
+.guess-labels { fill: var(--panel-text); }
 .labels { pointer-events: none; font-family: inherit; font-weight: 600; text-anchor: middle; dominant-baseline: central; fill: var(--text-soft); stroke: var(--btn-bg); stroke-opacity: .85; stroke-linejoin: round; paint-order: stroke; }
 
 /* Stats panel (over the start card): the body scrolls, the title and buttons stay put. */
