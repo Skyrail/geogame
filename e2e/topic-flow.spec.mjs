@@ -99,7 +99,7 @@ test('rows and their options show only where today\'s rules allow', async ({ pag
   for (const [mode, e] of Object.entries(EXPECTED)) {
     await chooseSettings(page, { mode });
     const rows = await page.locator('#setup-rows [data-row]').evaluateAll((els) => els.map((x) => x.dataset.row));
-    expect(rows, mode).toEqual(['region', 'count', 'maxTries', ...(e.level ? ['level'] : []), 'clock', 'help']);
+    expect(rows, mode).toEqual(['region', 'count', 'maxTries', ...(e.level ? ['level'] : []), ...(mode === 'name' ? ['order'] : []), 'clock', 'help']); // Order: Name the country only (M21)
     await openRow(page, 'clock');
     await expect(optionRow(page, 'Timer'), mode).toBeVisible();
     await expect(optionRow(page, 'Time per country'), mode).toBeVisible({ visible: e.countdown });

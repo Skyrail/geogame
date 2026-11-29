@@ -2,7 +2,7 @@
 
 Build brief for an LLM coding agent. Read `design/first-steps.md` (Game modes, File layout), `design/milestone-7.md` (Name the country), `design/milestone-18.md` (Match the flags: a player-chosen current) and `design/milestone-20.md` (topics, setup dock, play dock).
 
-**Status: 📝 Planned (brief written).**
+**Status: ✅ Done** (see `design/milestone-21-notes.md`).
 
 ## Goal
 In **Name the country** the game picks each country in turn. Add an option where **you pick**: click any country still to do on the map, then name it at the chosen difficulty. You can clear the ones you know first and work down to the hard ones. In Easy and Medium the choices **narrow as you go**: countries you've already named (or that were revealed) drop out, so the last few get easier by elimination.
