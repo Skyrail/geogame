@@ -3,7 +3,7 @@
 // Shape (geogame.v1.stats): { v: 1, bests: { [bestKey]: best }, history: [entry, …] (newest first, at most 20),
 //   countries: { [mode]: { [countryId]: [seen, missed, shaky] } } }.
 
-import { LEVEL_MODES, hasCountdown } from './settings.js';
+import { LEVEL_MODES, hasCountdown, isAnyOrder } from './settings.js';
 import { isShaky } from './modes/round.js';
 import { formatTime } from './timer.js';
 import { isObject } from './util.js';
@@ -18,13 +18,13 @@ export const hasAnyStats = (s) => Object.keys(s.bests).length > 0 || s.history.l
 export const emptyStats = () => ({ v: STATS_VERSION, bests: {}, history: [], countries: {} });
 
 // The set of options a best belongs to: 'name|hard|europe|all|3', 'find|-|world|20|1'. The game timer isn't part of it, but a
-// countdown per country is, as a last segment only when on: 'name|hard|europe|all|3|t20' (so existing keys are unchanged). Find with the flag hint on ends in '|fh' (after any 't…').
+// countdown per country is, as a last segment only when on: 'name|hard|europe|all|3|t20' (so existing keys are unchanged). Find with the flag hint on ends in '|fh' (after any 't…'), and Name the country in any order in '|ao' (after those).
 // `poolSize` is how many countries the region has: a count at or above it is a full game, 'all'.
-export function bestKey({ mode, level, region, count, maxTries, countdown = 0, flagHint = false }, poolSize) {
-  if (!hasCountdown(mode)) countdown = 0; // Match the flags ignores the countdown
+export function bestKey({ mode, level, region, count, maxTries, countdown = 0, flagHint = false, anyOrder = false }, poolSize) {
+  if (!hasCountdown({ mode, anyOrder })) countdown = 0; // Match the flags and any-order games ignore the countdown
   const lvl = LEVEL_MODES.includes(mode) ? level : '-';
   const n = count === null || count === undefined || count >= poolSize ? 'all' : String(count);
-  return [mode, lvl, region ?? 'world', n, maxTries, ...(countdown > 0 ? [`t${countdown}`] : []), ...(flagHint && mode === 'find' ? ['fh'] : [])].join('|'); // timed games have their own bests
+  return [mode, lvl, region ?? 'world', n, maxTries, ...(countdown > 0 ? [`t${countdown}`] : []), ...(flagHint && mode === 'find' ? ['fh'] : []), ...(isAnyOrder({ mode, anyOrder }) ? ['ao'] : [])].join('|'); // timed games have their own bests
 }
 
 // Is result `a` better than the standing best `b` (null: none yet)? More found; then more first-try; then a time beats no

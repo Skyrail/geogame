@@ -1,23 +1,24 @@
 // What the setup dock and the topic overlay say about the settings. Pure, no DOM.
 
 import { settingsRows } from './ui/game-panel.js';
-import { LEVEL_LABELS, hasCountdown, TOPICS, topicOf, modeInfo, kindTag } from './settings.js';
+import { LEVEL_LABELS, ORDER_LABELS, hasCountdown, TOPICS, topicOf, modeInfo, kindTag } from './settings.js';
 import { isBetter } from './stats.js';
 import { regionLabel } from './regions.js';
 import { plural } from './util.js';
 
 // Which settings rows the dock shows for a mode, in order. Same rules as ever: Level in the LEVEL_MODES, Flag hint in Find only,
 // no per-country countdown in Match the flags. Clock is always there (the stopwatch), Help only when it has something to hold.
-export function dockRows(mode) {
-  const r = settingsRows(mode);
-  return ['region', 'count', 'maxTries', ...(r.level ? ['level'] : []), 'clock', ...(r.flags || r.names || r.flagHint ? ['help'] : [])];
+// Order (who picks the next country) is Name the country's only.
+export function dockRows(mode, anyOrder = false) {
+  const r = settingsRows(mode, anyOrder);
+  return ['region', 'count', 'maxTries', ...(r.level ? ['level'] : []), ...(mode === 'name' ? ['order'] : []), 'clock', ...(r.flags || r.names || r.flagHint ? ['help'] : [])];
 }
 
-export const ROW_LABELS = { region: 'Region', count: 'Countries', maxTries: 'Tries', level: 'Level', clock: 'Clock', help: 'Help' };
+export const ROW_LABELS = { region: 'Region', count: 'Countries', maxTries: 'Tries', level: 'Level', order: 'Order', clock: 'Clock', help: 'Help' };
 
 // The Clock row: 'Off', 'Stopwatch', '20 s each' or 'Stopwatch · 20 s each'.
-export function clockSummary({ mode, timer, countdown }) {
-  const parts = [...(timer ? ['Stopwatch'] : []), ...(countdown > 0 && hasCountdown(mode) ? [`${countdown} s each`] : [])];
+export function clockSummary({ mode, timer, countdown, anyOrder = false }) {
+  const parts = [...(timer ? ['Stopwatch'] : []), ...(countdown > 0 && hasCountdown({ mode, anyOrder }) ? [`${countdown} s each`] : [])];
   return parts.length ? parts.join(' · ') : 'Off';
 }
 
@@ -36,6 +37,7 @@ export function rowValue(key, s, { counts = new Map(), total = 0 } = {}) {
     case 'count': return s.count === null || s.count >= pool ? `All ${pool}` : String(s.count);
     case 'maxTries': return String(s.maxTries);
     case 'level': return LEVEL_LABELS[s.level];
+    case 'order': return ORDER_LABELS[s.anyOrder ? 'you' : 'game'];
     case 'clock': return clockSummary(s);
     case 'help': return helpSummary(s);
     default: return '';

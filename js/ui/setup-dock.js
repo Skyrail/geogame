@@ -1,7 +1,7 @@
 // Step 2 of the start flow: the dock at the bottom with the topic's ways to play, a short list of settings rows (each opens a small
 // menu above the dock) and Play. Plain DOM, no game or map logic.
 
-import { DEFAULT_SETTINGS, TRIES_OPTIONS, COUNT_OPTIONS, COUNTDOWN_OPTIONS, LEVEL_OPTIONS, LEVEL_LABELS, LEVEL_DESCRIPTIONS, normaliseSettings, topicById, topicOf } from '../settings.js';
+import { DEFAULT_SETTINGS, TRIES_OPTIONS, COUNT_OPTIONS, COUNTDOWN_OPTIONS, LEVEL_OPTIONS, LEVEL_LABELS, LEVEL_DESCRIPTIONS, ORDER_LABELS, ORDER_NOTE, normaliseSettings, topicById, topicOf } from '../settings.js';
 import { dockRows, ROW_LABELS, rowValue } from '../setup-rows.js';
 import { settingsRows, regionChoices, bestLine } from './game-panel.js';
 
@@ -11,6 +11,7 @@ const FIELDS = {
   count: [{ key: 'count', legend: 'Countries', choices: COUNT_OPTIONS.map((v) => [v === null ? 'all' : String(v), v === null ? 'All' : String(v)]), parse: (v) => (v === 'all' ? null : Number(v)), value: (v) => (v === null ? 'all' : String(v)) }],
   maxTries: [{ key: 'maxTries', legend: 'Tries', choices: TRIES_OPTIONS.map((v) => [String(v), String(v)]), parse: Number, value: String }],
   level: [{ key: 'level', legend: 'Difficulty', choices: LEVEL_OPTIONS.map((v) => [v, LEVEL_LABELS[v]]), parse: (v) => v, value: (v) => v, desc: true }],
+  order: [{ key: 'anyOrder', legend: 'Order', choices: [['game', ORDER_LABELS.game], ['you', ORDER_LABELS.you]], parse: (v) => v === 'you', value: (v) => (v ? 'you' : 'game'), note: ORDER_NOTE }],
   clock: [
     onOff('timer', 'Timer'),
     { key: 'countdown', legend: 'Time per country', choices: COUNTDOWN_OPTIONS.map((v) => [String(v), v === 0 ? 'Off' : `${v} s`]), parse: Number, value: String, when: (r) => r.countdown },
@@ -60,7 +61,7 @@ export function initSetupDock(doc = document, win = window) {
 
   function renderRows() {
     rowButtons.clear();
-    rowsBox.replaceChildren(...dockRows(settings.mode).map((key) => {
+    rowsBox.replaceChildren(...dockRows(settings.mode, settings.anyOrder).map((key) => {
       const b = make('button', 'setup-row');
       b.type = 'button';
       b.dataset.row = key;
@@ -87,12 +88,13 @@ export function initSetupDock(doc = document, win = window) {
       seg.append(label);
     }
     set.append(seg);
-    if (g.desc) { set.append(desc); }
+    if (g.desc) set.append(desc);
+    if (g.note) set.append(make('p', 'opt-desc', g.note));
     return set;
   }
 
   function buildMenu(key) {
-    const r = settingsRows(settings.mode);
+    const r = settingsRows(settings.mode, settings.anyOrder);
     if (key === 'region') {
       const wrap = make('div', 'menu-field');
       const label = make('label', '', 'Region');

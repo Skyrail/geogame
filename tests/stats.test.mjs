@@ -143,3 +143,14 @@ test('recordGame: a timed game sets its own best and never touches the untimed o
   assert.deepEqual(Object.keys(r.stats.bests).sort(), ['find|-|world|all|3', 'find|-|world|all|3|t20']);
   assert.equal(r.stats.bests['find|-|world|all|3'].firstTry, 8);
 });
+
+// --- M21: any-order games have their own bests
+test('bestKey: an any-order Name game adds |ao last; existing keys are unchanged', () => {
+  const s = { mode: 'name', level: 'hard', region: 'europe', count: null, maxTries: 3 };
+  assert.equal(bestKey(s, 46), 'name|hard|europe|all|3');
+  assert.equal(bestKey({ ...s, anyOrder: false }, 46), 'name|hard|europe|all|3');
+  assert.equal(bestKey({ ...s, anyOrder: true }, 46), 'name|hard|europe|all|3|ao');
+  assert.equal(bestKey({ ...s, anyOrder: true, countdown: 20 }, 46), 'name|hard|europe|all|3|ao'); // no countdown in any order
+  assert.equal(bestKey({ ...s, countdown: 20 }, 46), 'name|hard|europe|all|3|t20');
+  assert.equal(bestKey({ ...s, mode: 'find', anyOrder: true }, 46), 'find|-|europe|all|3'); // ignored outside Name the country
+});

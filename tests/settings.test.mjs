@@ -24,7 +24,7 @@ test('invalid values fall back to the default for that key only', () => {
 
 test('unknown keys are dropped; input is not mutated', () => {
   const raw = { maxTries: 4, extra: 1 };
-  assert.deepEqual(normaliseSettings(raw), { mode: 'find', level: 'medium', maxTries: 4, timer: true, count: null, region: null, showFlags: true, showNames: true, countdown: 0, flagHint: false });
+  assert.deepEqual(normaliseSettings(raw), { mode: 'find', level: 'medium', maxTries: 4, timer: true, count: null, region: null, showFlags: true, showNames: true, countdown: 0, flagHint: false, anyOrder: false });
   assert.deepEqual(raw, { maxTries: 4, extra: 1 });
 });
 
@@ -240,4 +240,37 @@ test('Match the flags: no countdown anywhere (settings line, best key, row)', ()
   assert.equal(settingsRows('flag-match').level, false);
   assert.equal(settingsRows('flag-match').flags, false);
   assert.equal(settingsRows('flag-match').names, true);
+});
+
+// --- M21: Name the country in any order
+import { isAnyOrder, hasCountdown as hasCountdownFor, ORDER_LABELS } from '../js/settings.js';
+
+test('anyOrder: Off by default; booleans kept; anything else is Off', () => {
+  assert.equal(normaliseSettings(null).anyOrder, false);
+  assert.equal(normaliseSettings({ anyOrder: true }).anyOrder, true);
+  for (const bad of ['yes', 1, null, undefined, []]) assert.equal(normaliseSettings({ anyOrder: bad }).anyOrder, false);
+  assert.equal(normaliseSettings(JSON.parse(JSON.stringify(normaliseSettings({ mode: 'name', anyOrder: true })))).anyOrder, true);
+});
+
+test('anyOrder only means something in Name the country', () => {
+  assert.equal(isAnyOrder({ mode: 'name', anyOrder: true }), true);
+  for (const mode of MODE_OPTIONS.filter((m) => m !== 'name')) assert.equal(isAnyOrder({ mode, anyOrder: true }), false, mode);
+  assert.equal(isAnyOrder({ mode: 'name', anyOrder: false }), false);
+  assert.deepEqual(Object.keys(ORDER_LABELS), ['game', 'you']);
+});
+
+test('hasCountdown takes the settings: not Match the flags, not any-order games', () => {
+  assert.equal(hasCountdownFor({ mode: 'find' }), true);
+  assert.equal(hasCountdownFor({ mode: 'name', anyOrder: false }), true);
+  assert.equal(hasCountdownFor({ mode: 'name', anyOrder: true }), false);
+  assert.equal(hasCountdownFor({ mode: 'find', anyOrder: true }), true); // the option is ignored outside Name the country
+  assert.equal(hasCountdownFor({ mode: 'flag-match' }), false);
+});
+
+test('describeSettings: any order is the last part, and only for Name the country; its countdown is ignored', () => {
+  const base = { mode: 'name', level: 'medium', region: 'europe', count: null, maxTries: 3, timer: true };
+  assert.equal(describeSettings(base, 46), 'Name the country (medium) · Europe: all 46 countries · 3 tries · timer on');
+  assert.equal(describeSettings({ ...base, anyOrder: true }, 46), 'Name the country (medium) · Europe: all 46 countries · 3 tries · timer on · any order');
+  assert.equal(describeSettings({ ...base, anyOrder: true, countdown: 20 }, 46), 'Name the country (medium) · Europe: all 46 countries · 3 tries · timer on · any order');
+  assert.equal(describeSettings({ ...base, mode: 'find', anyOrder: true }, 46), 'Find the country · Europe: all 46 countries · 3 tries · timer on');
 });

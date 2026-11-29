@@ -710,7 +710,7 @@ function beginGame(kind = 'game', round = null, ids = null) {
   syncTimer();
 }
 
-const forMode = (s) => (hasCountdown(s.mode) ? s : { ...s, countdown: 0 }); // Match the flags has no countdown
+const forMode = (s) => (hasCountdown(s) ? s : { ...s, countdown: 0 }); // Match the flags and any-order games have no countdown
 function newGame() {
   settings = forMode({ ...prefs });
   beginGame();

@@ -58,12 +58,12 @@ export const MODE_BLURBS = {
 
 // Which option rows the start card shows for a mode: Difficulty for the modes with levels; Flags beside answers in Find, Name and the
 // capital modes (the flag modes always have flags); Country names on map in the LABEL_MODES.
-export const settingsRows = (mode) => ({
+export const settingsRows = (mode, anyOrder = false) => ({
   level: LEVEL_MODES.includes(mode),
   flags: ['find', 'name', 'capital-name', 'capital-find'].includes(mode),
   flagHint: mode === 'find',
   names: LABEL_MODES.includes(mode),
-  countdown: hasCountdown(mode),
+  countdown: hasCountdown({ mode, anyOrder }),
 });
 
 // Which parts of the game panel a mode shows. Pure, so it can be tested; setMode applies it.
