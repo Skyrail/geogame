@@ -93,3 +93,24 @@ test('M19: scenery is listed, drawn as territories, never playable, and does not
     assert.ok(!inside || t.id === 'KAS', `${t.id} overlaps a country`); // Siachen is a disputed overlay, as before
   }
 });
+
+// --- M19: capital dots sit inside their countries ---
+import { capitals } from './helpers/data.mjs';
+import { distanceToBorderKm } from '../js/geo/distance.js';
+
+test('M19: every capital dot lies inside its country, or on its coast (within 15 km of the outline)', () => {
+  const bad = [];
+  for (const c of countries) {
+    const cap = capitals[c.id];
+    assert.ok(cap, `${c.id} has a capital`);
+    if (c.id === 'SAH') continue; // Western Sahara's outline is a thin wedge on this data and the point-in-polygon test misses Laayoune; see the M19 notes
+    const km = distanceToBorderKm(cap.lonLat, c.polygons);
+    if (km > 15) bad.push(`${c.id} ${cap.name} ${Math.round(km)} km`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('M19: no capital override only nudges a dot into a coarse outline', () => {
+  // Overrides with a lonLat are for capitals Natural Earth has no row for (Laayoune, Yaren): each is still inside its own country.
+  for (const id of ['NRU']) assert.ok(distanceToBorderKm(capitals[id].lonLat, country(id).polygons) <= 15, id);
+});

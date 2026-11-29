@@ -134,3 +134,8 @@ test('microRadiusPx: a bigger ring for a coarse pointer, the old one otherwise',
   assert.equal(MICRO_RADIUS_PX, 10); // desktop unchanged
   assert.ok(MICRO_RADIUS_TOUCH_PX > MICRO_RADIUS_PX && MICRO_RADIUS_TOUCH_PX * 2 >= 32);
 });
+
+// M19 (1:10m): the list is pinned so a data change shows up. Vanuatu left it: its largest island is bigger at 1:10m (rule unchanged).
+test('the microstate list on the 1:10m data', () => {
+  assert.deepEqual([...ids].sort(), 'AND ATG BHR BHS BRB COM CPV DMA FSM GRD KIR KNA LCA LIE LUX MCO MDV MHL MLT MUS NRU PLW SGP SMR STP SYC TON TTO TUV VAT VCT WSM'.split(' '));
+});
