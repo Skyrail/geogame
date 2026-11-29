@@ -1,48 +1,103 @@
-/* Colour theme. Every colour in the game comes from these variables.
-   To change the look: edit the values below, or add a block that overrides some of them and select it with ?theme=name:
+/* Colour theme. Every colour in the game comes from these variables, in two full blocks: light (also the default) and dark.
+   The page picks one with data-theme="light" | "dark" on <html> before first paint (js/theme.js; a tiny script in index.html).
+   ?theme=name still wins for a session, so to add a look, add a block that overrides some of them:
 
      [data-theme="night"] { --ocean: #1b2a3a; --land: #3a4252; }
 
-   Anything a theme doesn't set falls back to the defaults here. */
-:root {
+   Anything a theme doesn't set falls back to the light values. tests/theme.test.mjs checks that both blocks define the same
+   variables and that the text pairs pass 4.5:1. */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
   /* Map */
   --ocean: #cfe6f5;
   --land: #e9e4d4;
   --territory: #dcd8ca;
   --border: #7a7568;
+  --land-in: #f6dfa8;        /* region preview: the countries inside the chosen region */
+  --land-out: #b9bcc0;       /* countries outside the region: grey and not clickable */
+  --edge-in: #a05f00;        /* region preview: their stronger border */
 
   /* Country states */
   --land-hover: #f2c46d;
   --correct: #8fd19e;
-  --wrong: #e88c8c;   /* brief flash after a wrong click */
-  --missed: #dc6464;  /* stays on countries you failed to find */
-  --outside: #b9bcc0; /* countries outside the chosen region */
-  --target: #ffe14d;  /* the country being asked in Name the country */
-  --highlight: #1f4fd1; /* outline of a country picked from the end-screen lists */
-  --countdown: #3a7bd5;     /* the per-country countdown bar */
-  --countdown-low: #c43c3c; /* … in its last 5 seconds */
+  --wrong: #e88c8c;          /* brief flash after a wrong click */
+  --missed: #dc6464;         /* stays on countries you failed to find */
+  --target: #ffe14d;         /* the country being asked in Name the country */
+  --highlight: #1f4fd1;      /* outline of a country picked from the end-screen lists */
+  --countdown: #3a7bd5;      /* the per-country countdown bar */
+  --countdown-low: #c43c3c;  /* … in its last 5 seconds */
   --capital-correct: #1d6b34; /* a capital's dot after a correct answer */
   --capital-missed: #8f1d1d;  /* … and after a reveal or on a missed country */
+  --dot-edge: #fff;          /* the ring round a capital's dot */
 
-  /* Panels, overlay and buttons */
-  --panel-bg: rgba(255, 255, 255, 0.95);
-  --panel-text: #222;
-  --text-muted: #555;
-  --text-soft: #444;
-  --card-bg: #fff;
-  --scrim: rgba(20, 30, 40, 0.45);
-  --shadow: rgba(0, 0, 0, 0.15);
-  --shadow-strong: rgba(0, 0, 0, 0.3);
-  --btn-bg: #fff;
-  --btn-hover: #f4f4f4;
-  --btn-text: #333;
-  --accent: #1a7f37;        /* Play / Next / Play again */
-  --accent-hover: #166c2f;
-  --accent-text: #fff;
-  --focus: #3b82f6;
+  /* Panels, docks and cards */
+  --panel: #ffffff;
+  --panel-2: #f4f1e8;        /* a quiet fill inside a panel: rows, chips, hovered buttons */
+  --line: #e1dccd;           /* panel borders and dividers */
+  --text: #1c1a14;
+  --muted: #5d584a;
+  --scrim: rgba(24, 30, 38, 0.42);
+  --shadow: rgba(20, 24, 30, 0.16);
+  --shadow-strong: rgba(20, 24, 30, 0.32);
+  --focus: #2563eb;
 
-  /* Message line */
-  --msg-wrong: #b42318;
-  --msg-correct: #1a7f37;
-  --msg-missed: #b42318;
+  /* Accent: Play, Next, Guess, selected choices */
+  --accent: #f0a92e;
+  --accent-hover: #e39a1a;
+  --accent-soft: #fff6e0;    /* a selected row's fill */
+  --accent-ink: #1a1300;     /* text on --accent */
+  --accent-strong: #a05f00;  /* accent as text or a border on a panel */
+
+  /* Results */
+  --ok: #3f9b57;
+  --ok-text: #1f6b36;
+  --bad: #d9534f;
+  --bad-text: #b42318;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --ocean: #14202b;
+  --land: #323d49;
+  --territory: #2a343e;
+  --border: #5a6675;
+  --land-in: #5b4a22;
+  --land-out: #222b34;
+  --edge-in: #f5b544;
+
+  --land-hover: #8c6a22;
+  --correct: #2f7a45;
+  --wrong: #a84a4a;
+  --missed: #a64343;
+  --target: #c9a21c;
+  --highlight: #7aa2ff;
+  --countdown: #5b9bf0;
+  --countdown-low: #ff7a73;
+  --capital-correct: #7be0a0;
+  --capital-missed: #ffa6a1;
+  --dot-edge: #14202b;
+
+  --panel: #1c232d;
+  --panel-2: #27303c;
+  --line: #374150;
+  --text: #eef0f3;
+  --muted: #a6b0bf;
+  --scrim: rgba(4, 8, 12, 0.6);
+  --shadow: rgba(0, 0, 0, 0.45);
+  --shadow-strong: rgba(0, 0, 0, 0.65);
+  --focus: #7aa2ff;
+
+  --accent: #f5b544;
+  --accent-hover: #ffc55e;
+  --accent-soft: #3b2f15;
+  --accent-ink: #1a1300;
+  --accent-strong: #f5b544;
+
+  --ok: #4cbf72;
+  --ok-text: #72d993;
+  --bad: #e5605b;
+  --bad-text: #ff908b;
 }

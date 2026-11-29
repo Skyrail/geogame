@@ -24,7 +24,7 @@ The start card has grown into a hodge-podge: 7 mode tiles in a 2 × 4 grid, ten 
 - `main.js` has a `homeBox` (the region's camera frame) and `fly(target)`.
 
 ## Hard rules
-- Vanilla JS/CSS/HTML; no new npm packages; static site. **No web fonts or other outside requests:** use a system font stack (see Decisions).
+- Vanilla JS/CSS/HTML; no new npm packages; static site. **No outside requests at runtime:** the two Google fonts are downloaded once and served from the repo (see Decisions).
 - **No new save version and no settings changes.** Settings keys, modes, best keys, the settings line, saves, history and exports are unchanged. The only new stored value is the theme pref.
 - Every mode, option and feature that works today still works: Continue / New game, practise weakest, review, stats, export / import, pause, map popover, countdown, flag hint, guess labels, touch input, `?debug`, `?theme=`.
 - Keep the existing element ids wherever an element survives (specs and `e2e/helpers.mjs` use them). When an id has to go, update the helpers in the same commit.
@@ -48,7 +48,7 @@ The start card has grown into a hodge-podge: 7 mode tiles in a 2 × 4 grid, ten 
 | Map controls | Top right, stacked: theme toggle, map options (globe), then a gap, then zoom in, zoom out and reset. All 44 × 44 with rounded corners, in panel colours. Pause sits at the top left during play only. |
 | Theme | New pref `theme`: `'auto'` (default), `'light'` or `'dark'`, stored in the prefs record. It's written only when not `'auto'`, so a record without it reads exactly as before, and it's exported and imported with the other prefs. `'auto'` follows `prefers-color-scheme`. The toggle cycles light ⇄ dark (an explicit choice; the stats panel's data section gets a "Match device" link to go back to auto). The theme applies as `data-theme="light"` or `"dark"` on `<html>` before first paint, from a tiny inline script in `index.html` that reads prefs. `?theme=` still wins for the session. |
 | Colour tokens | `css/theme.css` gets two full blocks, `[data-theme="light"]` (also `:root`) and `[data-theme="dark"]`, using the existing variable names where they fit, plus these new ones: `--panel`, `--panel-2`, `--line`, `--text`, `--muted`, `--accent` (amber `#f0a92e` light, `#f5b544` dark), `--accent-soft`, `--accent-ink` (`#1a1300`, text on accent), `--accent-strong` (accent as text or border: `#a05f00` light, `#f5b544` dark), `--ok`, `--bad`, `--bad-text`, `--land-in`, `--land-out`, `--edge-in`, `--scrim`, `--shadow`. Start from the values in the mockup. The map colours (ocean, land, borders, correct / wrong / missed, target, highlight, capital dots) get dark values too. A unit test parses `theme.css` and checks that both blocks define the same variables and that the text pairs pass 4.5:1. |
-| Type | A system font stack: `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` for everything, with headings at weight 700 and slightly tighter letter-spacing. The mockup's Space Grotesk / Inter aren't used, because they'd be outside requests or vendored fonts. |
+| Type | As in the mockup: **Space Grotesk** (500, 700) for headings, prompts, big numbers and the Play / Guess buttons, and **Inter** (400, 500, 600) for everything else. Both are OFL-licensed Google Fonts and are **vendored**: `tools/fetch-fonts.mjs` downloads the latin-subset variable `woff2` files once from the Google Fonts CSS2 API (the URLs it used are recorded in `fonts/CREDITS.md`), and they're committed under `fonts/` with `fonts/OFL.txt`. `@font-face` rules in `css/fonts.css` use `font-display: swap`, and `index.html` preloads both files. The fallbacks are `system-ui, sans-serif`. **Budget: `fonts/` ≤ 150 KB**, checked by a unit test. `npm run build` copies `fonts/` into the versioned asset folder; `e2e:dist` checks that they load and that no request leaves the site. |
 | Phones and tablets (M15) | **Portrait phone:** the topic tiles stack into full-width rows; the setup dock is a bottom sheet with How to play on top, Settings as a two-column grid of rows below, and Play full width at the bottom; the play dock is full width with the tray scrolling sideways (6 flags as today); the end panel is a bottom sheet that can be dragged up to full height. **Landscape phone (`max-height: 500px`):** the setup and play docks go into a left-hand column so the map keeps its height. Tablets use the desktop layout. |
 | Motion | The dock slides up and the overlay fades (about 200 ms). Both are off under `prefers-reduced-motion`. |
 
@@ -56,6 +56,9 @@ The start card has grown into a hodge-podge: 7 mode tiles in a 2 × 4 grid, ten 
 ```
 index.html                       // CHANGED: topic overlay, setup dock, play dock, end panel, controls, inline theme script
 css/theme.css                    // REWRITTEN: light and dark tokens
+css/fonts.css                    // NEW: @font-face for Space Grotesk and Inter
+fonts/*.woff2, fonts/OFL.txt, fonts/CREDITS.md   // NEW: vendored fonts
+tools/fetch-fonts.mjs            // NEW: one-off download, like fetch-flags.mjs
 css/main.css                     // REWRITTEN in places: docks, panels, menus, M15 layouts (split into css/ui.css if it passes ~800 lines)
 js/settings.js                   // CHANGED: TOPICS, topicOf, short mode labels
 js/store.js                      // CHANGED: theme pref (load, save, export, import)
@@ -65,14 +68,15 @@ js/ui/setup-dock.js              // NEW: How to play, settings rows and menus, r
 js/ui/game-panel.js              // CHANGED: start card code moves out; becomes the play dock; progressSegments
 js/ui/end-panel.js, flag-tray.js, stats-panel.js, pause-menu.js, map-menu.js   // CHANGED
 js/main.js                       // CHANGED: overlay → dock → play flow, region preview, theme
-tests/topics.test.mjs, tests/theme.test.mjs, tests/progress.test.mjs   // NEW; plus settings, store, game-panel tests
+tests/topics.test.mjs, tests/theme.test.mjs, tests/progress.test.mjs, tests/fonts.test.mjs   // NEW; plus settings, store, game-panel tests
 e2e/topic-flow.spec.mjs, e2e/theme.spec.mjs, e2e/region-preview.spec.mjs   // NEW; start-card, touch-layout, touch-targets and others updated
 e2e/helpers.mjs                  // CHANGED: start a game through topic → mode → Play
 README.md
 ```
 
 ## Steps
-1. **Theme tokens and switch.** Rewrite `theme.css` with light and dark blocks and move every colour in `main.css` onto the tokens; add the system font stack; add `js/theme.js`, the theme pref and the inline pre-paint script; put the toggle with the map controls and restyle those controls. The layout is otherwise unchanged. Unit tests: token parity and contrast, theme pref normalising, export / import round trip. Spec (`theme.spec.mjs`): auto follows an emulated `prefers-color-scheme`, the toggle persists across a reload, `?theme=` wins.
+1. **Theme tokens, fonts and switch.** Rewrite `theme.css` with light and dark blocks and move every colour in `main.css` onto the tokens; add `js/theme.js`, the theme pref and the inline pre-paint script; put the toggle with the map controls and restyle those controls. The layout is otherwise unchanged. Unit tests: token parity and contrast, theme pref normalising, export / import round trip. Spec (`theme.spec.mjs`): auto follows an emulated `prefers-color-scheme`, the toggle persists across a reload, `?theme=` wins.
+   Also vendor the fonts: `tools/fetch-fonts.mjs`, `fonts/` (woff2, `OFL.txt`, `CREDITS.md`), `css/fonts.css`, preload links, and the build copying them. Unit tests: the font files exist, `fonts/` is under budget, every `@font-face` `src` points at a committed file. Spec: both families are loaded (`document.fonts.check`) and no request goes to another host.
 2. **Topics in settings.** `TOPICS`, `topicOf` and the short labels, with unit tests. No UI change yet.
 3. **Pick a topic overlay.** New overlay with the tiles and the saved-game strip (Continue / New game). Clicking a tile opens the old options UI for now (temporary), so every spec keeps passing. Update `e2e/helpers.mjs` to start games through a topic. Specs: tiles show each topic's best; Continue and New game work from the strip.
 4. **Setup dock.** The dock with How to play, settings rows and their menus, Play and Practise, ‹ Topics and Esc. The old option rows and Projection / Centre come off the start card. Unit tests: which rows show for each mode; the Clock and Help row summaries. Specs (`topic-flow.spec.mjs`): the last-used mode per topic is remembered; every option still changes the game and its settings line; hidden rows match today's rules (no countdown in Match, Level only in level modes, Flag hint only in Find). `start-card.spec.mjs` is rewritten for the new flow.
@@ -88,6 +92,7 @@ README.md
 - [ ] Every setting still applies and shows only when today's rules allow (unit + spec)
 - [ ] Region preview greys outside countries and flies to the region (spec)
 - [ ] Projection and centre are only in the map popover, and still work (spec)
+- [ ] Space Grotesk and Inter load from the site itself, under 150 KB, with no outside requests (unit + spec)
 - [ ] Light and dark themes, auto by default, toggle persists, `?theme=` still works (spec)
 - [ ] Both themes define the same tokens and pass contrast (unit)
 - [ ] Saves, bests, history and exports from before still load and Continue (spec)
@@ -95,7 +100,7 @@ README.md
 - [ ] `node --test`, `npm run e2e` and `npm run e2e:dist` pass
 
 ## Known quirks (accepted)
-- The system font differs by platform, so headings look a little different on macOS, Windows and Android.
+- The fonts add up to about 150 KB to the first load. With `swap`, text can show briefly in the fallback font before they arrive.
 - Rounds over 50 questions show a summary bar rather than one segment per question.
 
 ## Out of scope (later)

@@ -16,7 +16,8 @@ import { mulberry32 } from './rng.js';
 import { createTimer } from './timer.js';
 import { createCountdown } from './countdown.js';
 import { isNarrow, coverInset, watchSheet } from './layout.js';
-import { loadGame, saveGame, clearGame, loadPrefs, savePrefs, loadMapPrefs, saveMapPrefs, loadStats, saveStats, clearStats, readExportParts, applyImport } from './store.js';
+import { initTheme } from './theme.js';
+import { loadGame, saveGame, clearGame, loadPrefs, savePrefs, loadMapPrefs, saveMapPrefs, loadThemePref, saveThemePref, loadStats, saveStats, clearStats, readExportParts, applyImport } from './store.js';
 import { buildExport, exportFileName, parseImport, mergeStats, describeImport, describeGame } from './transfer.js';
 import { downloadText } from './ui/download.js';
 import { bestKey, recordGame, formatBest, weakest, hasAnyStats } from './stats.js';
@@ -108,7 +109,7 @@ svg.addEventListener('click', (e) => {
 
 // --- The game (Find the country, Name the country, Name the flag, or Pick the flag) ---
 const params = new URLSearchParams(location.search);
-if (params.get('theme')) document.documentElement.dataset.theme = params.get('theme'); // see css/theme.css
+const themeCtl = initTheme({ choice: loadThemePref(), forced: params.get('theme'), onChange: saveThemePref }); // see css/theme.css
 const seedParam = params.get('seed');
 const seed = seedParam !== null && seedParam !== '' && Number.isFinite(Number(seedParam)) ? Number(seedParam) : null;
 const byId = new Map(countries.map((c) => [c.id, c]));
@@ -203,12 +204,13 @@ function applyImportChoices({ stats: statsChoice, game: gameChoice }) {
   const { parts } = r;
   const newStats = parts.stats ? (statsChoice === 'merge' ? mergeStats(stats, parts.stats) : parts.stats) : null;
   const newGame = parts.game && gameChoice !== 'keep' ? parts.game : null;
-  if (!applyImport({ game: newGame, settings: parts.prefs?.settings ?? null, map: parts.prefs?.map ?? null, stats: newStats })) {
+  if (!applyImport({ game: newGame, settings: parts.prefs?.settings ?? null, map: parts.prefs?.map ?? null, theme: parts.prefs?.theme ?? null, stats: newStats })) {
     return { ok: false, error: "Couldn't save that: the browser refused to store it" };
   }
   stats = loadStats();
   prefs = loadPrefs();
   if (parts.prefs?.map) applyMapChoice(parts.prefs.map);
+  if (parts.prefs?.theme) themeCtl.refresh(parts.prefs.theme);
   importedSomething = true;
   const did = [newStats && (statsChoice === 'merge' ? 'stats (merged)' : 'stats'), parts.prefs && 'settings', newGame && 'saved game'].filter(Boolean);
   return { ok: true, message: did.length ? `Imported: ${did.join(', ')}` : 'Nothing imported: your saved game was kept', stats, hasSavedGame: loadGame() !== null };
@@ -218,7 +220,7 @@ const statsPanel = initStatsPanel({
     if (importedSomething) { importedSomething = false; showStartCard(); } // Continue, Best line, Practise and the options follow the import
     panel.focusStart();
   },
-  onReset: resetStats, onExport: exportData, onPrepareImport: prepareImport, onApplyImport: applyImportChoices,
+  onThemeAuto: () => themeCtl.set('auto'), onReset: resetStats, onExport: exportData, onPrepareImport: prepareImport, onApplyImport: applyImportChoices,
 });
 const pauseMenu = initPauseMenu({
   onPause: pause,

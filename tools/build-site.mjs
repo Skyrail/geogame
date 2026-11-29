@@ -3,7 +3,7 @@
 // Layout of the output (default dist/):
 //   index.html       the page, its three tags pointed at <version>/
 //   version.txt      the version, shown in the ?debug panel
-//   <version>/       css/, js/, data/, flags/: every other file, in a folder named per release, so a new
+//   <version>/       css/, js/, data/, flags/, fonts/: every other file, in a folder named per release, so a new
 //                    release busts every cached file at once (data and flags resolve against the module).
 // The version is the short commit hash, plus -dirty when the working tree has uncommitted changes.
 import { execFileSync } from 'node:child_process';
@@ -14,10 +14,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 export const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 // The allowlist: only these are copied, so new dev files never leak into a build.
-export const RUNTIME_DIRS = ['css', 'js', 'data', 'flags'];
+export const RUNTIME_DIRS = ['css', 'js', 'data', 'flags', 'fonts'];
 
-// The three tags in index.html that point into the versioned folder.
+// The tags in index.html that point into the versioned folder.
 const TAGS = [
+  ['href="fonts/space-grotesk.woff2"', (v) => `href="${v}/fonts/space-grotesk.woff2"`],
+  ['href="fonts/inter.woff2"', (v) => `href="${v}/fonts/inter.woff2"`],
+  ['href="css/fonts.css"', (v) => `href="${v}/css/fonts.css"`],
   ['href="css/theme.css"', (v) => `href="${v}/css/theme.css"`],
   ['href="css/main.css"', (v) => `href="${v}/css/main.css"`],
   ['src="js/main.js"', (v) => `src="${v}/js/main.js"`],

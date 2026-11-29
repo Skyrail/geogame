@@ -20,7 +20,7 @@ export function badgesFor(entry) {
 //     statsConflict (the file has stats and this browser already has some), game: { file, here } | null (here: a saved game exists) }
 //   onApplyImport({ stats: 'merge' | 'replace' | undefined, game: 'replace' | 'keep' | undefined })
 //     → { ok: true, message, stats, hasSavedGame } or { ok: false, error }
-export function initStatsPanel({ onClose, onReset, onExport, onPrepareImport, onApplyImport } = {}, doc = document) {
+export function initStatsPanel({ onClose, onReset, onExport, onPrepareImport, onApplyImport, onThemeAuto } = {}, doc = document) {
   const $ = (id) => doc.getElementById(id);
   const overlay = $('stats-overlay'), bestsEl = $('stats-bests'), recentEl = $('stats-recent'), missedEl = $('stats-missed');
   const modeSelect = $('stats-mode'), resetBtn = $('stats-reset'), closeBtn = $('stats-close');
@@ -225,6 +225,7 @@ export function initStatsPanel({ onClose, onReset, onExport, onPrepareImport, on
   goBtn.addEventListener('click', () => { if (!goBtn.disabled) apply(); });
   cancelBtn.addEventListener('click', () => { closeCard(); importBtn.focus(); });
   exportAll.addEventListener('click', () => onExport?.('everything'));
+  $('theme-auto')?.addEventListener('click', () => onThemeAuto?.());
   exportGame.addEventListener('click', () => { if (!exportGame.disabled) onExport?.('game'); });
   modeSelect.addEventListener('change', () => data && renderMissed(data));
   closeBtn.addEventListener('click', () => panel.close());

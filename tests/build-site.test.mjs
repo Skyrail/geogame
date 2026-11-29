@@ -17,17 +17,19 @@ test('build: index.html and version.txt on top, everything else under <version>/
   const r = build({ out, version: 'test' });
   assert.equal(r.version, 'test');
   assert.deepEqual(readdirSync(out).sort(), ['index.html', 'test', 'version.txt']);
-  assert.deepEqual(readdirSync(join(out, 'test')).sort(), ['css', 'data', 'flags', 'js']);
+  assert.deepEqual(readdirSync(join(out, 'test')).sort(), ['css', 'data', 'flags', 'fonts', 'js']);
   assert.equal(readFileSync(join(out, 'version.txt'), 'utf8'), 'test\n');
   assert.equal(r.files, filesIn(out).length);
 });
 
-test('build: the three tags point into the versioned folder', () => {
+test('build: the tags point into the versioned folder', () => {
   const html = readFileSync(join(out, 'index.html'), 'utf8');
   assert.ok(html.includes('<link rel="stylesheet" href="test/css/theme.css">'));
+  assert.ok(html.includes('<link rel="stylesheet" href="test/css/fonts.css">'));
+  assert.ok(html.includes('href="test/fonts/inter.woff2"') && html.includes('href="test/fonts/space-grotesk.woff2"'));
   assert.ok(html.includes('<link rel="stylesheet" href="test/css/main.css">'));
   assert.ok(html.includes('<script type="module" src="test/js/main.js"></script>'));
-  assert.ok(!/(?:href|src)="(?:css|js)\//.test(html));
+  assert.ok(!/(?:href|src)="(?:css|js|fonts)\//.test(html));
 });
 
 test('build: every runtime file is copied byte for byte, and nothing else', () => {
@@ -57,7 +59,7 @@ test('build: rejects unsafe versions and the repo root as the output', () => {
 });
 
 test('rewriteIndex fails unless each tag is there exactly once', () => {
-  const ok = '<link rel="stylesheet" href="css/theme.css"><link rel="stylesheet" href="css/main.css"><script type="module" src="js/main.js"></script>';
+  const ok = '<link href="fonts/space-grotesk.woff2"><link href="fonts/inter.woff2"><link rel="stylesheet" href="css/fonts.css"><link rel="stylesheet" href="css/theme.css"><link rel="stylesheet" href="css/main.css"><script type="module" src="js/main.js"></script>';
   assert.ok(rewriteIndex(ok, 'v1').includes('src="v1/js/main.js"'));
   assert.throws(() => rewriteIndex(ok.replace('css/main.css', 'css/other.css'), 'v1'), /css\/main\.css.*0 times/);
   assert.throws(() => rewriteIndex(ok + '<script type="module" src="js/main.js"></script>', 'v1'), /js\/main\.js.*2 times/);

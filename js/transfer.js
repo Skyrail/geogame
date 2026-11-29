@@ -4,6 +4,7 @@
 
 import { normaliseSave } from './store.js';
 import { normaliseMapPrefs } from './map-prefs.js';
+import { normaliseTheme, DEFAULT_THEME } from './theme-pref.js';
 import { MODE_OPTIONS, MODE_LABELS, LEVEL_MODES, normaliseSettings, kindTag } from './settings.js';
 import { parseStats, isBetter, hasAnyStats, HISTORY_LIMIT, STATS_VERSION } from './stats.js';
 import { isObject, plural } from './util.js';
@@ -26,14 +27,14 @@ export function exportFileName(kind, date) {
   return kind === 'game' ? `geogame-game-${d}.json` : `geogame-${d}.json`;
 }
 
-// parts: { game, prefs, map, stats }, each as read from storage or null when there is none (`prefs` is the settings object, `map` the
-// projection and centre).
+// parts: { game, prefs, map, theme, stats }, each as read from storage or null when there is none (`prefs` is the settings object, `map` the
+// projection and centre, `theme` 'auto' | 'light' | 'dark', left out when 'auto').
 // kind: 'everything' | 'game' (only the saved game). Parts that don't exist are left out. → the file object.
-export function buildExport({ game = null, prefs = null, map = null, stats = null } = {}, kind, now) {
+export function buildExport({ game = null, prefs = null, map = null, theme = null, stats = null } = {}, kind, now) {
   const file = { app: APP, v: FILE_VERSION, kind: kind === 'game' ? 'game' : 'everything', exportedAt: now.toISOString() };
   if (game) file.game = game;
   if (file.kind === 'everything') {
-    if (prefs) file.prefs = map ? { settings: prefs, map } : { settings: prefs };
+    if (prefs) file.prefs = { settings: prefs, ...(map ? { map } : {}), ...(theme && normaliseTheme(theme) !== DEFAULT_THEME ? { theme: normaliseTheme(theme) } : {}) };
     if (stats && hasAnyStats(stats)) file.stats = stats;
   }
   return file;
@@ -69,7 +70,7 @@ export function parseImport(text, { canRestore = () => true } = {}) {
   }
   if (data.kind !== 'game') {
     if (data.prefs !== undefined) {
-      if (isObject(data.prefs) && isObject(data.prefs.settings)) parts.prefs = { settings: normaliseSettings(data.prefs.settings), ...(isObject(data.prefs.map) ? { map: normaliseMapPrefs(data.prefs.map) } : {}) };
+      if (isObject(data.prefs) && isObject(data.prefs.settings)) parts.prefs = { settings: normaliseSettings(data.prefs.settings), ...(isObject(data.prefs.map) ? { map: normaliseMapPrefs(data.prefs.map) } : {}), ...(data.prefs.theme !== undefined ? { theme: normaliseTheme(data.prefs.theme) } : {}) };
       else left.push('settings (not valid)');
     }
     if (data.stats !== undefined) {
