@@ -37,6 +37,8 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 | 16 | Packaging and hosting: `npm run build` → `dist/` with a versioned asset folder, `npm run release` (tests + full specs against `dist/` under `/geogame/` + zip), GitHub Pages workflow | ✅ Done | `design/milestone-16.md`, `design/milestone-16-notes.md` |
 | 17 | More projections: Equal Earth (default), Mercator and Winkel Tripel, plus a centre country; chosen on the start card or from a map button mid-game; prefs only (not in saves or bests) | ✅ Done | `design/milestone-17.md`, `design/milestone-17-notes.md` |
 | 18 | Name and flag extras: guessed countries named on the map, more alt names, "Match the flags" (seventh mode: drag flags onto the map), opt-in flag hint in Find with its own bests | ✅ Done | `design/milestone-18.md`, `design/milestone-18-notes.md` |
+| 19 | Detailed map data: Natural Earth 1:10m everywhere, all islands kept, compact delta-encoded `countries.json` (≤ 2.5 MB) | ✅ Done | `design/milestone-19.md`, `design/milestone-19-notes.md` |
+| 20 | GUI redesign: "Pick a topic" overlay (Countries, Flags, Capitals), setup dock with region preview on the map, one play dock for every mode, end-of-game side panel; light and dark themes | 📝 Planned | `design/milestone-20.md` |
 
 **M1 extras** (beyond its brief): dependencies and territories are drawn as non-interactive scenery, so the map looks complete. `tools/serve.mjs` replaces `python3 -m http.server`.
 
@@ -134,6 +136,8 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 
 **M17 changes** (from its brief): Equal Earth, Mercator and Winkel Tripel, and a centre (Greenwich or Pacific, the two seams that cut no played country), chosen on the start card or from a globe button; prefs only (`map` in `geogame.v1.prefs`, exported with them). `data/countries.json` rings are now whole (longitudes run past ±180°, Russia to 190°), stitched by `tools/stitch.mjs` and cut at the real seam at draw time by `js/map/seam.js`. The projection and centre are selects, not radios or a country picker. Details in `design/milestone-17-notes.md`.
 
+**M19 changes** (from its brief): Natural Earth 1:10m with every island kept (Maldives 1 → 176 polygons, Kiribati 4 → 35, Marshall Islands 1 → 22), a compact `version: 2` data file read through `decodeMap`, new 1:10m features merged (Baikonur, the Cyprus bases and buffer zone, Guantanamo) or drawn as scenery, tolerance 0.008° to hold render times, `TOUCH_KM` 5 → 2. Details, timings and changed tests in `design/milestone-19-notes.md`.
+
 **M18 changes** (from its brief): more alt names (no endonyms); wrong guesses named on the map in Name the country and Name the capital (`setGuessLabels`, always shown); an opt-in Find flag hint (`flagHint`, its own bests `|fh`); and a seventh mode, **Match the flags** (`js/modes/flag-match.js`, `js/ui/flag-tray.js`): a tray of flags dragged (or selected, then clicked) onto the map, each flag with its own tries. Pick the flag no longer gives a first-letter hint. Match the flags has its own small core instead of changing `round.js`. Details in `design/milestone-18-notes.md`.
 
 **M16 changes** (from its brief): packaging and hosting, built in the brief's seven steps (commits `7084d8b`, `0df5007`, `9aab0e6`, `dae0604`, `e295dee`, `7a065a9`, then the docs). Details and the ticked checklist are in `design/milestone-16-notes.md`.
@@ -209,8 +213,8 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 - The allowlist and name overrides live in `tools/country-list.mjs`.
 
 ## Map
-- **Data:** Natural Earth 1:50m admin-0 (public domain).
-  - `tools/build-map.mjs` simplifies the outlines (0.005°) and writes `data/countries.json` (≈ 1.4 MB), which is committed.
+- **Data:** Natural Earth 1:10m admin-0 (public domain), since M19.
+  - `tools/build-map.mjs` thins the outlines (0.008°, every island kept) and writes `data/countries.json` (version 2: flat delta-encoded rings in thousandths of a degree, ≈ 1.4 MB; `js/map/data.js` decodes it), which is committed. The build fails over 2.5 MB or on a source feature it doesn't know.
   - Each country has `{ id (ISO A3), iso2, name, altNames[], subregion, polygons }`, with polygons as a lon/lat MultiPolygon. There's also a separate `territories` list. `altNames` is empty for every country: alternative names live in `ALT_NAMES` in `js/names.js` (M7).
 - **Projection:** Equal Earth. Every projection shares one interface, so more can be added later:
   `{ name, project([lon, lat]) → [x, y], invert([x, y]) → [lon, lat] }`
@@ -289,6 +293,7 @@ js/map/hit-test.js                 // event → { id, lonLat }
 js/map/projections/equal-earth.js, mercator.js, winkel-tripel.js // M17
 js/map/projections/index.js        // PROJECTIONS, centred(projection, lon0), CENTRES (M17)
 js/map/seam.js                     // pure: cut whole rings at the map's seam (M17)
+js/map/data.js                     // pure: encode / decode the version-2 map file (M19)
 js/map-prefs.js                    // projection and centre prefs: normalise, labels (M17)
 js/ui/map-menu.js                  // shared Map controls, the globe button and popover (M17)
 tools/stitch.mjs                   // sews the ±180° cuts back together for build-map (M17)
@@ -328,6 +333,6 @@ e2e/*.spec.mjs, e2e/helpers.mjs    // Playwright specs, npm run e2e (M9)
 - **Flag extras** (after M8; the "match all" round and the Find flag hint are M18): tuning `SIMILAR_GROUPS` from play data, smarter label placement (shorter names for long ones; anchors that stay inside concave countries are done, `d49659d`) and a labels toggle for other modes (Country names on map, after M10, covers the flag and capital modes).
 - **Test extras** (after M9): visual snapshot baselines, Firefox/WebKit projects (the end-of-project cross-browser pass), CI, accessibility scanning.
 - **More projections** beyond M17's three (Natural Earth was considered and dropped), a rotatable globe, latitude centring and separate bests per projection.
-- **More detailed map data: Natural Earth 1:10m instead of 1:50m.** Small island nations (Polynesia, Micronesia, the Caribbean) lose their shape and show as shapeless dots. Two build choices make it worse: `tools/build-map.mjs` simplifies every ring at 0.005°, and it drops island rings under 0.005 deg² (except a country's largest), so most of Tonga's, Samoa's or Kiribati's islands never reach the map. Options to weigh: 1:10m everywhere, or 1:10m (or lighter simplification and no island dropping) only for small countries. Watch the data size (≈ 1.4 MB today), load time, and the cost of drawing three world copies and re-rendering when M17 switches projection or centre. Capital dots already use 1:10m points, so they'd line up better with the outlines. Microstate click circles stay as they are.
+- ✅ **More detailed map data:** done in M19 (Natural Earth 1:10m, every island kept). Still open: level-of-detail switching by zoom, which would bring the projection and centre switches back to the 1:50m times.
 - **Explore mode:** a no-pressure way to browse the map. Country names are on (the M8 labels), and clicking or tapping a country shows a card with its flag, name, capital (with the M12 dot) and region. No questions, no tries, no timer or countdown, no score, and nothing recorded in stats or bests. Could be an eighth start-card tile or a separate button, and could honour the Region option so you can explore one area. It reuses the existing labels, capital dot and flag images, plus M17's projection and centre.
 - Languages.

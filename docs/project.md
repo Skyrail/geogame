@@ -10,6 +10,7 @@ Keep it concise. Friendly tone. Vanilla JS and CSS, no external dependencies. Ke
 - For browser testing, use the dev server at `localhost:8080` (`node tools/serve.mjs 8080`).
 - From M10 on, verify with specs shipped alongside each feature (`e2e/`, `npm run e2e`). Use the built-in browser only for a quick look at new visuals or to debug failing specs, not a full manual walk.
 - Commits: one brief step per commit, with that step's specs and unit tests.
+- **The `.md` files in this `docs/` folder are the source of truth** for the design docs (since 2026-11-29). Read and update them here; don't copy them to or sync them with the claude.ai Project's docs.
 
 ## Environment notes
 - Repo: `/Users/aled/workspace/geogame` (static site, vanilla ES modules; the only npm dependency is dev-only `@playwright/test`).

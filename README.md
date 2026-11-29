@@ -212,14 +212,13 @@ The site then lives at `https://<user>.github.io/<repo>/`. If a run fails, its P
 `data/countries.json` is committed, so this is only needed to change the data.
 
 ```
-node tools/build-map.mjs tools/source/ne_50m_admin_0_countries.geojson
+node tools/build-map.mjs tools/source/ne_10m_admin_0_countries.geojson
 ```
 
-Download `ne_50m_admin_0_countries.geojson` from
+Download `ne_10m_admin_0_countries.geojson` (about 13 MB) from
 [natural-earth-vector](https://github.com/nvkelso/natural-earth-vector/tree/master/geojson)
 into `tools/source/` (git-ignored). The script keeps the 198 countries listed in `tools/country-list.mjs`,
-merges Somaliland into Somalia and Northern Cyprus into Cyprus, simplifies the outlines and exits non-zero
-if any of the 198 is missing.
+merges Somaliland into Somalia, Northern Cyprus, the Akrotiri and Dhekelia bases and the U.N. buffer zone into Cyprus, Baikonur into Kazakhstan and Guantanamo Bay into Cuba, draws everything else (dependencies, disputed or unclaimed spots) as non-clickable scenery, thins the outlines (0.008°, every island kept) and writes the compact version-2 format (`js/map/data.js`). It exits non-zero if any of the 198 is missing, if the source has a feature that is in none of those lists, or if the file is over 2.5 MB.
 
 ## Capitals data
 
@@ -235,5 +234,5 @@ The script lists any country with no capital or several and exits non-zero, so n
 
 ## Data
 
-Country outlines come from [Natural Earth](https://www.naturalearthdata.com/) 1:50m admin-0 countries
+Country outlines come from [Natural Earth](https://www.naturalearthdata.com/) 1:10m admin-0 countries
 (public domain), natural-earth-vector `VERSION` 5.2.0-pre.

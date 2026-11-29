@@ -1,11 +1,11 @@
 # Geography Browser Game: project docs
 
-A copy of the project's design docs, kept in the repo so they can be read outside claude.ai. The claude.ai Project holds the originals; last synced on 2026-11-28 (after M16).
+The project's design docs. **These files are the source of truth** (since 2026-11-29): read and edit them here, not in the claude.ai Project, and don't keep a second copy in sync.
 
 - `project.md`: project description, instructions and working preferences.
 - `design/first-steps.md`: overall design, constraints, milestone table, per-milestone changes and summaries, file layout, and the "Later" list. **Start here.**
-- `design/milestone-N.md`: the build brief for each milestone (1–18), annotated as built.
-- `design/milestone-N-notes.md`: as-built notes (deviations, commits, ticked checklists, testing notes) for milestones 2 and 7–18.
+- `design/milestone-N.md`: the build brief for each milestone (1–19), annotated as built.
+- `design/milestone-N-notes.md`: as-built notes (deviations, commits, ticked checklists, testing notes) for milestones 2 and 7–19.
 
 ## Milestone status
 | # | Milestone | Status |
@@ -28,5 +28,6 @@ A copy of the project's design docs, kept in the repo so they can be read outsid
 | 16 | Packaging and hosting (dist/, release zip, GitHub Pages) | Done |
 | 17 | More projections (Equal Earth, Mercator, Winkel Tripel) and a centre country | Done |
 | 18 | Name and flag extras (guessed names on the map, more alt names, Match the flags, flag hint in Find) | Done |
+| 19 | Detailed map data (Natural Earth 1:10m, compact format) | Done |
 
 All milestone briefs and the table in `design/first-steps.md` now agree on status. Tests now: 410 unit (`node --test`) and 185 Playwright specs (`npm run e2e`, both projects; `npm run e2e:dist` runs the same specs against the build).
