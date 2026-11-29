@@ -33,24 +33,12 @@ export function centred(projection, lon0 = 0) {
   };
 }
 
-// The longitude that "centre on this country" uses: the area centroid of the country's largest polygon (flat lon/lat shoelace;
-// the data has longitudes unrolled past ±180, so Russia and Fiji are whole). A country with no polygons gives 0.
-export function centreLongitude(country) {
-  let best = null, bestArea = -1;
-  for (const polygon of country?.polygons ?? []) {
-    const ring = polygon[0];
-    let a = 0, cx = 0;
-    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-      const [xi, yi] = ring[i], [xj, yj] = ring[j];
-      const f = xj * yi - xi * yj;
-      a += f; cx += (xj + xi) * f;
-    }
-    if (Math.abs(a) > bestArea) { bestArea = Math.abs(a); best = { a, cx, ring }; }
-  }
-  if (!best) return 0;
-  const lon = Math.abs(best.a) < 1e-9 ? best.ring.reduce((s, p) => s + p[0], 0) / best.ring.length : best.cx / (3 * best.a);
-  return Math.round(wrapLon(lon) * 100) / 100;
-}
+// The centres a player can choose. Any meridian cuts some land, but these seams cut the least: Greenwich's (180°) runs through
+// Chukotka and Fiji, whose pieces are stitched and drawn whole; the Pacific one (150°E, seam at 30°W) runs through the Atlantic and
+// Greenland only, which is not one of the 198 countries. null is Greenwich.
+export const CENTRES = { pacific: { label: 'Pacific', lon0: 150 } };
+export const CENTRE_IDS = Object.keys(CENTRES);
+export const normaliseCentre = (id) => (typeof id === 'string' && Object.hasOwn(CENTRES, id) ? id : null);
 
-// The projection for a choice: `centreCountry` is a country object or null.
-export const buildProjection = (id, centreCountry = null) => centred(PROJECTIONS[normaliseProjection(id)], centreCountry ? centreLongitude(centreCountry) : 0);
+// The projection for a choice: a projection id and a centre id (or null).
+export const buildProjection = (id, centre = null) => centred(PROJECTIONS[normaliseProjection(id)], CENTRES[normaliseCentre(centre)]?.lon0 ?? 0);

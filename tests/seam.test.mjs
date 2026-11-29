@@ -101,3 +101,9 @@ test('real data: for any centre, every piece stays inside the world and has no e
     }
   }
 });
+
+test('real data: the Pacific centre (150°E) cuts no country, only the decorative territories', () => {
+  const split = [];
+  for (const c of countries) for (const poly of c.polygons) for (const ring of poly) if (cutRing(ring, 150).length > 1) split.push(c.id);
+  assert.deepEqual(split, []);
+});

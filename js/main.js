@@ -41,16 +41,15 @@ const svg = document.getElementById('map');
 // Data URLs resolve against this module, not the page, so they follow the code into a build's versioned folder (M16).
 const [{ countries, territories }, { capitals }] = await Promise.all([loadJson(new URL('../data/countries.json', import.meta.url)), loadJson(new URL('../data/capitals.json', import.meta.url))]); // capitals: { [countryId]: { name, lonLat, also } }
 // The active projection: the player's choice from the prefs (Equal Earth, centred on Greenwich, unless chosen otherwise), turned to a
-// centre country. ?projection=mercator&centre=JPN override the choice for this page load only (they are not saved).
+// centre. ?projection=mercator&centre=JPN override the choice for this page load only (they are not saved).
 // Everything below reads `projection`; changing the choice calls rebuildMap().
 const startParams = new URLSearchParams(location.search);
-const isCountryId = (id) => countries.some((c) => c.id === id);
 let mapChoice = normaliseMapPrefs({
   ...loadMapPrefs(),
   ...(startParams.has('projection') ? { projection: startParams.get('projection') } : {}),
   ...(startParams.has('centre') ? { centre: startParams.get('centre') } : {}),
-}, isCountryId);
-const projectionFor = (choice) => buildProjection(choice.projection, countries.find((c) => c.id === choice.centre) ?? null);
+});
+const projectionFor = (choice) => buildProjection(choice.projection, choice.centre);
 let projection = projectionFor(mapChoice);
 vp.setWorld(projection);
 let { microstates } = renderMap(svg, countries, projection, territories);
@@ -225,7 +224,7 @@ const pauseMenu = initPauseMenu({
 });
 // The start card's Map row and the in-game globe button choose the same thing. Opening the popover pauses the timer, like the pause menu.
 function applyMapChoice(next) {
-  const choice = normaliseMapPrefs(next, isCountryId);
+  const choice = normaliseMapPrefs(next);
   startMap.set(choice);
   mapMenu.set(choice);
   if (choice.projection === mapChoice.projection && choice.centre === mapChoice.centre) return;
@@ -233,9 +232,9 @@ function applyMapChoice(next) {
   saveMapPrefs(choice);
   rebuildMap(projectionFor(choice));
 }
-const startMap = createMapControls(document, { countries, onChange: applyMapChoice });
+const startMap = createMapControls(document, { onChange: applyMapChoice });
 document.getElementById('opt-groups').append(startMap.el);
-const mapMenu = initMapMenu({ countries, onChange: applyMapChoice, onOpen: () => { cancelFly(); syncTimer(); }, onClose: () => syncTimer() });
+const mapMenu = initMapMenu({ onChange: applyMapChoice, onOpen: () => { cancelFly(); syncTimer(); }, onClose: () => syncTimer() });
 startMap.set(mapChoice);
 mapMenu.set(mapChoice);
 const FLASH_MS = 1000;

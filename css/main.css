@@ -250,17 +250,6 @@ html, body {
 .map-row > .map-legend { width: 156px; flex: none; }
 .map-select { flex: 1; min-width: 0; padding: 4px 8px; font: inherit; border: 1px solid var(--border); border-radius: 8px; background: var(--btn-bg); color: var(--panel-text); cursor: pointer; }
 .map-select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.overlay button.map-centre-btn, .map-popover button.map-centre-btn { font-size: 15px; padding: 4px 12px; background: var(--btn-bg); border: 1px solid var(--border); color: var(--panel-text); border-radius: 8px; cursor: pointer; }
-.map-centre-btn:hover { background: var(--btn-hover); }
-.map-centre-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.map-filter { width: 100%; box-sizing: border-box; padding: 6px 8px; font: inherit; border: 1px solid var(--border); border-radius: 8px; background: var(--btn-bg); color: var(--panel-text); }
-.map-filter:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.map-list { list-style: none; margin: 6px 0 0; padding: 0; max-height: 176px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--btn-bg); }
-.map-list li { padding: 4px 10px; cursor: pointer; color: var(--panel-text); }
-.map-list li:hover { background: var(--btn-hover); }
-.map-list li.active { background: var(--btn-hover); box-shadow: inset 3px 0 0 var(--focus); }
-.map-list li.current { font-weight: 600; }
-.map-empty { margin: 6px 0 0; color: var(--text-muted); }
 .map-popover {
   position: fixed; right: 68px; bottom: calc(16px + var(--sheet-h, 0px)); z-index: 6;
   box-sizing: border-box; width: 320px; max-width: calc(100vw - 92px); max-height: calc(100dvh - 24px); overflow-y: auto;
@@ -273,8 +262,6 @@ html, body {
 @media (pointer: coarse) {
   .map-popover { right: 76px; }
   .map-select { padding: 8px 10px; }
-  .map-list li { padding: 10px 12px; }
-  .overlay button.map-centre-btn, .map-popover button.map-centre-btn { padding: 8px 14px; }
 }
 
 /* End screen: docked right, full height, scrolls on its own. The map to its left stays usable. */

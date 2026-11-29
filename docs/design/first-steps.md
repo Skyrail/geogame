@@ -132,7 +132,7 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 - Removed as unused: `capitalAnswers` and `isCapitalAnswer` (`capitals.js`), `countdown.reset()`, and the `open` / `width` getters on the end panel and `width` on the game panel.
 - Tests share `tests/helpers/data.mjs` (the data files) and `tests/helpers/util.mjs` (`near`, `roundTrip`, `fakeClock`). Now 387 unit tests, 184 Playwright specs.
 
-**M17 changes** (from its brief): Equal Earth, Mercator and Winkel Tripel, and a centre country, chosen on the start card or from a globe button; prefs only (`map` in `geogame.v1.prefs`, exported with them). `data/countries.json` rings are now whole (longitudes run past ±180°, Russia to 190°), stitched by `tools/stitch.mjs` and cut at the real seam at draw time by `js/map/seam.js`. The projection is a select, not radios. Details in `design/milestone-17-notes.md`.
+**M17 changes** (from its brief): Equal Earth, Mercator and Winkel Tripel, and a centre (Greenwich or Pacific, the two seams that cut no played country), chosen on the start card or from a globe button; prefs only (`map` in `geogame.v1.prefs`, exported with them). `data/countries.json` rings are now whole (longitudes run past ±180°, Russia to 190°), stitched by `tools/stitch.mjs` and cut at the real seam at draw time by `js/map/seam.js`. The projection and centre are selects, not radios or a country picker. Details in `design/milestone-17-notes.md`.
 
 **M16 changes** (from its brief): packaging and hosting, built in the brief's seven steps (commits `7084d8b`, `0df5007`, `9aab0e6`, `dae0604`, `e295dee`, `7a065a9`, then the docs). Details and the ticked checklist are in `design/milestone-16-notes.md`.
 - `npm run build` (`tools/build-site.mjs`) → `dist/`: `index.html` (tags pointed at `<version>/`), `version.txt`, and `css/`, `js/`, `data/`, `flags/` under `dist/<version>/`. Data and flag URLs resolve against the module, so they follow the code. The version (short hash, `-dirty`) shows in `?debug`.
@@ -285,7 +285,7 @@ js/map/gesture.js                  // pure pinch maths and the tap slop (M15)
 js/layout.js                       // narrow-screen query, panel insets for the camera, --sheet-h (M15)
 js/map/hit-test.js                 // event → { id, lonLat }
 js/map/projections/equal-earth.js, mercator.js, winkel-tripel.js // M17
-js/map/projections/index.js        // PROJECTIONS, centred(projection, lon0), centreLongitude (M17)
+js/map/projections/index.js        // PROJECTIONS, centred(projection, lon0), CENTRES (M17)
 js/map/seam.js                     // pure: cut whole rings at the map's seam (M17)
 js/map-prefs.js                    // projection and centre prefs: normalise, labels (M17)
 js/ui/map-menu.js                  // shared Map controls, the globe button and popover (M17)

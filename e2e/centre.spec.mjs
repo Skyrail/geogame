@@ -1,12 +1,12 @@
 import { test, expect, startGame, target, clickCountry, countryEl } from './helpers.mjs';
 
-test.describe('centred on Japan', () => {
+test.describe('centred on the Pacific', () => {
   test('Japan is near the middle, Reset (0) returns there, and a click on New Zealand scores', async ({ page }) => {
     await startGame(page, { region: 'oceania', count: null, tries: 3, timer: false }, { seed: 3 });
-    await page.evaluate(() => localStorage.setItem('geogame.v1.prefs', JSON.stringify({ v: 1, settings: { region: 'oceania', timer: false }, map: { projection: 'equal-earth', centre: 'JPN' } })));
+    await page.evaluate(() => localStorage.setItem('geogame.v1.prefs', JSON.stringify({ v: 1, settings: { region: 'oceania', timer: false }, map: { projection: 'equal-earth', centre: 'pacific' } })));
     await page.reload();
     await page.waitForFunction(() => window.__geogame);
-    expect((await page.evaluate(() => window.__geogame.view())).centre).toBe('JPN');
+    expect((await page.evaluate(() => window.__geogame.view())).centre).toBe('pacific');
     const vw = page.viewportSize().width;
     const midX = async (id) => { const b = await countryEl(page, id).boundingBox(); return b.x + b.width / 2; };
     expect(Math.abs((await midX('JPN')) - vw / 2)).toBeLessThan(vw * 0.1);
@@ -27,9 +27,9 @@ test.describe('centred on Japan', () => {
     await expect(page.locator('#gp-counts')).toContainText('1 /');
   });
 
-  test('every projection draws Russia and Fiji with no segment across the world, centred on Japan or Greenwich', async ({ page }) => {
+  test('every projection draws Russia and Fiji with no segment across the world, centred on the Pacific or Greenwich', async ({ page }) => {
     for (const projection of ['equal-earth', 'mercator', 'winkel-tripel']) {
-      for (const centre of ['', 'JPN', 'BRA']) {
+      for (const centre of ['', 'pacific']) {
         await page.goto(`./?debug&projection=${projection}${centre ? `&centre=${centre}` : ''}`);
         await page.waitForFunction(() => window.__geogame);
         const longest = await page.evaluate(() => {

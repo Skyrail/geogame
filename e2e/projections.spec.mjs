@@ -7,7 +7,7 @@ test('switching projection mid-game keeps the target and progress, and a correct
   const t = await target(page);
   const before = await pathOf(page, 'FRA');
   await page.locator('#map-btn').click();
-  await page.locator('#map-popover .map-select').selectOption('mercator');
+  await page.locator('#map-popover .map-select').first().selectOption('mercator');
   await page.keyboard.press('Escape');
   expect(await pathOf(page, 'FRA')).not.toBe(before);
   expect((await target(page)).id).toBe(t.id);
@@ -19,7 +19,7 @@ test('switching projection mid-game keeps the target and progress, and a correct
 test('the choice is remembered after a reload, and the popover pauses the timer', async ({ page }) => {
   await startGame(page, { region: null, count: 10, timer: true });
   await page.locator('#map-btn').click();
-  await page.locator('#map-popover .map-select').selectOption('winkel-tripel');
+  await page.locator('#map-popover .map-select').first().selectOption('winkel-tripel');
   await expect(page.locator('#gp-time')).toHaveClass(/paused/);
   await page.keyboard.press('Escape');
   await expect(page.locator('#map-popover')).toBeHidden();
@@ -28,10 +28,10 @@ test('the choice is remembered after a reload, and the popover pauses the timer'
   expect((await page.evaluate(() => window.__geogame.view())).projection).toBe('winkel-tripel');
 });
 
-test('?centre=JPN centres on Japan and Russia is drawn without a stray seam line', async ({ page }) => {
-  await page.goto('./?debug&seed=1&centre=JPN&projection=winkel-tripel');
+test('?centre=pacific centres on Japan and Russia is drawn without a stray seam line', async ({ page }) => {
+  await page.goto('./?debug&seed=1&centre=pacific&projection=winkel-tripel');
   await page.waitForFunction(() => window.__geogame);
-  expect(await page.evaluate(() => window.__geogame.view())).toEqual({ projection: 'winkel-tripel', centre: 'JPN' });
+  expect(await page.evaluate(() => window.__geogame.view())).toEqual({ projection: 'winkel-tripel', centre: 'pacific' });
   const box = await countryEl(page, 'JPN').boundingBox();
   const vw = page.viewportSize().width;
   expect(Math.abs(box.x + box.width / 2 - vw / 2)).toBeLessThan(vw * 0.12);

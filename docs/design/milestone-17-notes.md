@@ -16,8 +16,12 @@ Companion to `design/milestone-17.md`. Steps 1–7 are committed one each; this 
 - Antarctica isn't in the data (skipped by the build), so the pole-ring closing in `seam.js` is only unit-tested.
 - A whole-world view (zoom ≤ 1) goes to the new home view after a switch, so a new centre lands in the middle; a zoomed view keeps its lon/lat.
 
+## Follow-up (after the first review)
+- **Centre is now a preset, not any country.** Any meridian cuts some land, and a seam through a played country looked wrong. Scanning every half-degree meridian found none that is all ocean; the least harmful is 30°W, which cuts only Greenland (a decorative territory, not one of the 198). So the choices are Greenwich (seam at 180°: Chukotka and Fiji, stitched) and **Pacific** (150°E). `CENTRES` in `projections/index.js` is the table; a unit test checks the Pacific seam cuts no country. The country picker, `centreLongitude` and the `?centre=JPN` form are gone; a saved country id falls back to Greenwich.
+- **Pick the flag has no first-letter hint** (the country is already named on the map). The other modes' hints are unchanged.
+
 ## Results
-- `node --test`: **457** passing (410 before). `npm run e2e`: **191** passing (185 before; new: `projections.spec.mjs` 3, `centre.spec.mjs` 2, `touch-map-menu.spec.mjs` 1). `npm run build` then `npm run e2e:dist`: **191** passing.
+- (First pass; after the follow-up: **458** unit, **191** specs, source and dist.) `node --test`: **457** passing (410 before). `npm run e2e`: **191** passing (185 before; new: `projections.spec.mjs` 3, `centre.spec.mjs` 2, `touch-map-menu.spec.mjs` 1). `npm run build` then `npm run e2e:dist`: **191** passing.
 - The existing specs are unchanged. Two layout changes were needed so they still pass: the start card scrolls inside when a short window can't fit it, and the map button sits in the control column.
 - Looked at: all three projections centred on Japan and Greenwich at 1280 × 720 (Mercator and Winkel Tripel seen), and Winkel Tripel centred on Japan at 390 × 844.
 

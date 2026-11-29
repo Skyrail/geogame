@@ -2,9 +2,9 @@
 // These are prefs only (kept with the start card's options and exported with them): they are not part of a game's settings, a
 // game's save, the best key or the settings line, because they never change scoring.
 
-import { DEFAULT_PROJECTION, normaliseProjection, PROJECTIONS } from './map/projections/index.js';
+import { DEFAULT_PROJECTION, normaliseProjection, normaliseCentre, CENTRES, PROJECTIONS } from './map/projections/index.js';
 
-export const DEFAULT_MAP = { projection: DEFAULT_PROJECTION, centre: null }; // centre: a country id, or null for Greenwich
+export const DEFAULT_MAP = { projection: DEFAULT_PROJECTION, centre: null }; // centre: a CENTRES id, or null for Greenwich
 export const PROJECTION_IDS = Object.keys(PROJECTIONS);
 export const PROJECTION_LABELS = {
   'equal-earth': 'Equal Earth (true sizes)',
@@ -13,13 +13,12 @@ export const PROJECTION_LABELS = {
 };
 export const GREENWICH = 'Greenwich';
 
-// Anything → { projection, centre }. An unknown projection falls back to Equal Earth. A centre is any three capital letters (a country
-// id); one that is not a real country is checked by the caller, who has the countries (`isCountry`, optional).
-export function normaliseMapPrefs(raw, isCountry = null) {
+// Anything → { projection, centre }. An unknown projection falls back to Equal Earth, and an unknown centre (including a country id
+// saved by an earlier version) to Greenwich (null).
+export function normaliseMapPrefs(raw) {
   const r = raw !== null && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
-  const centre = typeof r.centre === 'string' && /^[A-Z]{3}$/.test(r.centre) && (!isCountry || isCountry(r.centre)) ? r.centre : null;
-  return { projection: normaliseProjection(r.projection), centre };
+  return { projection: normaliseProjection(r.projection), centre: normaliseCentre(r.centre) };
 }
 
-// 'Greenwich' or the country's name.
-export const centreLabel = (centre, nameOf) => (centre ? nameOf(centre) ?? GREENWICH : GREENWICH);
+// 'Greenwich' or the centre's label.
+export const centreLabel = (centre) => CENTRES[centre]?.label ?? GREENWICH;

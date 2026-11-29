@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PROJECTIONS, normaliseProjection, wrapLon, centred, centreLongitude, buildProjection } from '../js/map/projections/index.js';
+import { PROJECTIONS, normaliseProjection, wrapLon, centred, buildProjection, CENTRES, normaliseCentre } from '../js/map/projections/index.js';
 import ee from '../js/map/projections/equal-earth.js';
 import { near } from './helpers/util.mjs';
 
@@ -47,18 +47,16 @@ test('centred invert is NaN outside the outline', () => {
   assert.ok(Number.isNaN(lon) && Number.isNaN(lat));
 });
 
-test('centreLongitude: the largest polygon\'s area centroid', () => {
-  const sq = (x0, y0, x1, y1) => [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]];
-  const c = { polygons: [sq(0, 0, 2, 2), sq(100, 0, 110, 10)] };
-  near(centreLongitude(c), 105, 1e-9);
-  near(centreLongitude({ polygons: [sq(170, 0, 200, 10)] }), -175, 1e-9); // unrolled past 180 → wrapped
-  assert.equal(centreLongitude({ polygons: [] }), 0);
+test('the preset centres: Pacific is 150°E, and anything else is Greenwich', () => {
+  assert.equal(CENTRES.pacific.lon0, 150);
+  assert.equal(normaliseCentre('pacific'), 'pacific');
+  for (const bad of [undefined, null, 'JPN', 'atlantic', 3, '__proto__']) assert.equal(normaliseCentre(bad), null);
 });
 
 test('buildProjection', () => {
   assert.equal(buildProjection('nope'), ee);
-  const sq = [[[10, 0], [20, 0], [20, 10], [10, 10], [10, 0]]];
-  near(buildProjection('equal-earth', { polygons: [sq] }).project([15, 0])[0], 0, 1e-9);
+  assert.equal(buildProjection('equal-earth', 'JPN'), ee);
+  near(buildProjection('equal-earth', 'pacific').project([150, 0])[0], 0, 1e-9);
 });
 
 test('a centred projection has the world size of the projection it turns', async () => {
