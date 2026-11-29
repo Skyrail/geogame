@@ -8,7 +8,7 @@ import { countryDistanceKm, nearestCountries } from '../geo/nearby.js';
 import { similarFlags } from '../flags.js';
 import { shuffle } from '../rng.js';
 import { createRound, extendRound, newRoundData, validateRoundData, DEFAULT_MAX_TRIES } from './round.js';
-import { nearbyChoices, firstLetterHint, validTried, validChoices } from './name-country.js';
+import { nearbyChoices, validTried, validChoices } from './name-country.js';
 
 export const CHOICE_COUNT = { easy: 4, medium: 4, hard: 8 };
 export const LOOKALIKES = { easy: 0, medium: 3, hard: 4 };
@@ -62,7 +62,7 @@ function buildGame(order, init, opts, restored) {
 
   const round = createRound(order, init, {
     maxTries,
-    hintFor: firstLetterHint,
+    // No hint: the country is already named on the map (and the player is choosing its flag), so a first letter would add nothing.
     onAdvance: () => { tried = []; choices = makeChoices(round.current); },
   });
   choices ??= makeChoices(round.current);
