@@ -36,7 +36,7 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 | 15 | Touch support (pinch, drag, tap in `js/map/input-touch.js`) and small-screen layout | ✅ Done | `design/milestone-15.md` |
 | 16 | Packaging and hosting: `npm run build` → `dist/` with a versioned asset folder, `npm run release` (tests + full specs against `dist/` under `/geogame/` + zip), GitHub Pages workflow | ✅ Done | `design/milestone-16.md`, `design/milestone-16-notes.md` |
 | 17 | More projections: Equal Earth (default), Mercator and Winkel Tripel, plus a centre country; chosen on the start card or from a map button mid-game; prefs only (not in saves or bests) | ✅ Done | `design/milestone-17.md`, `design/milestone-17-notes.md` |
-| 18 | Name and flag extras: guessed countries named on the map, more alt names, "Match the flags" (seventh mode: drag flags onto the map), opt-in flag hint in Find with its own bests | 📝 Planned (brief written, questions settled) | `design/milestone-18.md` |
+| 18 | Name and flag extras: guessed countries named on the map, more alt names, "Match the flags" (seventh mode: drag flags onto the map), opt-in flag hint in Find with its own bests | ✅ Done | `design/milestone-18.md`, `design/milestone-18-notes.md` |
 
 **M1 extras** (beyond its brief): dependencies and territories are drawn as non-interactive scenery, so the map looks complete. `tools/serve.mjs` replaces `python3 -m http.server`.
 
@@ -133,6 +133,8 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 - Tests share `tests/helpers/data.mjs` (the data files) and `tests/helpers/util.mjs` (`near`, `roundTrip`, `fakeClock`). Now 387 unit tests, 184 Playwright specs.
 
 **M17 changes** (from its brief): Equal Earth, Mercator and Winkel Tripel, and a centre (Greenwich or Pacific, the two seams that cut no played country), chosen on the start card or from a globe button; prefs only (`map` in `geogame.v1.prefs`, exported with them). `data/countries.json` rings are now whole (longitudes run past ±180°, Russia to 190°), stitched by `tools/stitch.mjs` and cut at the real seam at draw time by `js/map/seam.js`. The projection and centre are selects, not radios or a country picker. Details in `design/milestone-17-notes.md`.
+
+**M18 changes** (from its brief): more alt names (no endonyms); wrong guesses named on the map in Name the country and Name the capital (`setGuessLabels`, always shown); an opt-in Find flag hint (`flagHint`, its own bests `|fh`); and a seventh mode, **Match the flags** (`js/modes/flag-match.js`, `js/ui/flag-tray.js`): a tray of flags dragged (or selected, then clicked) onto the map, each flag with its own tries. Pick the flag no longer gives a first-letter hint. Match the flags has its own small core instead of changing `round.js`. Details in `design/milestone-18-notes.md`.
 
 **M16 changes** (from its brief): packaging and hosting, built in the brief's seven steps (commits `7084d8b`, `0df5007`, `9aab0e6`, `dae0604`, `e295dee`, `7a065a9`, then the docs). Details and the ticked checklist are in `design/milestone-16-notes.md`.
 - `npm run build` (`tools/build-site.mjs`) → `dist/`: `index.html` (tags pointed at `<version>/`), `version.txt`, and `css/`, `js/`, `data/`, `flags/` under `dist/<version>/`. Data and flag URLs resolve against the module, so they follow the code. The version (short hash, `-dirty`) shows in `?debug`.
@@ -296,6 +298,8 @@ js/modes/round.js                  // shared round core (M7)
 js/modes/find-country.js           // M3, pure, built on round.js (also drives Name the flag and Find the capital)
 js/modes/name-country.js           // M7, pure, three levels (also drives Name the capital, M12)
 js/modes/flag-pick.js              // M8, pure, built on round.js
+js/modes/flag-match.js             // M18, pure: Match the flags (player-chosen current, per-flag tries)
+js/ui/flag-tray.js                 // M18: the tray, drag ghost, tap and keyboard, drop resolution
 js/ui/game-panel.js                // prompt, status, start overlay (M3), options (M5), region select (M6), mode tiles + answer controls (M7), flag question and flag grid (M8), best line (M11), countdown bar (M14)
 js/ui/flag-img.js                  // flag <img> props and builders, preloading (M8)
 js/ui/pause-menu.js                // pause button + menu (M4)
@@ -320,8 +324,10 @@ e2e/*.spec.mjs, e2e/helpers.mjs    // Playwright specs, npm run e2e (M9)
 ## Later (v2+)
 - ✅ **Game settings:** tries, timer on/off and short mode are M5 (`design/milestone-5.md`); regional games are M6 (`design/milestone-6.md`).
 - **Region extras** (after M6): preview the region on the map behind the start card, pick a region by clicking the map, limit pan/zoom to the region. (Per-region personal bests came with M11: the region is part of each best's key.)
-- **Name the country extras** (after M7): show the guessed country's name on the map, more alternative names.
-- **Flag extras** (after M8): a flags-only "match all" round, tuning `SIMILAR_GROUPS` from play data, showing a flag in the prompt in Find as an opt-in hint, smarter label placement (shorter names for long ones; anchors that stay inside concave countries are done, `d49659d`) and a labels toggle for other modes (Country names on map, after M10, covers the flag and capital modes).
+- ✅ **Name the country extras** (after M7): done in M18 (guessed names on the map, more alternative names).
+- **Flag extras** (after M8; the "match all" round and the Find flag hint are M18): tuning `SIMILAR_GROUPS` from play data, smarter label placement (shorter names for long ones; anchors that stay inside concave countries are done, `d49659d`) and a labels toggle for other modes (Country names on map, after M10, covers the flag and capital modes).
 - **Test extras** (after M9): visual snapshot baselines, Firefox/WebKit projects (the end-of-project cross-browser pass), CI, accessibility scanning.
 - **More projections** beyond M17's three (Natural Earth was considered and dropped), a rotatable globe, latitude centring and separate bests per projection.
+- **More detailed map data: Natural Earth 1:10m instead of 1:50m.** Small island nations (Polynesia, Micronesia, the Caribbean) lose their shape and show as shapeless dots. Two build choices make it worse: `tools/build-map.mjs` simplifies every ring at 0.005°, and it drops island rings under 0.005 deg² (except a country's largest), so most of Tonga's, Samoa's or Kiribati's islands never reach the map. Options to weigh: 1:10m everywhere, or 1:10m (or lighter simplification and no island dropping) only for small countries. Watch the data size (≈ 1.4 MB today), load time, and the cost of drawing three world copies and re-rendering when M17 switches projection or centre. Capital dots already use 1:10m points, so they'd line up better with the outlines. Microstate click circles stay as they are.
+- **Explore mode:** a no-pressure way to browse the map. Country names are on (the M8 labels), and clicking or tapping a country shows a card with its flag, name, capital (with the M12 dot) and region. No questions, no tries, no timer or countdown, no score, and nothing recorded in stats or bests. Could be an eighth start-card tile or a separate button, and could honour the Region option so you can explore one area. It reuses the existing labels, capital dot and flag images, plus M17's projection and centre.
 - Languages.
