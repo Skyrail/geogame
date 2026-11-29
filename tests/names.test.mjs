@@ -129,3 +129,18 @@ test('the logic does not depend on the real data', () => {
   assert.deepEqual(filterCountries('bex', fake, table).map((c) => c.id), ['BBB', 'CCC']);
   assert.deepEqual(filterCountries('', fake, {}).map((c) => c.id), ['AAA', 'BBB', 'CCC', 'DDD']);
 });
+
+// --- M18: more alternative names ---
+import { countries as allCountries } from './helpers/data.mjs';
+test('M18 alt names are accepted for typed answers', () => {
+  const cases = { UK: 'GBR', 'Great Britain': 'GBR', USA: 'USA', America: 'USA', UAE: 'ARE', DRC: 'COD', Zaire: 'COD', CAR: 'CAF', Burma: 'MMR', Swaziland: 'SWZ', 'Cape Verde': 'CPV', 'East Timor': 'TLS', Holland: 'NLD', 'Ivory Coast': 'CIV', 'Czech Republic': 'CZE', Macedonia: 'MKD', Vatican: 'VAT', 'Holy See': 'VAT', Persia: 'IRN', Ceylon: 'LKA', Siam: 'THA', 'St Kitts': 'KNA', Trinidad: 'TTO', PNG: 'PNG', 'Bosnia-Herzegovina': 'BIH' };
+  for (const [text, id] of Object.entries(cases)) {
+    const r = matchCountry(text, allCountries);
+    assert.deepEqual([r.type, r.id], ['match', id], text);
+  }
+});
+
+test('M18 alt names: no endonyms', () => {
+  const all = Object.values(ALT_NAMES).flat().map((n) => n.toLowerCase());
+  for (const bad of ['deutschland', 'nippon', 'nihon', 'espana', 'suomi', 'bharat']) assert.ok(!all.includes(bad), bad);
+});

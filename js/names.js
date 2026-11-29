@@ -1,12 +1,12 @@
 // Country names for typing and filtering: alternative names, normalising, matching and the Medium list filter. Pure, no DOM.
-// ALT_NAMES is a starter set meant to be tweaked: ids are the ids in data/countries.json. The tests check rules, not fixed lists.
+// ALT_NAMES holds common English short forms, abbreviations and former names (no endonyms: no Deutschland, no Nippon); tweak freely: ids are the ids in data/countries.json. The tests check rules, not fixed lists.
 
 export const ALT_NAMES = {
   CIV: ['Ivory Coast'],
   CZE: ['Czech Republic'],
-  COD: ['DR Congo', 'DRC', 'Congo-Kinshasa'],
-  COG: ['Congo-Brazzaville', 'Congo Republic'],
-  GBR: ['UK', 'Great Britain', 'Britain'],
+  COD: ['DR Congo', 'DRC', 'Congo-Kinshasa', 'Zaire', 'Democratic Republic of Congo'],
+  COG: ['Congo-Brazzaville', 'Congo Republic', 'Republic of Congo'],
+  GBR: ['UK', 'Great Britain', 'Britain', 'United Kingdom of Great Britain and Northern Ireland'],
   USA: ['USA', 'US', 'United States of America', 'America'],
   VAT: ['Holy See', 'Vatican'],
   SWZ: ['Swaziland'],
@@ -17,16 +17,30 @@ export const ALT_NAMES = {
   TUR: ['Türkiye'],
   NLD: ['Holland'],
   ARE: ['UAE'],
-  KOR: ['Republic of Korea'],
+  KOR: ['Republic of Korea', 'ROK'],
   PRK: ['DPRK'],
   RUS: ['Russian Federation'],
   CAF: ['CAR'],
-  BIH: ['Bosnia'],
+  BIH: ['Bosnia', 'Bosnia-Herzegovina'],
   FSM: ['Federated States of Micronesia'],
-  PSX: ['State of Palestine'],
+  PSX: ['State of Palestine', 'Palestinian Territories'],
   VNM: ['Viet Nam'],
   BRN: ['Brunei Darussalam'],
   IRL: ['Republic of Ireland'],
+  ATG: ['Antigua'],
+  IRN: ['Persia'],
+  LKA: ['Ceylon'],
+  THA: ['Siam'],
+  LAO: ['Lao PDR'],
+  KNA: ['St Kitts'],
+  VCT: ['St Vincent'],
+  TTO: ['Trinidad'],
+  STP: ['Sao Tome'],
+  PNG: ['PNG'],
+  TWN: ['Republic of China', 'ROC'],
+  KOS: ['Kosova'],
+  MHL: ['Marshalls'],
+  BLR: ['Belorussia'],
 };
 
 // Normalised text that names more than one country → their ids. "Which one?" in Hard.
