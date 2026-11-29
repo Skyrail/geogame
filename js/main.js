@@ -214,7 +214,7 @@ function applyImportChoices({ stats: statsChoice, game: gameChoice }) {
   const { parts } = r;
   const newStats = parts.stats ? (statsChoice === 'merge' ? mergeStats(stats, parts.stats) : parts.stats) : null;
   const newGame = parts.game && gameChoice !== 'keep' ? parts.game : null;
-  if (!applyImport({ game: newGame, settings: parts.prefs?.settings ?? null, map: parts.prefs?.map ?? null, theme: parts.prefs?.theme ?? null, stats: newStats })) {
+  if (!applyImport({ game: newGame, settings: parts.prefs?.settings ?? null, map: parts.prefs?.map ?? null, theme: parts.prefs?.theme ?? null, explore: parts.prefs?.explore ?? null, stats: newStats })) {
     return { ok: false, error: "Couldn't save that: the browser refused to store it" };
   }
   stats = loadStats();

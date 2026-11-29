@@ -4,6 +4,7 @@
 import { normaliseSettings } from './settings.js';
 import { normaliseTheme, DEFAULT_THEME } from './theme-pref.js';
 import { DEFAULT_MAP, normaliseMapPrefs } from './map-prefs.js';
+import { normaliseExplorePrefs, isDefaultExplore } from './explore.js';
 import { emptyStats, parseStats, hasAnyStats } from './stats.js';
 import { isObject } from './util.js';
 
@@ -45,12 +46,13 @@ function writeKey(storage, key, value) {
 }
 
 // The map prefs and the theme are written only when they are not the defaults, so a record without them is exactly as it was before M17 / M20.
-function prefsValue(settings, map = null, theme = DEFAULT_THEME) {
+function prefsValue(settings, map = null, theme = DEFAULT_THEME, explore = null) {
   const m = normaliseMapPrefs(map);
   const t = normaliseTheme(theme);
   const value = { v: VERSION, settings: normaliseSettings(settings) };
   if (m.projection !== DEFAULT_MAP.projection || m.centre !== DEFAULT_MAP.centre) value.map = m;
   if (t !== DEFAULT_THEME) value.theme = t;
+  if (explore && !isDefaultExplore(explore)) value.explore = normaliseExplorePrefs(explore); // Explore's own options (M22), only when not the defaults
   return value;
 }
 
@@ -110,17 +112,27 @@ export function loadThemePref(storage = defaultStorage()) {
   return readKey(storage, PREFS_KEY, parse, () => DEFAULT_THEME);
 }
 
+// Explore's options (M22) live in the same record, as `explore` (absent = the defaults).
+export function loadExplorePrefs(storage = defaultStorage()) {
+  const parse = (data) => (isObject(data) && data.v === VERSION ? normaliseExplorePrefs(data.explore) : null);
+  return readKey(storage, PREFS_KEY, parse, () => normaliseExplorePrefs(null));
+}
+
 // Each save keeps the other parts of the record as they are.
 export function savePrefs(settings, storage = defaultStorage()) {
-  return writeKey(storage, PREFS_KEY, prefsValue(settings, loadMapPrefs(storage), loadThemePref(storage)));
+  return writeKey(storage, PREFS_KEY, prefsValue(settings, loadMapPrefs(storage), loadThemePref(storage), loadExplorePrefs(storage)));
 }
 
 export function saveMapPrefs(map, storage = defaultStorage()) {
-  return writeKey(storage, PREFS_KEY, prefsValue(loadPrefs(storage), map, loadThemePref(storage)));
+  return writeKey(storage, PREFS_KEY, prefsValue(loadPrefs(storage), map, loadThemePref(storage), loadExplorePrefs(storage)));
 }
 
 export function saveThemePref(theme, storage = defaultStorage()) {
-  return writeKey(storage, PREFS_KEY, prefsValue(loadPrefs(storage), loadMapPrefs(storage), theme));
+  return writeKey(storage, PREFS_KEY, prefsValue(loadPrefs(storage), loadMapPrefs(storage), theme, loadExplorePrefs(storage)));
+}
+
+export function saveExplorePrefs(explore, storage = defaultStorage()) {
+  return writeKey(storage, PREFS_KEY, prefsValue(loadPrefs(storage), loadMapPrefs(storage), loadThemePref(storage), explore));
 }
 
 // Bests, history and the per-country record (see stats.js), in their own key; written only when a game ends. Always a valid
@@ -140,12 +152,12 @@ export function clearStats(storage = defaultStorage()) {
 // What an export holds, read from storage now: { game (the checked save or null), prefs (the settings), map (the map prefs), theme, stats (or null when none) }.
 export function readExportParts(storage = defaultStorage()) {
   const stats = loadStats(storage);
-  return { game: loadGame(storage), prefs: loadPrefs(storage), map: loadMapPrefs(storage), theme: loadThemePref(storage), stats: hasAnyStats(stats) ? stats : null };
+  return { game: loadGame(storage), prefs: loadPrefs(storage), map: loadMapPrefs(storage), theme: loadThemePref(storage), explore: loadExplorePrefs(storage), stats: hasAnyStats(stats) ? stats : null };
 }
 
 // Writes imported parts: { game (a checked save), settings (a normalised settings object), stats }, each optional. All or nothing:
 // if any write is refused (storage full or blocked) the three keys are put back as they were and false is returned. Never throws.
-export function applyImport({ game = null, settings = null, map = null, theme = null, stats = null } = {}, storage = defaultStorage()) {
+export function applyImport({ game = null, settings = null, map = null, theme = null, explore = null, stats = null } = {}, storage = defaultStorage()) {
   if (!storage) return false;
   const keys = [KEY, PREFS_KEY, STATS_KEY];
   let before;
@@ -153,7 +165,7 @@ export function applyImport({ game = null, settings = null, map = null, theme = 
   try {
     if (stats) storage.setItem(STATS_KEY, JSON.stringify(stats));
     // A file from before the map prefs (or the theme) has none: the ones here stay.
-    if (settings || map || theme) storage.setItem(PREFS_KEY, JSON.stringify(prefsValue(settings ?? loadPrefs(storage), map ?? loadMapPrefs(storage), theme ?? loadThemePref(storage))));
+    if (settings || map || theme || explore) storage.setItem(PREFS_KEY, JSON.stringify(prefsValue(settings ?? loadPrefs(storage), map ?? loadMapPrefs(storage), theme ?? loadThemePref(storage), explore ?? loadExplorePrefs(storage))));
     if (game) storage.setItem(KEY, JSON.stringify(game));
     return true;
   } catch {
