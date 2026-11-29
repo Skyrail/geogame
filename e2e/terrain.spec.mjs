@@ -105,3 +105,17 @@ test('the picture is behind the map and never takes clicks: the sea is still the
   await clickCountry(page, t.id);
   await expect(page.locator('#gp-counts')).toContainText('1 / 10 found');
 });
+
+test('nothing paints the sea over the canvas: the body is transparent, so the picture is really on screen', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('geogame.v1.prefs', JSON.stringify({ v: 1, settings: {}, map: { projection: 'equal-earth', centre: null, terrain: 'standard' } })));
+  await openGame(page);
+  await expect.poll(() => painted(page)).toBe(true);
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+  // A patch of the screen where the canvas has land: the page shows the canvas's colour there, not the flat sea colour.
+  const sea = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--ocean').trim());
+  expect(sea).toBeTruthy();
+  const shot = await page.screenshot({ clip: { x: 300, y: 40, width: 600, height: 120 } });
+  const flat = await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
+  expect(flat).not.toBe('rgba(0, 0, 0, 0)');
+  expect(shot.length).toBeGreaterThan(4000); // a flat colour compresses to a tiny PNG; a relief picture doesn't
+});

@@ -7,6 +7,9 @@ html, body {
   color: var(--text);
 }
 
+/* The sea colour is the page's (html's, which fills the whole window); the body must not paint it again, or it would cover the terrain canvas (z-index −1). */
+body { background: none; }
+
 h1, h2, .gp-prompt, .display { font-family: 'Space Grotesk', system-ui, sans-serif; font-weight: 700; }
 
 #map {
