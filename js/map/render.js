@@ -217,10 +217,13 @@ export function renderMap(svg, countries, projection, territories = []) {
   }
   const capitalGroup = document.createElementNS(SVG_NS, 'g'); // the capital's dot, above the countries (labels are added above this)
   capitalGroup.setAttribute('class', 'capital-markers');
+  const pinGroup = document.createElementNS(SVG_NS, 'g'); // Match the flags: a small flag pin on each placed country
+  pinGroup.setAttribute('class', 'flag-pins');
   world.append(
     makeGroup('territories', territories, projection),
     makeGroup('countries', countries, projection),
     microGroup,
+    pinGroup,
     capitalGroup,
   );
   projections.set(svg, projection);
@@ -257,6 +260,47 @@ export function setCapitalMarker(svg, lonLat, state = 'correct', project = proje
     group.append(dot);
   }
 }
+
+// Match the flags: a small flag pin on each placed country, drawn in every world copy at constant on-screen size, never a click target.
+// pins: [{ id, lonLat, url }]. `null` or [] clears them.
+const flagPins = new WeakMap(); // svg → the pins
+const pinScale = new WeakMap(); // svg → map units per screen px
+export const FLAG_PIN_PX = { w: 20, h: 14, pole: 18 };
+export function setFlagPins(svg, pins, project = projections.get(svg)?.project) {
+  flagPins.set(svg, pins ?? []);
+  for (const group of svg.querySelectorAll('.flag-pins')) {
+    group.replaceChildren();
+    if (!project) continue;
+    for (const pin of pins ?? []) {
+      const [x, y] = project(pin.lonLat);
+      const g = document.createElementNS(SVG_NS, 'g');
+      g.setAttribute('class', 'flag-pin');
+      g.setAttribute('data-id', pin.id);
+      g.dataset.x = r2(x * SCALE);
+      g.dataset.y = r2(-y * SCALE);
+      const { w, h, pole } = FLAG_PIN_PX;
+      const line = document.createElementNS(SVG_NS, 'line');
+      Object.entries({ x1: 0, y1: 0, x2: 0, y2: -pole }).forEach(([k, v]) => line.setAttribute(k, v));
+      const img = document.createElementNS(SVG_NS, 'image');
+      Object.entries({ href: pin.url, x: 0, y: -pole, width: w, height: h, preserveAspectRatio: 'xMidYMid meet' }).forEach(([k, v]) => img.setAttribute(k, v));
+      const frame = document.createElementNS(SVG_NS, 'rect');
+      Object.entries({ x: 0, y: -pole, width: w, height: h }).forEach(([k, v]) => frame.setAttribute(k, v));
+      g.append(line, img, frame);
+      group.append(g);
+    }
+  }
+  updateFlagPins(svg, pinScale.get(svg));
+}
+
+// Called on every view change: the pins keep one size on screen.
+export function updateFlagPins(svg, unitsPerPx) {
+  if (!Number.isFinite(unitsPerPx) || unitsPerPx <= 0) return;
+  pinScale.set(svg, unitsPerPx);
+  for (const g of svg.querySelectorAll('.flag-pin')) g.setAttribute('transform', `translate(${g.dataset.x} ${g.dataset.y}) scale(${unitsPerPx})`);
+}
+
+// The country under a dragged flag (Match the flags): a dashed accent outline. `null` clears it.
+export const setDropTarget = (svg, id) => markOnly(svg, 'data-droptarget', id);
 
 // Called on every view change (with updateMicrostates): keeps the capital's dot at a constant on-screen size.
 export function updateCapitalMarkers(svg, unitsPerPx) {

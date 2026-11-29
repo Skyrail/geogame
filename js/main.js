@@ -1,5 +1,5 @@
 import { buildProjection } from './map/projections/index.js';
-import { countryIdAt, renderMap, updateMicrostates, updateCapitalMarkers, setCapitalMarker, setCountryState, countryState, setCountryHighlight, setCountryTarget, setOutsideRegion, setRegionInside, countryBox, snapshotBoard, restoreBoard } from './map/render.js';
+import { countryIdAt, renderMap, updateMicrostates, updateCapitalMarkers, setCapitalMarker, setCountryState, countryState, setCountryHighlight, setCountryTarget, setOutsideRegion, setFlagPins, updateFlagPins, setDropTarget, setRegionInside, countryBox, snapshotBoard, restoreBoard } from './map/render.js';
 import { renderLabels, updateLabels, setLabelsActive, setLabelsOutside, setGuessLabels } from './map/labels.js';
 import * as vp from './map/viewport.js';
 import { hitTest, clientToLonLat } from './map/hit-test.js';
@@ -89,6 +89,7 @@ view.onChange((st, cw, ch) => {
   const upp = vp.unitsPerPx(st, cw, ch);
   updateMicrostates(svg, upp);
   updateCapitalMarkers(svg, upp);
+  updateFlagPins(svg, upp);
   updateLabels(svg, upp);
 });
 window.addEventListener('resize', () => view.set(vp.normalise(state, ...size())));
@@ -459,12 +460,20 @@ const trayHandlers = {
     if (d.kind === 'free') return trayHandlers.onSelect(flagId); // the flag stays in the tray (and is selected)
     const r = svg.getBoundingClientRect();
     const lonLat = clientToLonLat(view.state, r.width, r.height, x - r.left, y - r.top, projection);
-    onResult(game.drop(flagId, d.id, lonLat, trayN()));
+    onResult(game.drop(flagId, d.id, lonLat, trayN()), lonLat);
   },
+  // A dragged flag over a country that would take it: a dashed outline (not over the ocean, a done or outside country).
+  onDragOver(x, y) {
+    const el = document.elementFromPoint(x, y);
+    const onMap = !!el?.closest?.('#map');
+    const d = resolveDrop({ id: onMap ? countryIdAt(el) : null, onMap, outside: outsideIds, isDone: (id) => game?.isDone(id) });
+    setDropTarget(svg, d.kind === 'answer' ? d.id : null);
+  },
+  onDragEnd() { setDropTarget(svg, null); },
 };
 function presentTray() {
   const n = trayN();
-  panel.setTray(game.tray(n).map((id) => ({ id, url: flagUrl(byId.get(id)) })), game.selected, trayHandlers);
+  panel.setTray(game.tray(n).map((id) => ({ id, url: flagUrl(byId.get(id)), left: game.triesLeftFor(id), max: game.maxTries })), game.selected, trayHandlers);
   preloadFlags(game.tray(n + 4).map((id) => flagUrl(byId.get(id))));
 }
 
@@ -599,6 +608,7 @@ function rebuildMap(next) {
   ({ microstates } = renderMap(svg, countries, projection, territories));
   renderLabels(svg, countries, projection);
   restoreBoard(svg, board);
+  redrawPins();
   if (pool !== countries) homeBox = regionFrame(pool, settings.region, projection);
   if (previewing) { previewing = false; previewRegion(setupDock.settings.region, false); } // the preview's grey and highlight are re-applied
   const xy = at && Number.isFinite(at[0]) && Number.isFinite(at[1]) ? projection.project(at) : null;
@@ -630,6 +640,9 @@ function resetBoard() {
   setCountryHighlight(svg, null);
   setCountryTarget(svg, null);
   setCapitalMarker(svg, null);
+  flagPinSpots.clear();
+  setFlagPins(svg, []);
+  setDropTarget(svg, null);
   setOutsideRegion(svg, null);
   setRegionInside(svg, null);
   regionLabelEl.hidden = true;
@@ -729,7 +742,10 @@ function continueGame(restored, saved) {
   panel.setTimerVisible(settings.timer);
   timer = createTimer({ elapsed: saved.elapsedMs });
   savedAtElapsed = saved.elapsedMs;
-  for (const { id, outcome } of game.results) setCountryState(svg, id, outcome === 'found' ? 'correct' : 'missed');
+  for (const { id, outcome } of game.results) {
+    setCountryState(svg, id, outcome === 'found' ? 'correct' : 'missed');
+    if (isMatch() && outcome === 'found') addPin(id, null);
+  }
   showPrompt();
   reframe();
   if (game.phase === 'revealed') {
@@ -746,7 +762,21 @@ panel.onSkip(() => {
 });
 
 // What the game said about an answer: a map click (Find, Name the flag), a pick (Easy, Medium, Pick the flag) or a typed guess (Hard).
-function onResult(r) {
+// Match the flags: a small flag pin on each country a flag was placed on (country id → where it landed).
+const flagPinSpots = new Map();
+const redrawPins = () => setFlagPins(svg, [...flagPinSpots].map(([id, lonLat]) => ({ id, lonLat, url: flagUrl(byId.get(id)) })));
+// Where a pin goes for a country with no recorded drop (a continued game): the middle of its box.
+function boxCentreLonLat(id) {
+  const b = countryBox(byId.get(id), projection);
+  const ll = b && projection.invert([(b[0] + b[2]) / 200, -(b[1] + b[3]) / 200]);
+  return ll && Number.isFinite(ll[0]) && Number.isFinite(ll[1]) ? ll : null;
+}
+function addPin(id, lonLat) {
+  const at = lonLat ?? boxCentreLonLat(id);
+  if (at) { flagPinSpots.set(id, at); redrawPins(); }
+}
+
+function onResult(r, lonLat = null) {
   if (r.type === 'ignored') return; // ignored answers aren't saved
   if (r.type === 'unknown') return panel.setMessage(settings.mode === 'capital-name' ? MSG_UNKNOWN_CAPITAL : MSG_UNKNOWN, 'wrong'); // no try used, the text stays so it can be fixed
   if (r.type === 'ambiguous') return panel.setMessage(formatAmbiguous(r.ids.map((id) => byId.get(id).name)), 'wrong');
@@ -760,6 +790,7 @@ function onResult(r) {
     setCountryTarget(svg, null);
     setCountryState(svg, r.id, 'correct');
     showCapitalDot(r.id, 'correct');
+    if (isMatch()) addPin(r.id, lonLat);
     say('correct', r.id);
     if (game.isComplete()) return showEnd();
     if (click) fly(homeView()); // Name and Pick the flag fly straight to the next target
@@ -775,6 +806,7 @@ function onResult(r) {
     if (r.revealed) reveal(r.targetId);
     else {
       say('wrong', r.id, r.km);
+      if (isMatch()) presentTray(); // that flag's tries squares
       if (!click) panel.focusAnswer();
     }
   }
@@ -789,7 +821,7 @@ svg.addEventListener('countryclick', (e) => {
   if (isMatch() && !game.selected) return;            // Match the flags: select a flag first (a stray click costs nothing)
   const { id, lonLat } = e.detail;
   if (id && outsideIds && !outsideIds.has(id)) return; // outside the region: no try cost, no message
-  onResult(game.click(id, lonLat));
+  onResult(game.click(id, lonLat), lonLat);
 });
 
 // --- The start flow: Pick a topic (overlay) → Set up (dock, with the region previewed on the map) → Play ---

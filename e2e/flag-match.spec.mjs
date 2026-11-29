@@ -124,13 +124,13 @@ test('running out of tries reveals the flag as missed and moves on; the camera s
   await expect(page.locator('#gp-message')).toContainText('Here is');
 });
 
-test('Skip resolves the selected flag (or the first) as missed', async ({ page }) => {
+test('Give up (not Skip) resolves the selected flag (or the first) as missed', async ({ page }) => {
   await startGame(page, GAME);
   const [a, b] = await tray(page);
   await flag(page, b).click();
   await page.locator('#gp-skip').click();
   await expect(countryEl(page, b)).toHaveAttribute('data-state', 'missed');
-  await page.locator('#gp-skip').click(); // nothing selected now: the first flag
+  await page.locator('#gp-skip').click(); // (Give up) nothing selected now: the first flag
   await expect(countryEl(page, a)).toHaveAttribute('data-state', 'missed');
   await expect(counts(page)).toContainText('2 missed');
 });
@@ -183,4 +183,98 @@ test('plays to the end, the end screen lists the missed flag, and a review repla
   await page.locator('#ep-review').click();
   await expect(page.locator('#gp-tray button')).toHaveCount(1);
   expect(await settingsLine(page)).toContain('Match the flags');
+});
+
+// --- M20: Match the flags in the dock ---
+test('the dock says Give up instead of Skip, and the tray lives in the dock', async ({ page }) => {
+  await startGame(page, GAME);
+  await expect(page.locator('#gp-skip')).toHaveText('Give up');
+  expect(await page.locator('#game-panel #gp-tray').count()).toBe(1);
+  const dock = await page.locator('#game-panel').boundingBox();
+  expect(dock.width).toBeGreaterThan(800); // the wide dock, 860 px
+  expect(dock.width).toBeLessThanOrEqual(861);
+});
+
+test('each flag shows its own tries as squares; a wrong drop uses one of that flag\'s', async ({ page }) => {
+  await startGame(page, GAME);
+  const [a, b] = await tray(page);
+  await expect(flag(page, a).locator('.gp-tray-tries i')).toHaveCount(3);
+  await expect(flag(page, a).locator('.gp-tray-tries i.on')).toHaveCount(3);
+  const wrong = await otherPoint(page, a);
+  await drag(page, a, wrong);
+  await expect(flag(page, a).locator('.gp-tray-tries i.on')).toHaveCount(2);
+  await expect(flag(page, b).locator('.gp-tray-tries i.on')).toHaveCount(3); // its own tries only
+});
+
+test('the selected flag has an accent border', async ({ page }) => {
+  await startGame(page, GAME);
+  const [a, b] = await tray(page);
+  await flag(page, b).click();
+  const border = (id) => flag(page, id).evaluate((e) => getComputedStyle(e).borderTopColor);
+  expect(await border(b)).not.toBe(await border(a));
+});
+
+test('a placed flag leaves a small flag pin on its country, on top of the green', async ({ page }) => {
+  await startGame(page, GAME);
+  const [a] = await tray(page);
+  await expect(page.locator('#map .flag-pin')).toHaveCount(0);
+  await drag(page, a, await countryPoint(page, a));
+  await expect(countryEl(page, a)).toHaveAttribute('data-state', 'correct');
+  const pin = page.locator(`#map .flag-pin[data-id="${a}"]`).first();
+  await expect(pin).toBeAttached();
+  await expect(pin.locator('image')).toHaveAttribute('href', new RegExp(`flags/.*\\.svg`));
+  // The pin is above the countries and never takes a click.
+  expect(await page.locator('#map .flag-pins').first().evaluate((g) => getComputedStyle(g).pointerEvents)).toBe('none');
+  const box = await pin.boundingBox();
+  const c = await countryEl(page, a).boundingBox();
+  expect(box.x + box.width / 2).toBeGreaterThan(c.x - 30);
+  expect(box.width).toBeGreaterThan(10);
+  expect(box.width).toBeLessThan(40); // a small pin, not a map-sized flag
+});
+
+test('a missed flag leaves no pin, and a continued game puts pins back on the placed countries', async ({ page }) => {
+  await startGame(page, GAME);
+  const [a, b] = await tray(page);
+  await drag(page, a, await countryPoint(page, a));
+  await flag(page, b).click();
+  await page.locator('#gp-skip').click();
+  await expect(page.locator(`#map .flag-pin[data-id="${b}"]`)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.locator('#pause-save-exit').click();
+  await page.locator('#start-continue').click();
+  await expect(page.locator(`#map .flag-pin[data-id="${a}"]`).first()).toBeAttached();
+  await expect(page.locator(`#map .flag-pin[data-id="${b}"]`)).toHaveCount(0);
+});
+
+test('the country under a dragged flag gets a dashed accent outline, and it clears on release', async ({ page }) => {
+  await startGame(page, GAME);
+  const [a] = await tray(page);
+  const b = await flag(page, a).boundingBox();
+  const over = await otherPoint(page, a);
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2 - 30, b.y - 30, { steps: 3 });
+  await page.mouse.move(over.x, over.y, { steps: 6 });
+  await expect(page.locator('#map .countries [data-droptarget]').first()).toHaveAttribute('data-id', over.id);
+  expect(await countryEl(page, over.id).evaluate((e) => getComputedStyle(e).strokeDasharray)).not.toBe('none');
+  await page.mouse.up();
+  await expect(page.locator('#map [data-droptarget]')).toHaveCount(0);
+});
+
+test('over the sea nothing is outlined', async ({ page }) => {
+  await startGame(page, GAME);
+  const [a] = await tray(page);
+  const b = await flag(page, a).boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + 30, b.y - 40, { steps: 3 });
+  const sea = await page.evaluate(() => { // a point where the browser finds the map itself (open sea), clear of the dock
+    const dock = document.getElementById('game-panel').getBoundingClientRect();
+    for (let y = 90; y < dock.top - 20; y += 20) for (let x = 100; x < innerWidth - 100; x += 20) if (document.elementFromPoint(x, y)?.id === 'map') return { x, y };
+    return null;
+  });
+  expect(sea).toBeTruthy();
+  await page.mouse.move(sea.x, sea.y, { steps: 5 });
+  await expect(page.locator('#map [data-droptarget]')).toHaveCount(0);
+  await page.mouse.up();
 });

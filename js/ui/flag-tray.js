@@ -29,7 +29,7 @@ export function resolveDrop({ id, onMap, outside = null, isDone = () => false })
 }
 
 // el: the tray's container. onSelect(id); onDrop(id, clientX, clientY) after a real drag; both are called by the shell's handlers.
-export function createFlagTray(doc, el, { onSelect, onDrop } = {}) {
+export function createFlagTray(doc, el, { onSelect, onDrop, onDragOver, onDragEnd } = {}) {
   let items = [];
   let selected = null;
   let locked = false;
@@ -39,6 +39,7 @@ export function createFlagTray(doc, el, { onSelect, onDrop } = {}) {
 
   // Ends whatever drag is in progress and removes every ghost (a lost pointerup must never leave a flag hanging on the map).
   function endPress(button) {
+    if (press?.dragging) onDragEnd?.();
     press?.ghost?.remove();
     for (const g of doc.querySelectorAll('.gp-tray-ghost')) g.remove();
     for (const b of el.querySelectorAll('button.dragging')) b.classList.remove('dragging');
@@ -52,7 +53,7 @@ export function createFlagTray(doc, el, { onSelect, onDrop } = {}) {
     items = next;
     selected = selectedId;
     const had = doc.activeElement?.dataset?.id ?? null;
-    el.replaceChildren(...items.map(({ id, url }, i) => {
+    el.replaceChildren(...items.map(({ id, url, left, max }, i) => {
       const b = doc.createElement('button');
       b.type = 'button';
       b.className = 'gp-tray-flag';
@@ -63,6 +64,14 @@ export function createFlagTray(doc, el, { onSelect, onDrop } = {}) {
       box.className = 'gp-flag-box';
       box.append(buildFlagImg(doc, { url }));
       b.append(box);
+      if (max > 1) { // the flag's own tries, as small squares under it (a 1-try game has nothing to count)
+        const tries = doc.createElement('span');
+        tries.className = 'gp-tray-tries';
+        tries.setAttribute('aria-hidden', 'true');
+        tries.dataset.left = String(left);
+        for (let k = 0; k < max; k++) { const sq = doc.createElement('i'); if (k < left) sq.className = 'on'; tries.append(sq); }
+        b.append(tries);
+      }
       return b;
     }));
     if (had) el.querySelector(`button[data-id="${CSS.escape(had)}"]`)?.focus();
@@ -90,6 +99,7 @@ export function createFlagTray(doc, el, { onSelect, onDrop } = {}) {
       el.querySelector(`button[data-id="${CSS.escape(press.id)}"]`)?.classList.add('dragging');
     }
     if (press.ghost) press.ghost.style.transform = `translate(${here.x}px, ${here.y}px) translate(-50%, -50%)`;
+    if (press.dragging) onDragOver?.(here.x, here.y);
   });
 
   el.addEventListener('pointerup', (e) => {

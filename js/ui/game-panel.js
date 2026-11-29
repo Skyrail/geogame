@@ -165,7 +165,7 @@ export function initGamePanel(doc = document) {
   const emptyNote = $('gp-empty'), hardForm = $('gp-hard'), textInput = $('gp-text'), guessBtn = $('gp-guess');
   let onNext = null;
   let trayHandlers = {};
-  const tray = createFlagTray(doc, trayBox, { onSelect: (id) => trayHandlers.onSelect?.(id), onDrop: (id, x, y) => trayHandlers.onDrop?.(id, x, y) });
+  const tray = createFlagTray(doc, trayBox, { onSelect: (id) => trayHandlers.onSelect?.(id), onDrop: (id, x, y) => trayHandlers.onDrop?.(id, x, y), onDragOver: (x, y) => trayHandlers.onDragOver?.(x, y), onDragEnd: () => trayHandlers.onDragEnd?.() });
 
   // --- Name the country: the answer controls (Easy buttons, Medium list, Hard text box) ---
   let level = null;           // 'easy' | 'medium' | 'hard' in a Name or Name the flag game, else null
@@ -320,6 +320,7 @@ export function initGamePanel(doc = document) {
       textInput.placeholder = noun === 'capital' ? 'Type the capital' : 'Type the name';
       flagGrid = ui.flagGrid;
       label.textContent = ui.label;
+      skip.textContent = mode === 'flag-match' ? 'Give up' : 'Skip'; // the flag in hand is given up on, not skipped
       prompt.hidden = !ui.prompt;
       panel.classList.toggle('gp-side', ui.side);
       panel.classList.toggle('gp-wide', ui.wide);
@@ -338,7 +339,7 @@ export function initGamePanel(doc = document) {
       guessFn = null;
       setLocked(false);
     },
-    // Match the flags: [{ id, url }] in the tray, the selected id (or null), and { onSelect(id), onDrop(id, clientX, clientY) }.
+    // Match the flags: [{ id, url, left, max }] in the tray (left / max: that flag's tries as squares under it), the selected id (or null), and { onSelect(id), onDrop(id, clientX, clientY) }.
     setTray(items, selectedId = null, handlers = trayHandlers) {
       trayHandlers = handlers;
       tray.render(items, selectedId);
