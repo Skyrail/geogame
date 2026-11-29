@@ -2,6 +2,8 @@
 
 The project's design docs. **These files are the source of truth** (since 2026-11-29): read and edit them here, not in the claude.ai Project, and don't keep a second copy in sync.
 
+- `gameplay.md`: how the game plays (modes, settings, bests, export/import, controls, touch).
+- `development.md`: testing, building and deploying, debug mode, save format, regions, alt names, themes, flags, map and capitals data.
 - `project.md`: project description, instructions and working preferences.
 - `design/first-steps.md`: overall design, constraints, milestone table, per-milestone changes and summaries, file layout, and the "Later" list. **Start here.**
 - `design/milestone-N.md`: the build brief for each milestone (1–19), annotated as built.

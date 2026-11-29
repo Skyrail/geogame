@@ -1,0 +1,129 @@
+# Developing Geography Game
+
+Reference for working on the code and data. Linked from the main README.
+
+## Testing
+
+**Unit tests** need no install (Node built-ins only):
+
+```
+node --test
+```
+
+**Browser tests** drive real Chromium with [Playwright](https://playwright.dev) (`@playwright/test`, pinned, the project's one dev-only npm dependency; the site itself has no runtime dependencies, and a unit test checks that):
+
+```
+npm install
+npx playwright install chromium     # once; downloads Chromium into Playwright's own cache
+npm run e2e                         # headless, about a minute
+npm run e2e:ui                      # Playwright's UI mode
+```
+
+Specs live in `e2e/*.spec.mjs` (helpers in `e2e/helpers.mjs`: `chooseSettings` opens a topic, picks the way to play and sets each row's option) and cover the topic overlay and setup dock, the region preview, the play dock, the theme, all seven modes, save/Continue, the end screen, the review round, bests, practice, the Stats panel, export / import and the countdown (with Playwright's fake clock). `e2e/touch-*.spec.mjs` run in a second Playwright project, `touch` (a Pixel 7 profile with touch events), and cover gestures, touch targets, the map popover and the phone, landscape and tablet layouts; drag and pinch use raw touch events through the DevTools protocol. `npm run e2e` runs both projects. They load `./?seed=42&debug` (relative, so they also run under `/geogame/`), so every run plays the same game, and read the right answer from `window.__geogame` (see Debug mode). `npm run e2e` starts `node tools/serve.mjs 8080` itself, or reuses a server already running there. Reduced motion is on, so the camera jumps instead of flying. Any console error fails a test. After a failure, `npx playwright show-report` opens the report; traces and screenshots are in `test-results/`.
+
+## Building and deploying
+
+The source tree runs as it is (see "Run it" in the main README). For hosting, one command makes a clean copy with only the files the game needs:
+
+```
+npm run build       # → dist/
+npm run release     # unit tests → build → every spec against dist/ → release/geogame-<version>.zip
+```
+
+**What's in `dist/`:** `index.html`, `version.txt`, and a folder named after the version (`dist/<version>/`) holding `css/`, `js/`, `data/` and `flags/` (with `flags/CREDITS.md`). Nothing else is copied: the build uses an allowlist, so `tools/`, `tests/`, `docs/` and the like never leak in. No minifying: hosts compress files for us.
+
+**Why a versioned folder:** each release lives in a new folder, so returning players get the new code, data and flags straight away instead of stale cached copies. Only `index.html` keeps its name (GitHub Pages caches it for 10 minutes). Data and flags are resolved relative to the code (`new URL('../data/…', import.meta.url)`), so they follow it into the folder. The version is the short commit hash, with `-dirty` when there are uncommitted changes (`node tools/build-site.mjs --version <v>` overrides it). `?debug` shows it.
+
+**Checks:** `npm run e2e:dist` runs the full Playwright suite (both projects) against `dist/` served at `http://localhost:8081/geogame/`, like GitHub Pages, so a missing file or a URL starting with `/` fails. Build first. `npm run release` stops at the first failing stage and writes no zip. A unit test also fails on any root-absolute URL in `index.html`, `css/` or `js/`. To look at a build by hand: `node tools/serve.mjs 8081 --root dist --base /geogame/`.
+
+**GitHub Pages:** `.github/workflows/pages.yml` runs the unit tests, the build and the dist specs on every push to `main` (or by hand from the Actions tab), then deploys `dist/`. It uses GitHub's own actions only. One-time setup:
+1. Create the GitHub repo, add it as `origin` and push `main`.
+2. In the repo's **Settings → Pages**, set **Source: GitHub Actions**.
+
+The site then lives at `https://<user>.github.io/<repo>/`. If a run fails, its Playwright report is attached to the run.
+
+**Other hosts** (Netlify, Cloudflare Pages, itch.io, any static host): upload the zip from `release/` (or the contents of `dist/`). The zip holds `dist/`'s contents, so it unzips straight into the web root, and any sub-path works.
+
+**Saves on a shared domain:** `localStorage` belongs to the whole origin, and every GitHub project site under `<user>.github.io` shares one. The game's keys all start with `geogame.v1.`, so they don't clash with other sites there.
+
+## Debug mode
+
+Open `/?debug` for a small panel showing the hovered country, the last click (country · lon, lat), the zoom level and
+the microstate count, the country currently being asked, the seed, the version (`dev` from source; a build's version from `version.txt`), the current game's settings (mode and level; on Easy also the four current choices) and the timer (running / paused, elapsed ms), with a
+**Clear save** and **Clear stats** buttons. Pick a target country to see the distance from each click to its border (km, or `inside`).
+
+With `?debug` the page also sets a read-only `window.__geogame` with `target()` (`{ id, name }`, plus `capital` in the capital modes, or `null`), `choices()` (`[{ id, name }]` or `null`) and `settings()` (the settings line, or `null`). The browser tests use it to know the right answer; normal play never loads it.
+
+## Saving (localStorage format)
+
+The game in progress is saved in `localStorage` (key `geogame.v1.game`) after every answer, when the tab is hidden or
+closed, and every 10 s while the timer runs. After a reload the topic overlay offers **Continue** (colours, current
+country, tries, hint, time and the game's region come back; the camera starts at the region's frame) or **New game**. A save that no
+longer fits the country data is dropped quietly. Finishing or ending a game clears the save.
+
+A timed game's save also holds `countdownMs`, the time left for the current country (written with every save; a missing or out-of-range value restarts that country's full countdown). A review's save also holds `kind: 'review'` and `round` (1 for the first review, 2 for a review of that review, …), and a practice game's holds `kind: 'practice'`; both fields are optional, and a save without them is a normal game.
+
+The save's `settings` holds `{ mode, level, maxTries, timer, count, region, showFlags, showNames, countdown }` (`mode` is `'find'`, `'name'`, `'flag-name'` or `'flag-pick'`, `level` is `'easy'`, `'medium'` or `'hard'` and only matters in Name the country and Pick the flag, `count` is `null` for all countries, `region` is `null` for World or a continent/region id). Missing or invalid values fall back to the
+defaults, so an older save with `settings: {}` continues as a Find game with 3 tries, the timer on and the whole world, and a region id that no longer exists also becomes World. A Name game's save also holds the countries guessed wrongly so far (`tried`) and, on Easy, its four `choices`. The `order` may be trimmed to a subset of
+countries (with a matching `log`) for a shorter game; the saved `order` wins over `count`.
+
+`/?seed=42` plays the countries in a fixed order (handy for testing). Combine with debug: `/?debug&seed=42`.
+
+## Changing the regions
+
+Everything about which regions exist lives in one table, `js/regions.js`; nothing else names a region or counts its countries.
+
+- **Merge, split, rename or move a region:** edit its entry in `REGIONS` (`label`, `continent`, `subregions`, a list of UN subregion names as in `data/countries.json`). The dropdown, counts, grey-out, summary text and hint rule follow.
+- **Move one country to another continent:** add it to `CONTINENT_OVERRIDES` (its region is unchanged).
+- **Change a camera frame:** add or edit an entry in `REGION_FRAMES` in `js/map/region-view.js` (`[lon0, lat0, lon1, lat1]`; a box across the antimeridian uses `lon1 > 180`). Regions without an entry are framed automatically.
+- Renaming a `label` is free. Changing an `id` makes old saved games and remembered options fall back to World, so keep ids when you only mean to rename.
+- `node --test` checks the rules (every UN subregion in exactly one region, every country in one region and one continent, valid ids and frame keys), not fixed numbers, so a tweak that keeps the rules just works.
+
+## Alternative names
+
+Hard and Medium also accept alternative names (`Ivory Coast`, `Czech Republic`, `UK`, …). They live in `ALT_NAMES` in `js/names.js` (country id → names), together with `AMBIGUOUS` (names that fit several countries). It is a starter set meant to be tweaked: add what you like. `altNames` in `data/countries.json` stays empty and is not rebuilt. A missing alternative name is never unfair: Hard says "Not a country I know" without costing a try, and Medium still lists the display name.
+
+## Colour themes and fonts
+
+`css/theme.css` holds two full sets of colour variables, light (also the default) and dark; the page picks one with `data-theme` on `<html>` before first paint. The toggle button cycles light and dark and remembers the choice (the `theme` pref, in the same record as your options and exported with them); with no choice it follows `prefers-color-scheme`. To try another look, add a
+`[data-theme="name"] { --ocean: …; }` block overriding any of them and open `/?theme=name` (it wins for that page load and isn't saved).
+
+The fonts, **Space Grotesk** (headings, prompts, big numbers, Play) and **Inter** (everything else), are served from `fonts/` (latin subset, SIL Open Font License, under 150 KB; `node tools/fetch-fonts.mjs` downloaded them once). The page makes no outside requests.
+
+## Flags
+
+The 198 flags are SVGs in `flags/<iso2>.svg`, vendored from [hjnilsson/country-flags](https://github.com/hjnilsson/country-flags) at a pinned commit (`COMMIT` in `tools/fetch-flags.mjs`, also in `flags/CREDITS.md`, which lists every file). Nothing is fetched at runtime.
+
+- **Refresh or re-pin:** edit `COMMIT` in `tools/fetch-flags.mjs` and run `node tools/fetch-flags.mjs` (behind an HTTP proxy, add `NODE_USE_ENV_PROXY=1`). It rewrites `flags/*.svg`; update the per-file table in `CREDITS.md` and run `node --test`, whose asset test checks every file (an `<svg>` with a viewBox or size, no scripts, no external links, size under 300 KB, listed in `CREDITS.md`, no strays). `node tools/check-flags.mjs` prints the same report.
+- **Lookalike flags:** `SIMILAR_GROUPS` in `js/flags.js` lists sets of confusable flags (country ids). Pick the flag mixes them into its choices; edit the groups to tune the difficulty.
+- Wikimedia Commons wasn't reachable when the flags were vendored, so a few licence spot-checks (notably Kosovo) are noted in `CREDITS.md`.
+
+## Rebuild the map data
+
+`data/countries.json` is committed, so this is only needed to change the data.
+
+```
+node tools/build-map.mjs tools/source/ne_10m_admin_0_countries.geojson
+```
+
+Download `ne_10m_admin_0_countries.geojson` (about 13 MB) from
+[natural-earth-vector](https://github.com/nvkelso/natural-earth-vector/tree/master/geojson)
+into `tools/source/` (git-ignored). The script keeps the 198 countries listed in `tools/country-list.mjs`,
+merges Somaliland into Somalia, Northern Cyprus, the Akrotiri and Dhekelia bases and the U.N. buffer zone into Cyprus, Baikonur into Kazakhstan and Guantanamo Bay into Cuba, draws everything else (dependencies, disputed or unclaimed spots) as non-clickable scenery, thins the outlines (0.008°, every island kept) and writes the compact version-2 format (`js/map/data.js`). It exits non-zero if any of the 198 is missing, if the source has a feature that is in none of those lists, or if the file is over 2.5 MB.
+
+## Capitals data
+
+`data/capitals.json` (committed, about 20 KB) holds, for each of the 198 countries, its primary capital `name`, its `lonLat` and `also` (other accepted answers). It is built from Natural Earth's populated places, which tags one capital per country and gets several wrong for a quiz, so `tools/capital-overrides.mjs` decides every case that isn't a plain single capital (several legitimate capitals, contested ones, city-states, naming fixes). To regenerate:
+
+```
+curl -sSL -o tools/source/ne_10m_populated_places_simple.geojson \
+  https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_10m_populated_places_simple.geojson
+node tools/build-capitals.mjs tools/source/ne_10m_populated_places_simple.geojson
+```
+
+The script lists any country with no capital or several and exits non-zero, so nothing is guessed. Extra spellings go in `CAPITAL_ALT_NAMES` in `js/capitals.js` (empty today: `also` covers them). `node --test` checks rules rather than lists (every country has a capital, no two share a name, every point lies in or near its country).
+
+## Data sources
+
+Country outlines come from [Natural Earth](https://www.naturalearthdata.com/) 1:10m admin-0 countries
+(public domain), natural-earth-vector `VERSION` 5.2.0-pre.
