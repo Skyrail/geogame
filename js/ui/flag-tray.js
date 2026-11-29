@@ -37,14 +37,18 @@ export function createFlagTray(doc, el, { onSelect, onDrop } = {}) {
 
   const buttons = () => [...el.querySelectorAll('button[data-id]')];
 
+  // Ends whatever drag is in progress and removes every ghost (a lost pointerup must never leave a flag hanging on the map).
   function endPress(button) {
-    if (press?.ghost) press.ghost.remove();
+    press?.ghost?.remove();
+    for (const g of doc.querySelectorAll('.gp-tray-ghost')) g.remove();
+    for (const b of el.querySelectorAll('button.dragging')) b.classList.remove('dragging');
     button?.classList.remove('dragging');
     el.classList.remove('gp-tray-dragging');
     press = null;
   }
 
   function render(next, selectedId = null) {
+    if (press) endPress(); // a re-render replaces the button that holds the pointer: the drag can't finish, so end it now
     items = next;
     selected = selectedId;
     const had = doc.activeElement?.dataset?.id ?? null;
@@ -67,12 +71,14 @@ export function createFlagTray(doc, el, { onSelect, onDrop } = {}) {
   el.addEventListener('pointerdown', (e) => {
     const b = e.target.closest?.('button[data-id]');
     if (!b || locked || e.button > 0) return;
+    if (press) endPress(); // a press that never saw its pointerup
     press = { id: b.dataset.id, start: { x: e.clientX, y: e.clientY }, ghost: null, dragging: false, pointerId: e.pointerId };
     b.setPointerCapture?.(e.pointerId);
   });
 
   el.addEventListener('pointermove', (e) => {
     if (!press || e.pointerId !== press.pointerId) return;
+    if (e.pointerType === 'mouse' && e.buttons === 0) return endPress(el.querySelector(`button[data-id="${CSS.escape(press.id)}"]`)); // released where we saw nothing
     const here = { x: e.clientX, y: e.clientY };
     if (!press.dragging && !isTap(press.start, here)) {
       press.dragging = true;
@@ -89,12 +95,18 @@ export function createFlagTray(doc, el, { onSelect, onDrop } = {}) {
   el.addEventListener('pointerup', (e) => {
     if (!press || e.pointerId !== press.pointerId) return;
     const { id, dragging } = press;
+    press.finishing = true; // releasing the pointer drops its capture: that is not a lost capture
     const b = el.querySelector(`button[data-id="${CSS.escape(id)}"]`);
     endPress(b);
     if (dragging) onDrop?.(id, e.clientX, e.clientY);
     else onSelect?.(id);
   });
 
+  // Belt and braces: capture lost, the window loses focus, or the pointer is released anywhere on the page.
+  const abort = () => { if (press) endPress(el.querySelector(`button[data-id="${CSS.escape(press.id)}"]`)); };
+  el.addEventListener('lostpointercapture', () => { if (press && !press.finishing) abort(); });
+  doc.defaultView?.addEventListener('blur', abort);
+  doc.addEventListener('pointerup', (e) => { if (press && e.pointerId === press.pointerId && !el.contains(e.target)) { const { id, dragging } = press; abort(); if (dragging) onDrop?.(id, e.clientX, e.clientY); } });
   el.addEventListener('pointercancel', () => { if (press) endPress(el.querySelector(`button[data-id="${CSS.escape(press.id)}"]`)); });
 
   // Esc cancels a drag in progress (the shell's own Esc handler, which pauses, must not also run).

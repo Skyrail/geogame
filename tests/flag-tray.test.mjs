@@ -32,3 +32,45 @@ test('drop resolution: only a clickable, unfinished country under the pointer is
   assert.deepEqual(resolveDrop({ ...base, id: 'FRA', onMap: false }), { kind: 'free' }); // dropped off the map
   assert.deepEqual(resolveDrop({ onMap: true, id: 'JPN' }), { kind: 'answer', id: 'JPN' }); // World: no region, nothing done
 });
+
+// A stand-in DOM for the tray's drag bookkeeping: a lost pointerup must never leave a ghost behind.
+test('the tray removes every ghost when a drag ends any way, and when it is re-rendered mid-drag', async () => {
+  const { createFlagTray } = await import('../js/ui/flag-tray.js');
+  const listeners = {};
+  const mk = () => ({
+    children: [], dataset: {}, style: {}, classList: { s: new Set(), add(c) { this.s.add(c); }, remove(c) { this.s.delete(c); }, toggle() {} },
+    attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, append(...c) { this.children.push(...c); },
+    addEventListener(t, f) { (listeners[t] ??= []).push(f); }, setPointerCapture() {}, focus() {},
+  });
+  const ghosts = [];
+  const el = { ...mk(), buttonsList: [], replaceChildren(...c) { this.buttonsList = c; },
+    querySelectorAll(sel) { return sel === 'button.dragging' ? this.buttonsList.filter((b) => b.classList.s.has('dragging')) : sel === 'button[data-id]' ? this.buttonsList : []; },
+    querySelector(sel) { const id = /data-id="([^"]+)"/.exec(sel)?.[1]; return this.buttonsList.find((b) => b.dataset.id === id) ?? null; } };
+  const doc = {
+    activeElement: null, body: { append: (g) => ghosts.push(g) }, defaultView: null,
+    createElement: () => { const e = mk(); e.closest = () => e; return e; },
+    querySelectorAll: (sel) => (sel === '.gp-tray-ghost' ? [...ghosts] : []),
+    addEventListener() {},
+  };
+  // ghosts removed through their own .remove(): wire it up
+  const track = (g) => { g.remove = () => { const i = ghosts.indexOf(g); if (i >= 0) ghosts.splice(i, 1); }; return g; };
+  const origAppend = doc.body.append; doc.body.append = (g) => origAppend(track(g));
+  globalThis.CSS = { escape: (s) => s };
+  const tray = createFlagTray(doc, el, {});
+  tray.render([{ id: 'AAA', url: 'a.svg' }, { id: 'BBB', url: 'b.svg' }]);
+  const down = (id) => listeners.pointerdown.forEach((f) => f({ target: { closest: () => el.buttonsList.find((b) => b.dataset.id === id) }, button: 0, pointerId: 1, clientX: 0, clientY: 0 }));
+  const move = (x) => listeners.pointermove.forEach((f) => f({ pointerId: 1, pointerType: 'mouse', buttons: 1, clientX: x, clientY: 0 }));
+  down('AAA'); move(50);
+  assert.equal(ghosts.length, 1);
+  tray.render([{ id: 'BBB', url: 'b.svg' }]);       // re-rendered mid-drag
+  assert.equal(ghosts.length, 0);
+  down('BBB'); move(50);
+  assert.equal(ghosts.length, 1);
+  listeners.pointermove.forEach((f) => f({ pointerId: 1, pointerType: 'mouse', buttons: 0, clientX: 60, clientY: 0 })); // button released unseen
+  assert.equal(ghosts.length, 0);
+  down('BBB'); move(50); down('BBB'); move(50);      // a second press without the first one's pointerup
+  assert.equal(ghosts.length, 1);
+  listeners.lostpointercapture.forEach((f) => f());
+  assert.equal(ghosts.length, 0);
+  delete globalThis.CSS;
+});
