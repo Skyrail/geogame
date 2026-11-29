@@ -15,15 +15,15 @@ import { flagUrl } from './flags.js';
 import { mulberry32 } from './rng.js';
 import { createTimer } from './timer.js';
 import { createCountdown } from './countdown.js';
-import { isNarrow, coverInset, watchSheet } from './layout.js';
+import { isNarrow, isShort, coverInset, dockCover } from './layout.js';
 import { initTheme } from './theme.js';
 import { loadGame, saveGame, clearGame, loadPrefs, savePrefs, loadMapPrefs, saveMapPrefs, loadThemePref, saveThemePref, loadStats, saveStats, clearStats, readExportParts, applyImport } from './store.js';
 import { buildExport, exportFileName, parseImport, mergeStats, describeImport, describeGame } from './transfer.js';
 import { downloadText } from './ui/download.js';
 import { bestKey, recordGame, formatBest, weakest, hasAnyStats } from './stats.js';
-import { normaliseSettings, describeSettings, FLAG_MODES, LABEL_MODES, CAPITAL_MODES, hasCountdown, topicOf, topicModes } from './settings.js';
+import { normaliseSettings, describeSettings, FLAG_MODES, LABEL_MODES, CAPITAL_MODES, hasCountdown, topicOf, topicModes, modeInfo, kindTag } from './settings.js';
 import { capitalName, capitalLonLat, capitalEntries, CAPITAL_ALT_NAMES } from './capitals.js';
-import { regionOptions, countriesInRegion, restorePool, hasMixedSubregions } from './regions.js';
+import { regionOptions, countriesInRegion, restorePool, hasMixedSubregions, regionLabel } from './regions.js';
 import { regionFrame } from './map/region-view.js';
 import { decodeMap } from './map/data.js';
 import { normaliseMapPrefs } from './map-prefs.js';
@@ -101,7 +101,6 @@ initMouseInput(svg, view, {
 });
 
 initTouchInput(svg, view);
-watchSheet([document.getElementById('game-panel'), document.getElementById('end-panel')]); // --sheet-h: where the zoom buttons sit on a narrow screen
 
 // A tap/click (not the end of a drag: input-mouse.js swallows those) becomes a 'countryclick'.
 // An ocean click has id: null; a click outside the Equal Earth outline has lonLat: null.
@@ -381,6 +380,13 @@ function flash(id) {
   }, FLASH_MS) });
 }
 
+// The play dock's progress bar and the label beside the pause button.
+function syncProgress() {
+  if (!game) return;
+  panel.setProgress({ total: game.stats.total, results: game.results, asking: game.phase === 'asking' && !game.isComplete() });
+}
+const contextText = () => [topicOf(settings.mode).label, modeInfo(settings.mode).short.replace(' on the map', ''), regionLabel(settings.region)].join(' · ') + kindTag(gameKind);
+
 // Each time a country comes up (and when a saved game resumes).
 function showPrompt() {
   if (settings.mode === 'flag-name') presentFlag();
@@ -394,17 +400,20 @@ function showPrompt() {
   panel.setTries(game.triesLeft, game.maxTries);
   panel.setHint(game.hint);
   panel.setStats(game.stats, timer.elapsed());
+  syncProgress();
   debug?.refresh();
 }
 
-// How much of the map a panel covers, for the camera: beside it on a wide screen (a docked side panel; the top-centre card of the
-// click games covers nothing), above it on a narrow one (a bottom sheet). See layout.js.
+// How much of the map a panel covers, for the camera: the play and setup docks sit at the bottom (or on a short screen, a column on
+// the left); the end panel is a side panel (a bottom sheet on a narrow screen). See layout.js.
 const gamePanelEl = document.getElementById('game-panel'), endPanelEl = document.getElementById('end-panel');
-const coverOf = (el) => coverInset({ narrow: isNarrow(), side: el.classList.contains('gp-side') || el === endPanelEl, width: el.hidden ? 0 : el.offsetWidth, height: el.hidden ? 0 : el.offsetHeight });
+const coverOf = (el) => {
+  const width = el.hidden ? 0 : el.offsetWidth, height = el.hidden ? 0 : el.offsetHeight;
+  return el === endPanelEl ? coverInset({ narrow: isNarrow(), side: true, width, height }) : dockCover({ short: isShort(), width, height });
+};
 const gameCover = () => coverOf(gamePanelEl);
-// Only a narrow screen's bottom sheet changes how the click games and the home view are framed; on a wide screen they use the whole map
-// as before (Name the flag's side panel is not allowed for).
-const wholeMapUnlessNarrow = () => (isNarrow() || isMatch() ? gameCover() : { right: 0, bottom: 0 }); // Match the flags keeps its tray panel clear of the map too
+// The play dock covers part of the map in every mode, so every camera move is framed in what it leaves free.
+const wholeMapUnlessNarrow = gameCover;
 
 // A camera that fits `box` into the part of the map the game panel leaves free.
 const fitFree = (box, opts, cover = gameCover()) => vp.fitClear(box, ...size(), cover, opts);
@@ -532,6 +541,7 @@ function reveal(id, timedOut = false) {
   showCapitalDot(id, 'missed');
   say('reveal', id, undefined, timedOut);
   panel.setStats(game.stats);
+  syncProgress();
   if (isMatch()) { // resolved at once: no Next. The camera stays where it is (a zoom in and back out on every miss was jarring); the country turns red.
     if (game.isComplete()) return showEnd();
     return showPrompt();
@@ -554,7 +564,6 @@ const worldBox = () => [-vp.W / 2, -vp.H / 2, vp.W / 2, vp.H / 2];
 const homeView = () => {
   if (previewing) return previewView();
   const cover = wholeMapUnlessNarrow();
-  if (cover.right === 0 && cover.bottom === 0) return homeBox ? vp.fitBox(homeBox, ...size()) : vp.reset(...size());
   return vp.fitClear(homeBox ?? worldBox(), ...size(), cover, { pad: homeBox ? 0.25 : 0 });
 };
 
@@ -654,7 +663,7 @@ function exitToStart({ setup = false } = {}) {
 // On a narrow screen the sheet's height depends on its content, so once a game's first question is up the home view is framed again
 // above it (a wide screen's home view doesn't depend on the panel).
 function reframe() {
-  if (isMatch() || (isNarrow() && !(game && !isClickGame()))) view.set(homeView()); // Match the flags: frame the map beside its tray
+  if (isClickGame() || isMatch()) view.set(homeView()); // frame the map above the dock (Name and Pick the flag frame their target instead)
 }
 
 // Starts a game with the current `settings`, replacing any saved one; the timer starts from 0. kind: 'game', or 'review' (with its
@@ -669,7 +678,8 @@ function beginGame(kind = 'game', round = null, ids = null) {
   countdownId = null; // the first country gets a full countdown
   game = MODES[settings.mode].create(pool, settings, seed === null ? Math.random : mulberry32(seed), ids);
   setupAnswerUi();
-  panel.show(); // showEnd hid it after a game; from the start card it is already shown
+  panel.show();
+  panel.setContext(contextText());
   panel.setTimerVisible(settings.timer);
   timer = createTimer();
   showPrompt();
@@ -715,6 +725,7 @@ function continueGame(restored, saved) {
   countdown = createCountdown({ total: settings.countdown * 1000, remaining: saved.countdownMs ?? undefined });
   setupAnswerUi();
   panel.show();
+  panel.setContext(contextText());
   panel.setTimerVisible(settings.timer);
   timer = createTimer({ elapsed: saved.elapsedMs });
   savedAtElapsed = saved.elapsedMs;
@@ -760,6 +771,7 @@ function onResult(r) {
     panel.setTries(r.triesLeft, game.maxTries);
     panel.setHint(r.hint);
     panel.setStats(game.stats);
+    syncProgress();
     if (r.revealed) reveal(r.targetId);
     else {
       say('wrong', r.id, r.km);
@@ -794,7 +806,7 @@ const refreshStart = () => {
 
 // The setup dock covers the bottom of the map: the preview is framed above it.
 const SETUP_MARGIN = 16;
-const previewView = () => vp.fitClear(homeBox ?? worldBox(), ...size(), { right: 0, bottom: setupDock.height + SETUP_MARGIN }, { pad: homeBox ? 0.25 : 0 });
+const previewView = () => vp.fitClear(homeBox ?? worldBox(), ...size(), dockCover({ short: isShort(), width: setupDock.width, height: setupDock.height, margin: SETUP_MARGIN }), { pad: homeBox ? 0.25 : 0 });
 let previewing = false;
 // The chosen region while setting up: grey outside (not clickable), highlighted inside, the camera on its frame, and a label.
 function previewRegion(region, move = true) {

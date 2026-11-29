@@ -125,16 +125,21 @@ async function findPoint(page, id) {
   return page.evaluate((cid) => {
     const svg = document.getElementById('map');
     const els = [...svg.querySelectorAll(`.countries [data-id="${cid}"], .microstates [data-id="${cid}"]`)];
-    for (const el of els) {
-      const r = el.getBoundingClientRect();
-      if (!r.width || !r.height) continue;
-      const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      const pts = [];
-      for (let i = 0; i <= 80; i++) for (let j = 0; j <= 80; j++) pts.push([r.left + (r.width * i) / 80, r.top + (r.height * j) / 80]);
-      pts.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy));
-      for (const [x, y] of pts) {
-        if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
-        if (document.elementFromPoint(x, y)?.closest('.countries [data-id], .microstates [data-id]')?.dataset.id === cid) return [x, y];
+    // Prefer a point well inside the country: it and its four neighbours `m` px away must all be the country (not on its edge, where a
+    // stroke counts for the browser but not for the game's own hit test). Small countries fall back to a smaller margin.
+    for (const m of [3, 1, 0]) {
+      for (const el of els) {
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) continue;
+        const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        const pts = [];
+        for (let i = 0; i <= 80; i++) for (let j = 0; j <= 80; j++) pts.push([r.left + (r.width * i) / 80, r.top + (r.height * j) / 80]);
+        pts.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy));
+        const is = (px, py) => document.elementFromPoint(px, py)?.closest('.countries [data-id], .microstates [data-id]')?.dataset.id === cid;
+        for (const [x, y] of pts) {
+          if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) continue;
+          if (is(x, y) && (!m || (is(x - m, y) && is(x + m, y) && is(x, y - m) && is(x, y + m)))) return [x, y];
+        }
       }
     }
     return null;

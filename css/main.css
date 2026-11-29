@@ -6,6 +6,7 @@ html, body {
   font-family: Inter, system-ui, sans-serif;
   color: var(--text);
 }
+
 h1, h2, .gp-prompt, .display { font-family: 'Space Grotesk', system-ui, sans-serif; font-weight: 700; }
 
 #map {
@@ -39,21 +40,28 @@ h1, h2, .gp-prompt, .display { font-family: 'Space Grotesk', system-ui, sans-ser
 
 /* State is set from JS via setCountryState(), so a hovered microstate circle lights its outline too. */
 #map .countries path[data-state="hover"] { fill: var(--land-hover); }
+
 /* Name the country: the country being asked. After hover, before the answered states, so green/red win. */
 #map .countries path[data-target] { fill: var(--target); stroke: var(--highlight); stroke-width: 3; }
+
 #map .countries path[data-state="correct"] { fill: var(--correct); }
+
 #map .countries path[data-state="missed"] { fill: var(--missed); }
+
 #map .countries path[data-state="wrong"] { fill: var(--wrong); }
 
 /* Countries outside the chosen region: grey and unclickable (their microstate rings are hidden too). */
 #map .countries path[data-outside] { fill: var(--land-out); pointer-events: none; }
-.microstates circle[data-outside] { display: none; }
-#map .countries path[data-outside][data-state="wrong"] { fill: var(--wrong); } /* a wrong guess in Name the country can be outside the region: its flash still shows */
 
+.microstates circle[data-outside] { display: none; }
+
+#map .countries path[data-outside][data-state="wrong"] { fill: var(--wrong); }
+
+/* a wrong guess in Name the country can be outside the region: its flash still shows */
 .zoom-controls {
   position: fixed;
   right: 16px;
-  bottom: 16px;
+  top: 16px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -73,11 +81,19 @@ h1, h2, .gp-prompt, .display { font-family: 'Space Grotesk', system-ui, sans-ser
 }
 
 .zoom-controls button:hover { background: var(--panel-2); }
+
 .zoom-controls .pause-btn, .zoom-controls .map-btn, .zoom-controls .theme-btn { display: grid; place-items: center; }
-.theme-btn .icon-sun, [data-theme="dark"] .theme-btn .icon-moon { display: none; } /* the icon shows where the button goes */
+
+.theme-btn .icon-sun, [data-theme="dark"] .theme-btn .icon-moon { display: none; }
+
+/* the icon shows where the button goes */
 [data-theme="dark"] .theme-btn .icon-sun { display: block; }
-.zoom-controls .map-btn { margin-bottom: 8px; } /* a gap sets the pause and map buttons apart from zoom */
+
+.zoom-controls .map-btn { margin-bottom: 8px; }
+
+/* a gap sets the pause and map buttons apart from zoom */
 .pause-btn svg { fill: currentColor; }
+
 .zoom-controls button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* Microstate click circles: a faint ring at low zoom, transparent fill that still takes clicks. */
@@ -91,10 +107,16 @@ h1, h2, .gp-prompt, .display { font-family: 'Space Grotesk', system-ui, sans-ser
 }
 
 .microstates circle.off { pointer-events: none; }
+
 .microstates circle[data-state="hover"] { stroke: var(--land-hover); stroke-width: 2; }
-.microstates circle[data-target] { stroke: var(--highlight); stroke-width: 3; opacity: 1; } /* bold ring at every zoom, and not faded or hidden by .off */
+
+.microstates circle[data-target] { stroke: var(--highlight); stroke-width: 3; opacity: 1; }
+
+/* bold ring at every zoom, and not faded or hidden by .off */
 .microstates circle[data-state="correct"] { stroke: var(--correct); }
+
 .microstates circle[data-state="missed"] { stroke: var(--missed); }
+
 .microstates circle[data-state="wrong"] { stroke: var(--wrong); }
 
 /* End-screen pick: thick outline (above neighbours: render.js moves it to the end of its group) with a gentle pulse. */
@@ -103,13 +125,16 @@ h1, h2, .gp-prompt, .display { font-family: 'Space Grotesk', system-ui, sans-ser
   stroke-width: 3;
   animation: highlight-pulse 1.4s ease-in-out infinite;
 }
+
 .microstates circle[data-highlight] {
   stroke: var(--highlight);
   stroke-width: 3;
   animation: highlight-pulse 1.4s ease-in-out infinite;
 }
-.microstates circle[data-highlight]:not(.off) { opacity: 1; } /* ring stays visible at low zoom */
 
+.microstates circle[data-highlight]:not(.off) { opacity: 1; }
+
+/* ring stays visible at low zoom */
 @keyframes highlight-pulse {
   50% { stroke-opacity: 0.45; }
 }
@@ -134,51 +159,12 @@ h1, h2, .gp-prompt, .display { font-family: 'Space Grotesk', system-ui, sans-ser
 }
 
 .debug-panel select { font: inherit; max-width: 220px; }
+
 .debug-panel button { font: inherit; padding: 0 6px; }
 
 [hidden] { display: none !important; }
 
-/* Game panel: top centre over the map. Only its own box takes clicks. */
-.game-panel {
-  position: fixed;
-  top: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  min-width: 300px;
-  max-width: min(480px, calc(100vw - 24px));
-  box-sizing: border-box;
-  padding: 10px 14px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  box-shadow: 0 2px 8px var(--shadow);
-  color: var(--text);
-}
-
-.gp-row { display: flex; align-items: center; gap: 10px; }
-.gp-label { color: var(--muted); }
-.gp-prompt { font-size: 22px; flex: 1; }
-.gp-prompt-flag { height: 20px; width: auto; margin-right: 8px; vertical-align: -2px; border: 1px solid var(--line); border-radius: 2px; }
-
-.gp-tries { display: inline-flex; gap: 6px; }
-.gp-tries i {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: 2px solid var(--muted);
-  box-sizing: border-box;
-}
-.gp-tries i.on { background: var(--muted); }
-
-.gp-hint { margin-top: 4px; color: var(--muted); }
-.gp-actions { margin-top: 6px; min-height: 30px; }
-.gp-message { flex: 1; font-weight: 600; }
-.gp-message[data-kind="wrong"] { color: var(--bad-text); }
-.gp-message[data-kind="correct"] { color: var(--ok-text); }
-.gp-message[data-kind="reveal"] { color: var(--bad-text); }
-.gp-status { margin-top: 6px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
-
-.game-panel button,
+/* Buttons in the Stats and Pause dialogs (restyled with the cards in ui.css). */
 .overlay button {
   font: inherit;
   padding: 5px 12px;
@@ -188,16 +174,10 @@ h1, h2, .gp-prompt, .display { font-family: 'Space Grotesk', system-ui, sans-ser
   color: var(--text);
   cursor: pointer;
 }
-.game-panel button:hover,
+
 .overlay button:hover { background: var(--panel-2); }
-.game-panel button:focus-visible,
+
 .overlay button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-#gp-next { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-#gp-next:hover { background: var(--accent-hover); }
-
-/* Time in the status line: dimmed while the timer is paused (e.g. a revealed country waiting for Next). */
-.gp-time.paused { opacity: 0.45; }
-
 
 .overlay {
   position: fixed;
@@ -208,6 +188,7 @@ h1, h2, .gp-prompt, .display { font-family: 'Space Grotesk', system-ui, sans-ser
   background: var(--scrim);
   z-index: 10;
 }
+
 .overlay .card {
   padding: 28px 36px;
   text-align: center;
@@ -216,39 +197,64 @@ h1, h2, .gp-prompt, .display { font-family: 'Space Grotesk', system-ui, sans-ser
   border-radius: 14px;
   box-shadow: 0 6px 24px var(--shadow-strong);
 }
+
 .overlay h1 { margin: 0 0 8px; font-size: 28px; }
+
 .overlay p { margin: 0 0 18px; color: var(--muted); }
+
 .overlay button { font-size: 18px; padding: 8px 28px; background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
 .overlay button:hover { background: var(--accent-hover); }
+
 .overlay .start-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+
 .overlay button.secondary { background: var(--panel); border-color: var(--line); color: var(--text); }
+
 .overlay button.secondary:hover { background: var(--panel-2); }
 
 .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+
 .seg label { position: relative; display: block; }
+
 .seg label + label { border-left: 1px solid var(--line); }
-.seg input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; } /* still focusable: arrow keys work */
+
+.seg input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+
+/* still focusable: arrow keys work */
 .seg span { display: block; min-width: 34px; padding: 4px 12px; text-align: center; background: var(--panel); color: var(--text); pointer-events: none; }
+
 .seg input:checked + span { background: var(--accent); color: var(--accent-ink); }
+
 .seg input:not(:checked):hover + span { background: var(--panel-2); }
+
 .seg input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: -2px; }
 
 /* Map options: the popover opened by the globe button (the only place the projection and centre are chosen). */
 .map-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; text-align: left; }
+
 .map-legend { color: var(--muted); }
+
 .map-row { display: flex; align-items: center; gap: 12px; }
+
 .map-row > .map-legend { width: 156px; flex: none; }
+
 .map-select { flex: 1; min-width: 0; padding: 4px 8px; font: inherit; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); cursor: pointer; }
+
 .map-select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
 .map-popover {
-  position: fixed; right: 68px; bottom: calc(16px + var(--sheet-h, 0px)); z-index: 6;
+  position: fixed; right: 68px; top: 16px; z-index: 6;
   box-sizing: border-box; width: 320px; max-width: calc(100vw - 92px); max-height: calc(100dvh - 24px); overflow-y: auto;
   padding: 12px 14px; background: var(--panel); color: var(--text);
   border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 4px 18px var(--shadow);
 }
+
 .map-popover[hidden] { display: none; }
+
 .map-popover .map-row > .map-legend { width: 76px; }
+
 .map-popover .map-controls { gap: 8px; }
+
 @media (pointer: coarse) {
   .map-popover { right: 76px; }
   .map-select { padding: 8px 10px; }
@@ -270,14 +276,23 @@ h1, h2, .gp-prompt, .display { font-family: 'Space Grotesk', system-ui, sans-ser
   box-shadow: -2px 0 12px var(--shadow);
   z-index: 5;
 }
+
 .ep-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 14px; }
+
 .ep-head:has(+ .ep-settings:not([hidden])) { margin-bottom: 4px; }
+
 .end-panel h2 { margin: 0; font-size: 24px; }
+
 .ep-badge { padding: 2px 10px; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font-size: 13px; font-weight: 600; }
+
 .ep-badge[hidden] { display: none; }
+
 .ep-settings { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+
 .end-panel h2:focus { outline: none; }
+
 .end-panel h2:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+
 .ep-review {
   display: block;
   width: 100%;
@@ -291,8 +306,11 @@ h1, h2, .gp-prompt, .display { font-family: 'Space Grotesk', system-ui, sans-ser
   color: var(--accent-ink);
   cursor: pointer;
 }
+
 .ep-review:hover { background: var(--accent-hover); }
+
 .ep-review[hidden] { display: none; }
+
 .ep-summary {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -300,10 +318,15 @@ h1, h2, .gp-prompt, .display { font-family: 'Space Grotesk', system-ui, sans-ser
   margin: 0 0 18px;
   font-variant-numeric: tabular-nums;
 }
+
 .ep-summary dt { color: var(--muted); }
+
 .ep-summary dd { margin: 0; font-weight: 600; }
+
 .ep-lists h3 { margin: 16px 0 6px; font-size: 15px; }
+
 .ep-lists ul { list-style: none; margin: 0; padding: 0; }
+
 .ep-lists li button {
   display: block;
   width: 100%;
@@ -316,10 +339,15 @@ h1, h2, .gp-prompt, .display { font-family: 'Space Grotesk', system-ui, sans-ser
   color: var(--text);
   cursor: pointer;
 }
+
 .ep-lists li button:hover { background: var(--panel-2); }
+
 .ep-lists li button[aria-current="true"] { background: var(--panel-2); box-shadow: inset 3px 0 0 var(--highlight); font-weight: 600; }
+
 .ep-lists button:focus-visible, .ep-again:focus-visible, .ep-review:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
 .ep-empty { margin: 0; color: var(--muted); }
+
 .ep-again {
   margin-top: 20px;
   padding: 8px 24px;
@@ -331,45 +359,26 @@ h1, h2, .gp-prompt, .display { font-family: 'Space Grotesk', system-ui, sans-ser
   color: var(--accent-ink);
   cursor: pointer;
 }
+
 .ep-again:hover { background: var(--accent-hover); }
 
 /* Name the flag: the flag fills the panel width above the answer control. */
-.gp-flag-question { margin-bottom: 8px; text-align: center; }
-.gp-flag { display: block; width: 100%; max-height: 160px; object-fit: contain; border: 1px solid var(--line); box-sizing: border-box; background: var(--panel); }
-
 /* Flag beside an answer message, and in the missed list. */
-.gp-msg-flag { height: 16px; width: auto; max-width: 28px; margin-left: 8px; vertical-align: -3px; border: 1px solid var(--line); box-sizing: content-box; }
 .ep-flag { width: 24px; height: auto; max-height: 20px; object-fit: contain; margin-right: 8px; vertical-align: middle; border: 1px solid var(--line); box-sizing: content-box; }
 
 /* Pick the flag: a wider panel and a grid of fixed-shape cells, each with its flag letterboxed inside. */
-.game-panel.gp-side.gp-wide { width: 440px; }
-.gp-flags { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.gp-flags.gp-flags-many { grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.gp-flags button { position: relative; display: block; padding: 4px; min-width: 0; }
-.gp-flag-box { display: block; aspect-ratio: 3 / 2; }
-.gp-flag-box img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.gp-flags kbd { position: absolute; top: 3px; left: 3px; z-index: 1; font: 11px ui-monospace, monospace; line-height: 1.3; padding: 0 4px; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 4px; }
-.gp-tray { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.gp-tray[hidden] { display: none; }
-.gp-tray-flag { position: relative; display: block; padding: 4px; min-width: 0; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
-.gp-tray-flag[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
-.gp-tray-flag.dragging { opacity: 0.35; }
-.gp-tray-flag:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.gp-tray-dragging, .gp-tray-dragging * { cursor: grabbing; }
-.gp-tray-ghost { position: fixed; left: 0; top: 0; width: 76px; z-index: 50; pointer-events: none; border: 1px solid var(--line); box-shadow: 0 4px 14px var(--shadow-strong); background: var(--panel); }
-.gp-flags button.tried img { opacity: 0.3; }
-.gp-flags button.tried::after { content: '✕'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 28px; color: var(--bad-text); }
-.gp-flags button:disabled { cursor: default; }
-.gp-flags button:disabled:not(.tried) { opacity: 0.6; }
-
 /* Keep the zoom buttons clear of the end panel. */
 body.end-open .zoom-controls { right: calc(320px + 16px); }
 
 /* Pause menu */
 .overlay .pause-card { min-width: 260px; }
+
 .pause-actions { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+
 .overlay .pause-actions button { font-size: 16px; padding: 7px 20px; }
+
 .overlay .pause-actions button.confirm { color: var(--bad-text); border-color: var(--bad-text); background: var(--panel); }
+
 .overlay .pause-actions button.link {
   margin-top: 6px;
   font-size: 14px;
@@ -377,87 +386,89 @@ body.end-open .zoom-controls { right: calc(320px + 16px); }
   border-color: transparent;
   color: var(--muted);
 }
+
 .overlay .pause-actions button.link:hover { background: var(--panel-2); }
+
 #pause-status { font-variant-numeric: tabular-nums; }
 
-
-
 /* Name the country: the panel docks at the top right (clear of the zoom buttons and the ?debug box), with the answer controls inside. */
-.game-panel.gp-side { top: 12px; left: auto; right: 16px; transform: none; width: 300px; min-width: 0; max-width: calc(100vw - 32px); }
-.game-panel.gp-side .gp-row { flex-wrap: wrap; }
-.gp-answer { margin-top: 8px; }
-.gp-field-label { display: block; margin-bottom: 4px; font-size: 13px; color: var(--muted); }
-.gp-easy { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.gp-easy button { display: flex; align-items: center; gap: 8px; text-align: left; min-width: 0; }
-.gp-easy button span { overflow-wrap: anywhere; }
-.gp-easy kbd { flex: none; font: 12px ui-monospace, monospace; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
-.gp-easy button.tried { text-decoration: line-through; color: var(--muted); }
-.gp-easy button:disabled { opacity: 0.6; cursor: default; }
-.gp-answer input[type="text"] { width: 100%; box-sizing: border-box; padding: 5px 8px; font: inherit; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--text); }
-.gp-answer input[type="text"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-.gp-hard-row { display: flex; gap: 6px; }
-.gp-list { list-style: none; margin: 6px 0 0; padding: 0; max-height: 208px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); } /* about 8 rows */
-.gp-list li { padding: 4px 10px; cursor: pointer; }
-.gp-list li:hover { background: var(--panel-2); }
-.gp-list li.active { background: var(--panel-2); box-shadow: inset 3px 0 0 var(--focus); }
-.gp-list li.tried { text-decoration: line-through; color: var(--muted); cursor: default; }
-.gp-list.locked { opacity: 0.6; pointer-events: none; }
-.gp-empty { margin: 6px 0 0; color: var(--muted); }
-
+/* about 8 rows */
 /* Keep the zoom buttons clear of the end panel. */
-
 /* Country-name overlay (Name the flag). Text never takes clicks: they fall through to the country underneath. */
 /* A capital's dot: shown only after the answer, never a click target. */
 .capital-dot { pointer-events: none; stroke: var(--dot-edge); stroke-width: 1.5px; vector-effect: non-scaling-stroke; fill: var(--capital-correct); }
+
 .capital-dot[data-state="missed"] { fill: var(--capital-missed); }
+
 .guess-labels { fill: var(--text); }
+
 .labels { pointer-events: none; font-family: inherit; font-weight: 600; text-anchor: middle; dominant-baseline: central; fill: var(--muted); stroke: var(--panel); stroke-opacity: .85; stroke-linejoin: round; paint-order: stroke; }
 
 /* Stats panel (over the start card): the body scrolls, the title and buttons stay put. */
 #stats-overlay .card { box-sizing: border-box; display: flex; flex-direction: column; width: 720px; max-width: calc(100vw - 24px); max-height: calc(100vh - 32px); text-align: left; }
-#stats-overlay h1 { text-align: center; }
-.stats-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0 -12px 16px; padding: 0 12px; }
-.stats-body h2 { margin: 14px 0 6px; font-size: 16px; }
-.stats-body section:first-child h2 { margin-top: 0; }
-.stats-list { list-style: none; margin: 0; padding: 0; font-size: 14px; }
-.stats-row { display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--line); }
-.stats-line { flex: 1 1 220px; }
-.stats-result { font-variant-numeric: tabular-nums; font-weight: 600; }
-.stats-date { color: var(--muted); font-variant-numeric: tabular-nums; }
-.stats-badges { display: flex; gap: 6px; flex-basis: 100%; }
-.stats-badges:empty { display: none; }
-.stats-badge { padding: 0 8px; border-radius: 999px; border: 1px solid var(--line); font-size: 12px; color: var(--muted); }
-.stats-empty { padding: 5px 0; color: var(--muted); }
-.stats-mode { display: block; margin: 0 0 6px; font-size: 14px; color: var(--muted); }
-.stats-mode select { font: inherit; margin-left: 6px; }
-.stats-list img.ep-flag { vertical-align: -3px; margin-right: 6px; }
-.overlay .start-actions button.confirm { color: var(--bad-text); border-color: var(--bad-text); background: var(--panel); }
-.stats-note { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
-.stats-data-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.overlay .stats-data-actions button { font-size: 15px; padding: 6px 16px; }
-.overlay button:disabled { opacity: 0.5; cursor: default; }
-.stats-import h3 { margin: 12px 0 6px; font-size: 15px; }
-.stats-choice { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
-.stats-choice .stats-note { flex-basis: 100%; margin: 0; }
-.overlay .stats-choice button { font-size: 15px; padding: 6px 16px; }
-.overlay .stats-choice button.confirm { color: var(--bad-text); border-color: var(--bad-text); background: var(--panel); }
-.overlay .stats-choice button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-#data-message[data-kind="error"] { color: var(--bad-text); }
 
+#stats-overlay h1 { text-align: center; }
+
+.stats-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0 -12px 16px; padding: 0 12px; }
+
+.stats-body h2 { margin: 14px 0 6px; font-size: 16px; }
+
+.stats-body section:first-child h2 { margin-top: 0; }
+
+.stats-list { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+
+.stats-row { display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--line); }
+
+.stats-line { flex: 1 1 220px; }
+
+.stats-result { font-variant-numeric: tabular-nums; font-weight: 600; }
+
+.stats-date { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.stats-badges { display: flex; gap: 6px; flex-basis: 100%; }
+
+.stats-badges:empty { display: none; }
+
+.stats-badge { padding: 0 8px; border-radius: 999px; border: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+
+.stats-empty { padding: 5px 0; color: var(--muted); }
+
+.stats-mode { display: block; margin: 0 0 6px; font-size: 14px; color: var(--muted); }
+
+.stats-mode select { font: inherit; margin-left: 6px; }
+
+.stats-list img.ep-flag { vertical-align: -3px; margin-right: 6px; }
+
+.overlay .start-actions button.confirm { color: var(--bad-text); border-color: var(--bad-text); background: var(--panel); }
+
+.stats-note { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+
+.stats-data-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.overlay .stats-data-actions button { font-size: 15px; padding: 6px 16px; }
+
+.overlay button:disabled { opacity: 0.5; cursor: default; }
+
+.stats-import h3 { margin: 12px 0 6px; font-size: 15px; }
+
+.stats-choice { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
+
+.stats-choice .stats-note { flex-basis: 100%; margin: 0; }
+
+.overlay .stats-choice button { font-size: 15px; padding: 6px 16px; }
+
+.overlay .stats-choice button.confirm { color: var(--bad-text); border-color: var(--bad-text); background: var(--panel); }
+
+.overlay .stats-choice button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
+#data-message[data-kind="error"] { color: var(--bad-text); }
 
 /* The per-country countdown: a shrinking bar and the seconds left; red for the last 5 s. */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.gp-countdown { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
-.gp-cd-bar { flex: 1; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
-.gp-cd-bar i { display: block; height: 100%; width: 100%; background: var(--countdown); }
-.gp-countdown.low .gp-cd-bar i { background: var(--countdown-low); }
-.gp-cd-secs { min-width: 2ch; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
-.gp-countdown.low .gp-cd-secs { color: var(--countdown-low); }
-@media (prefers-reduced-motion: no-preference) { .gp-cd-bar i { transition: width 0.12s linear; } }
-.gp-countdown[hidden] { display: none; }
 
 /* Touch screens: no double-tap zoom or tap delay on controls, and finger-sized buttons. */
 button, select, summary, .gp-list li { touch-action: manipulation; }
+
 @media (pointer: coarse) {
   .zoom-controls { gap: 8px; }
   .zoom-controls button { width: 44px; height: 44px; }
@@ -465,19 +476,13 @@ button, select, summary, .gp-list li { touch-action: manipulation; }
 }
 
 /* ---------- Narrow screens (a phone in portrait): bottom sheets and full-width cards ---------- */
-.zoom-controls { bottom: calc(16px + var(--sheet-h, 0px)); } /* clear of a sheet (--sheet-h is 0 unless a narrow screen shows one) */
-@media (pointer: coarse) { .debug-panel { display: none; } } /* ?debug is a desktop tool (it would sit over the map under a finger); specs read window.__geogame */
+/* ?debug is a desktop tool (it would sit over the map under a finger); specs read window.__geogame */
+@media (pointer: coarse) {
+  .debug-panel { display: none; }
+}
+
 @media (max-width: 700px), (max-aspect-ratio: 1/1) and (max-width: 1100px) {
   .debug-panel { display: none; }
-
-  /* The game panel is a sheet docked to the bottom, whatever the mode. */
-  .game-panel, .game-panel.gp-side, .game-panel.gp-side.gp-wide {
-    top: auto; bottom: 0; left: 0; right: 0; transform: none;
-    width: auto; min-width: 0; max-width: none; max-height: 50dvh; overflow-y: auto; overscroll-behavior: contain;
-    padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
-    border-radius: 14px 14px 0 0; border-width: 1px 0 0; box-shadow: 0 -2px 12px var(--shadow);
-    z-index: 4;
-  }
   /* The end panel too, a little taller. */
   .end-panel {
     top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 58dvh;
@@ -486,23 +491,16 @@ button, select, summary, .gp-list li { touch-action: manipulation; }
     overscroll-behavior: contain;
   }
   body.end-open .zoom-controls { right: 16px; }
-
   /* Cards (start, Stats, pause) fill the width and scroll inside when taller than the screen. */
   .overlay .card, #stats-overlay .card {
     box-sizing: border-box; width: calc(100vw - 16px); max-width: none; max-height: calc(100dvh - 16px); overflow-y: auto; padding: 16px 14px;
   }
   #stats-overlay .card { display: flex; }
   .overlay h1 { font-size: 24px; }
-
-  /* The start card: tiles tighter, option rows stack the label above its choices. */
+  /* The map popover and the option choices, finger-sized. */
   .map-row { flex-wrap: wrap; gap: 2px 12px; }
   .map-row > .map-legend, .map-popover .map-row > .map-legend { width: 100%; }
-  .seg span { min-width: 30px; padding: 6px 10px; } /* finger-sized */
   .overlay .start-actions button { font-size: 16px; }
-
-  /* Game panel contents. */
-  .gp-hard-row input { min-width: 0; }
-  .gp-flags { grid-template-columns: repeat(4, 1fr); }
 }
 
 /* Short screens (a phone in landscape): the side panels and cards are compacted so they fit under the status bar. */
@@ -510,23 +508,20 @@ button, select, summary, .gp-list li { touch-action: manipulation; }
   .overlay .card { max-height: calc(100dvh - 12px); overflow-y: auto; padding-top: 12px; padding-bottom: 12px; }
   #stats-overlay .card { max-height: calc(100dvh - 12px); }
   .overlay h1 { font-size: 22px; margin-bottom: 4px; }
-  .game-panel { padding: 6px 10px; }
-  .game-panel.gp-side { top: 6px; max-height: calc(100dvh - 12px); overflow-y: auto; }
   .end-panel { padding: 12px 14px 16px; }
   .debug-panel { display: none; }
-  /* The side panel is docked at the right, so the zoom and pause buttons move to the left edge. */
-  .zoom-controls, body.end-open .zoom-controls { right: auto; left: 8px; bottom: 8px; }
-  .map-popover { right: auto; left: 60px; bottom: 8px; }
 }
 
 .linkish { font: inherit; padding: 0; border: 0; background: none; color: var(--accent-strong); text-decoration: underline; cursor: pointer; }
+
 .overlay button.linkish { font-size: inherit; padding: 0; background: none; border: 0; color: var(--accent-strong); }
+
 .overlay button.linkish:hover { background: none; }
 
 /* The map controls (theme, map options, zoom) stay on screen over the topic overlay; the Stats and Pause dialogs cover them. */
 .zoom-controls { z-index: 11; }
+
 #stats-overlay, #pause-overlay { z-index: 12; }
+
 .map-popover { z-index: 13; }
-.game-panel { line-height: 1.25; }
-.gp-actions { margin-top: 4px; min-height: 0; }
-.game-panel button { padding: 4px 12px; }
+

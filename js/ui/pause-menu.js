@@ -28,7 +28,7 @@ export function initPauseMenu({ onPause, onResume, onSave, onSaveExit, onExit, o
       button.setAttribute('aria-expanded', 'false');
     },
     // Shown only while a game is live (and no other overlay is up).
-    setAvailable(on) { button.hidden = !on; },
+    setAvailable(on) { button.hidden = !on; if (button.parentElement?.id === 'play-top') button.parentElement.hidden = !on; },
   };
 
   button.addEventListener('click', () => (menu.isOpen ? onResume?.() : onPause?.()));

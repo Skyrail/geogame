@@ -11,6 +11,7 @@ import { buildFlagImg, questionFlagProps, answerFlagProps } from './flag-img.js'
 import { createFlagTray } from './flag-tray.js';
 import { filterCountries } from '../names.js';
 import { isTypingTarget } from '../map/input-mouse.js';
+import { progressSegments, progressLabel } from '../progress.js';
 
 export function formatKm(km) {
   if (km == null) return 'Not that one';
@@ -159,6 +160,7 @@ export function initGamePanel(doc = document) {
   const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const skip = $('gp-skip'), next = $('gp-next');
   const label = $('gp-label');
+  const progEl = $('gp-progress'), progLabel = $('gp-progress-label'), contextEl = $('gp-context');
   const answer = $('gp-answer'), flagQuestion = $('gp-flag-question'), flagsBox = $('gp-flags'), trayBox = $('gp-tray'), easyBox = $('gp-easy'), mediumBox = $('gp-medium'), filter = $('gp-filter'), list = $('gp-list');
   const emptyNote = $('gp-empty'), hardForm = $('gp-hard'), textInput = $('gp-text'), guessBtn = $('gp-guess');
   let onNext = null;
@@ -438,6 +440,23 @@ export function initGamePanel(doc = document) {
       hint.hidden = !text;
       hint.querySelector('span').textContent = text ?? '';
     },
+    // The progress bar and its "5 of 10" label. round: { total, results: [{ outcome }], asking } (see progress.js).
+    setProgress(round) {
+      const seg = progressSegments(round);
+      progLabel.textContent = progressLabel(round);
+      progEl.dataset.kind = seg.kind;
+      if (seg.kind === 'segments') {
+        if (progEl.children.length !== seg.items.length || progEl.dataset.built !== 'segments') progEl.replaceChildren(...seg.items.map(() => doc.createElement('i')));
+        progEl.dataset.built = 'segments';
+        seg.items.forEach((state, i) => { if (progEl.children[i].dataset.s !== state) progEl.children[i].dataset.s = state; });
+      } else {
+        if (progEl.dataset.built !== 'bar') progEl.replaceChildren(...['ok', 'bad', 'rest'].map((k) => Object.assign(doc.createElement('i'), { className: `gp-bar-${k}` })));
+        progEl.dataset.built = 'bar';
+        ['ok', 'bad', 'rest'].forEach((k, i) => { progEl.children[i].style.flexGrow = String(seg[k]); });
+      }
+    },
+    // The small label beside the pause button: 'Capitals · Name it · Europe'.
+    setContext(text) { contextEl.textContent = text; },
     setStats(stats, ms) {
       counts.textContent = formatStats(stats);
       if (ms != null) time.textContent = formatTime(ms);

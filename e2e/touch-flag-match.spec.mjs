@@ -15,14 +15,19 @@ test('a phone tray holds 6 flags inside the screen; tap a flag, then tap its cou
   expect(panel.height).toBeLessThanOrEqual(844 * 0.5 + 1);
   for (const b of await page.locator('#gp-tray button').all()) {
     const box = await b.boundingBox();
-    expect(box.width).toBeGreaterThanOrEqual(40);
-    expect(box.x + box.width).toBeLessThanOrEqual(390.5);
+    expect(box.width).toBeGreaterThanOrEqual(44);
   }
-  const id = ids[1];
+  const tray = await page.locator('#gp-tray').boundingBox();
+  expect(tray.x + tray.width).toBeLessThanOrEqual(390.5); // the tray itself fits the screen and scrolls sideways
+  expect(await page.locator('#gp-tray').evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
+  // A country the pause chip or the map buttons don't cover (they sit over the corners of the map).
+  let id, pt;
+  for (let i = 0; i < 30 && !pt; i++) {
+    for (const cand of ids) { try { pt = await countryPoint(page, cand); id = cand; break; } catch { /* covered or off screen */ } }
+    if (!pt) await page.waitForTimeout(50);
+  }
   await page.locator(`#gp-tray button[data-id="${id}"]`).tap();
   await expect(page.locator(`#gp-tray button[data-id="${id}"]`)).toHaveAttribute('aria-pressed', 'true');
-  let pt;
-  for (let i = 0; i < 30 && !pt; i++) { try { pt = await countryPoint(page, id); } catch { await page.waitForTimeout(50); } }
   await page.touchscreen.tap(pt.x, pt.y);
   await expect(page.locator('#gp-counts')).toContainText('1 / 10 found');
   await expect(countryEl(page, id)).toHaveAttribute('data-state', 'correct');

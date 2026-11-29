@@ -172,6 +172,7 @@ export function initSetupDock(doc = document, win = window) {
   return {
     get isOpen() { return !root.hidden; },
     get height() { return root.hidden ? 0 : root.offsetHeight; },
+    get width() { return root.hidden ? 0 : root.offsetWidth; },
     get settings() { return settings; },
     // Opens the dock for a topic with the remembered `settings` (whose mode is one of the topic's).
     open({ topic: t, settings: s, totalCountries = 0, regionOptions = [], bests: standing = {}, practiceCount = () => 0, onChange, onBack, onPlay, onPractice } = {}) {

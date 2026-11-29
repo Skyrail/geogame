@@ -77,3 +77,30 @@ test('fitClear copes with insets bigger than the screen', () => {
   const st = vp.fitClear(box, W, H, { right: 5000, bottom: 5000 });
   assert.ok(Number.isFinite(st.zoom) && Number.isFinite(st.cx) && Number.isFinite(st.cy));
 });
+
+// --- M20: left and top insets, and what a dock covers ---
+import { dockCover, BUTTONS_RIGHT, CHIPS_TOP, isShort } from '../js/layout.js';
+
+test('fitClear: the whole box fits in the free part with left and top insets too', () => {
+  const b = [10, 0, 30, 10], inset = { left: 100, top: 80, right: 40, bottom: 200 };
+  const st = vp.fitClear(b, W, H, inset, { pad: 0.1, maxZoom: 40 });
+  const [x0, y0] = vp.mapToClient(st, W, H, b[0], b[1]);
+  const [x1, y1] = vp.mapToClient(st, W, H, b[2], b[3]);
+  assert.ok(Math.min(x0, x1) >= inset.left - 0.5 && Math.max(x0, x1) <= W - inset.right + 0.5, `x ${x0}..${x1}`);
+  assert.ok(Math.min(y0, y1) >= inset.top - 0.5 && Math.max(y0, y1) <= H - inset.bottom + 0.5, `y ${y0}..${y1}`);
+});
+
+test('fitClear with a left inset is the mirror of a right one', () => {
+  const a = vp.fitClear(box, 1000, 700, { right: 300 }, { pad: 1, maxZoom: 6 });
+  const b = vp.fitClear(box, 1000, 700, { left: 300 }, { pad: 1, maxZoom: 6 });
+  near(a.zoom, b.zoom);
+  near(a.cx - 0, -(b.cx - 0), 1e-9);
+});
+
+test('dockCover: a dock covers the bottom (a column at the left on a short screen); the map buttons and the chip row always count', () => {
+  assert.deepEqual(dockCover({ short: false, width: 760, height: 250 }), { right: BUTTONS_RIGHT, top: CHIPS_TOP, bottom: 266, left: 0 });
+  assert.deepEqual(dockCover({ short: true, width: 340, height: 300 }), { right: BUTTONS_RIGHT, top: CHIPS_TOP, bottom: 0, left: 356 });
+  assert.deepEqual(dockCover({ short: false, width: 0, height: 0 }), { right: BUTTONS_RIGHT, top: CHIPS_TOP, bottom: 0, left: 0 });
+  assert.equal(isShort({ matchMedia: () => ({ matches: true }) }), true);
+  assert.equal(isShort({}), false);
+});
