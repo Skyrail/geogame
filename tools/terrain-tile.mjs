@@ -14,12 +14,13 @@ import { TILE_PX } from '../js/map/tiles.js';
 export const BLOCK = 8;
 export const TOLERANCE = 0.25; // source pixels
 
-// The source picture's level of detail to sample for a tile: the mip whose pixels are about the size of the tile's
-// (source pixels across the world at this level ÷ tile pixels), so coarse tiles average the picture instead of skipping across it.
-// mips: [{ data (RGB bytes), w, h }], mips[0] the full-size source, each next one half the size.
+// The source picture's level of detail to sample for a tile: the smallest mip that has at least a pixel for each pixel of the tile's
+// level (size × 2^z across the world), so coarse tiles average the picture instead of skipping across it, and none is blurred by
+// being stretched. If even the biggest is smaller, the biggest. mips: [{ data (RGB bytes), w, h }], widest first, each next one half the size.
 export function mipFor(mips, z, size = TILE_PX) {
-  const k = Math.max(0, Math.floor(Math.log2(mips[0].w / 2 ** z / size)));
-  return mips[Math.min(k, mips.length - 1)];
+  const need = size * 2 ** z;
+  const enough = mips.filter((m) => m.w >= need);
+  return enough.length ? enough.reduce((a, b) => (b.w < a.w ? b : a)) : mips.reduce((a, b) => (b.w > a.w ? b : a));
 }
 
 // → { data: Uint8Array (RGBA, size × size), cells, exactCells } for the tile at level z, column x, row y of `projection`

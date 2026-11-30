@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { terrainName, terrainBase, tilePath, normaliseTerrain, TERRAIN_QUALITIES, TERRAIN_LEVELS, TERRAIN_MAX_ZOOM } from '../js/map/terrain.js';
+import { terrainName, terrainBase, tilePath, normaliseTerrain, TERRAIN_QUALITIES, TERRAIN_DENSE_ZOOM, TERRAIN_MAX_ZOOM, terrainMaxZoom, terrainSettings } from '../js/map/terrain.js';
 import { normaliseMapPrefs } from '../js/map-prefs.js';
 import { savePrefs, saveMapPrefs, loadMapPrefs, PREFS_KEY } from '../js/store.js';
 import { DEFAULT_SETTINGS } from '../js/settings.js';
@@ -24,9 +24,19 @@ test('one folder of tiles per projection and centre, named from them; unknown va
 
 test('the two qualities are caps on the same tiles: light is one level coarser, at a pixel ratio of 1', () => {
   assert.deepEqual(TERRAIN_QUALITIES, ['standard', 'light']);
-  assert.equal(TERRAIN_LEVELS.standard.maxZoom, TERRAIN_MAX_ZOOM);
-  assert.equal(TERRAIN_LEVELS.light.maxZoom, TERRAIN_MAX_ZOOM - 1);
-  assert.ok(TERRAIN_LEVELS.light.dpr <= TERRAIN_LEVELS.standard.dpr && TERRAIN_LEVELS.light.cache < TERRAIN_LEVELS.standard.cache);
+  const std = terrainSettings('standard', 'winkel-tripel'), light = terrainSettings('light', 'winkel-tripel');
+  assert.equal(std.maxZoom, 6);
+  assert.equal(light.maxZoom, 5);
+  assert.equal(std.dense, TERRAIN_DENSE_ZOOM);
+  assert.ok(light.dpr <= std.dpr && light.cache < std.cache);
+});
+
+test('only Winkel Tripel has the finest level; Mercator stops at the complete levels; an unknown projection is Winkel', () => {
+  assert.equal(terrainMaxZoom('winkel-tripel'), 6);
+  assert.equal(terrainMaxZoom('mercator'), TERRAIN_DENSE_ZOOM);
+  assert.equal(terrainMaxZoom('equal-earth'), 6); // falls back to the default projection, like the map does
+  assert.equal(terrainSettings('light', 'mercator').maxZoom, TERRAIN_DENSE_ZOOM - 1);
+  assert.ok(Object.values(TERRAIN_MAX_ZOOM).every((z) => z >= TERRAIN_DENSE_ZOOM));
 });
 
 test('the terrain pref is in the map prefs only when on, so old records are unchanged', () => {

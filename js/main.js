@@ -6,7 +6,7 @@ import { hitTest, clientToLonLat } from './map/hit-test.js';
 import { initMouseInput, isTypingTarget } from './map/input-mouse.js';
 import { initTouchInput } from './map/input-touch.js';
 import { flyTo } from './map/fly-to.js';
-import { terrainBase, TERRAIN_LEVELS } from './map/terrain.js';
+import { terrainBase, terrainSettings } from './map/terrain.js';
 import { createTerrainLayer } from './map/terrain-layer.js';
 import { createFindCountry, restoreFindCountry } from './modes/find-country.js';
 import { createNameCountry, restoreNameCountry } from './modes/name-country.js';
@@ -71,7 +71,7 @@ const terrainLayer = createTerrainLayer(document.getElementById('terrain-canvas'
 function syncTerrain() {
   svg.classList.toggle('terrain', !!mapChoice.terrain);
   const [W, H] = vp.worldSize(projection);
-  terrainLayer.set(mapChoice.terrain ? { base: terrainBase(mapChoice.projection, mapChoice.centre), W, H, ...TERRAIN_LEVELS[mapChoice.terrain] } : null);
+  terrainLayer.set(mapChoice.terrain ? { base: terrainBase(mapChoice.projection, mapChoice.centre), W, H, ...terrainSettings(mapChoice.terrain, mapChoice.projection) } : null);
   terrainLayer.draw(vp.viewBox(state, ...size()), ...size());
 }
 

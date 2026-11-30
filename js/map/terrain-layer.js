@@ -2,7 +2,7 @@
 // (see tiles.js), blitted by the GPU. Tiles load on demand; until a tile arrives its coarser parent is drawn in its place, so the picture
 // is never blank or jumpy. No SVG images and no giant bitmaps: memory and drawing cost stay the same however far you zoom.
 
-import { levelFor, visibleTiles, tileRect, partOfAncestor, tileKey, TILE_PX } from './tiles.js';
+import { levelFor, visibleTiles, tileRect, partOfAncestor, tileKey, existingAncestor, TILE_PX } from './tiles.js';
 import { tilePath } from './terrain.js';
 
 const PRELOAD = 2;       // levels 0..2 are always loaded (11 tiles): there is always something to draw while finer tiles arrive
@@ -10,7 +10,8 @@ const MAX_LOADING = 8;   // tiles being fetched at once
 
 export function createTerrainLayer(canvas, { win = globalThis } = {}) {
   const ctx = canvas.getContext('2d');
-  let cfg = null;                 // { base, W, H, maxZoom, dpr, cache }
+  let cfg = null;                 // { base, W, H, maxZoom, dense, dpr, cache }
+  let meta = null;                // the set's meta.json (which tiles exist beyond the complete levels), once loaded
   let cache = new Map();          // key → { z, x, y, img, ready, failed, last }
   let loading = 0;
   const queue = [];               // entries waiting for a free slot
@@ -68,15 +69,18 @@ export function createTerrainLayer(canvas, { win = globalThis } = {}) {
     else ctx.clearRect(0, 0, w, h);
     tick++;
     const s = w / vb[2];                                   // device pixels per map unit
-    const z = levelFor(cfg.W, s, cfg.maxZoom);
+    // Finer than the complete levels only once we know which tiles exist (meta.json), so nothing is asked for that isn't there.
+    const cap = cfg.maxZoom <= cfg.dense || meta ? cfg.maxZoom : cfg.dense;
+    const z = levelFor(cfg.W, s, cap);
     for (const { x, y, dx } of visibleTiles(cfg.W, cfg.H, z, vb)) {
       const r = tileRect(cfg.W, cfg.H, z, x, y, dx);
       // Rounded outward to whole pixels, so neighbouring tiles never leave a hairline between them.
       const x0 = Math.floor((r.x - vb[0]) * s), y0 = Math.floor((r.y - vb[1]) * s), x1 = Math.ceil((r.x + r.w - vb[0]) * s), y1 = Math.ceil((r.y + r.h - vb[1]) * s);
-      const e = entry(z, x, y);
-      if (e.ready) { blit(e, x0, y0, x1, y1); continue; }
+      const up = existingAncestor(meta, z, x, y);   // 0, or how far up the nearest tile that exists is (the finest level is only built where there's land)
+      const e = entry(z - up, x >> up, y >> up);
+      if (e.ready) { blit(e, x0, y0, x1, y1, up ? partOfAncestor(x, y, up) : null); continue; }
       request(e);
-      for (let k = 1; k <= z; k++) { // the nearest coarser tile that is here stands in until this one arrives
+      for (let k = up + 1; k <= z; k++) { // the nearest coarser tile that is here stands in until this one arrives
         const p = cache.get(tileKey(z - k, x >> k, y >> k));
         if (p?.ready) { p.last = tick; blit(p, x0, y0, x1, y1, partOfAncestor(x, y, k)); break; }
       }
@@ -90,8 +94,16 @@ export function createTerrainLayer(canvas, { win = globalThis } = {}) {
       const same = cfg && next && cfg.base === next.base;
       cfg = next;
       canvas.hidden = !next;
-      if (!same) { cache = new Map(); queue.length = 0; if (!next) ctx.clearRect(0, 0, canvas.width, canvas.height); }
+      if (!same) { cache = new Map(); queue.length = 0; meta = null; if (!next) ctx.clearRect(0, 0, canvas.width, canvas.height); }
       if (!next) return;
+      if (!same && next.maxZoom > next.dense) { // the finest level is sparse: fetch the list of which tiles exist (no list: only the complete levels)
+        const base = next.base;
+        win.fetch(`${base}meta.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null).then((m) => {
+          if (cfg?.base !== base) return;
+          meta = m ?? { dense: next.dense, sparse: {} };
+          schedule();
+        });
+      }
       // The coarse levels first, so something shows at once (the cache keeps them for good).
       if (!same) {
         for (let z = 0; z <= Math.min(PRELOAD, next.maxZoom); z++) {
@@ -107,5 +119,6 @@ export function createTerrainLayer(canvas, { win = globalThis } = {}) {
       if (cfg) schedule();
     },
     get cached() { return cache.size; },
+    get metaLoaded() { return !!meta; },
   };
 }

@@ -41,3 +41,31 @@ export function visibleTiles(W, H, z, [vx, vy, vw, vh]) {
 export const partOfAncestor = (x, y, k) => ({ sx: (x % 2 ** k) / 2 ** k, sy: (y % 2 ** k) / 2 ** k, s: 1 / 2 ** k });
 
 export const tileKey = (z, x, y) => `${z}/${x}/${y}`;
+
+// --- Sparse levels: the finest level is only built where there is something to see (over countries, not open sea or the poles), and
+// the set's meta.json says which tiles exist: { dense, sparse: { [z]: { [x]: [[y0, y1], …] } } }. Every level up to `dense` is complete.
+
+// Does tile (z, x, y) exist? Without a meta, every level is taken to be complete.
+export function tileExists(meta, z, x, y) {
+  if (!meta || z <= meta.dense) return true;
+  const col = meta.sparse?.[z]?.[x];
+  return !!col && col.some(([y0, y1]) => y >= y0 && y <= y1);
+}
+
+// How many levels up the nearest tile that exists is: 0 when (z, x, y) itself does. (Level 0 always exists.)
+export function existingAncestor(meta, z, x, y) {
+  let k = 0;
+  while (k < z && !tileExists(meta, z - k, x >> k, y >> k)) k++;
+  return k;
+}
+
+// A list of tiles [{ x, y }] → { [x]: [[y0, y1], …] }: each column as runs of consecutive rows (small to store).
+export function sparseColumns(tiles) {
+  const cols = {};
+  for (const { x, y } of [...tiles].sort((a, b) => a.x - b.x || a.y - b.y)) {
+    const runs = (cols[x] ??= []);
+    const last = runs[runs.length - 1];
+    if (last && y === last[1] + 1) last[1] = y; else if (!last || y > last[1]) runs.push([y, y]);
+  }
+  return cols;
+}

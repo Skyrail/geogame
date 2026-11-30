@@ -56,3 +56,33 @@ test('an ancestor stands in for a tile: which part of it, and the key', () => {
   assert.deepEqual(partOfAncestor(3, 3, 0), { sx: 0, sy: 0, s: 1 });
   assert.equal(tileKey(3, 4, 2), '3/4/2');
 });
+
+// --- sparse levels: the finest level only exists over countries
+import { tileExists, existingAncestor, sparseColumns } from '../js/map/tiles.js';
+
+test('sparse columns: tiles become runs of rows per column, sorted, with gaps kept', () => {
+  const tiles = [{ x: 3, y: 5 }, { x: 1, y: 2 }, { x: 3, y: 6 }, { x: 3, y: 8 }, { x: 1, y: 3 }, { x: 1, y: 3 }];
+  assert.deepEqual(sparseColumns(tiles), { 1: [[2, 3]], 3: [[5, 6], [8, 8]] });
+  assert.deepEqual(sparseColumns([]), {});
+});
+
+test('a tile exists up to the complete levels, and beyond them only where the meta lists it', () => {
+  const meta = { dense: 5, sparse: { 6: { 10: [[4, 6], [9, 9]] } } };
+  assert.equal(tileExists(null, 7, 0, 0), true);       // no meta: everything is taken to exist
+  assert.equal(tileExists(meta, 5, 31, 31), true);     // a complete level
+  assert.equal(tileExists(meta, 6, 10, 5), true);
+  assert.equal(tileExists(meta, 6, 10, 9), true);
+  assert.equal(tileExists(meta, 6, 10, 7), false);     // a gap in the column
+  assert.equal(tileExists(meta, 6, 11, 5), false);     // a column with nothing
+  assert.equal(tileExists(meta, 7, 20, 10), false);    // a level that has no list
+});
+
+test('the nearest existing ancestor: 0 when the tile itself is there, else how many levels up', () => {
+  const meta = { dense: 5, sparse: { 6: { 10: [[4, 6]] } } };
+  assert.equal(existingAncestor(meta, 6, 10, 5), 0);
+  assert.equal(existingAncestor(meta, 6, 10, 8), 1);   // not built: its parent at level 5 is
+  assert.equal(existingAncestor(meta, 7, 20, 11), 1);  // its parent at level 6 is built
+  assert.equal(existingAncestor(meta, 7, 20, 15), 2);  // level 7 isn't built anywhere and its parent isn't either: two up
+  assert.equal(existingAncestor(null, 6, 0, 0), 0);
+  assert.equal(existingAncestor({ dense: 0, sparse: {} }, 3, 5, 5), 3); // only level 0 exists
+});

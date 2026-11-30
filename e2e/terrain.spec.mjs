@@ -41,8 +41,8 @@ test('only the tiles on screen are fetched, finer ones as you zoom in, and stand
   const wide = tiles.length;
   expect(wide).toBeLessThan(40); // the coarse levels, not the whole pyramid (hundreds of tiles)
   await zoomIn(page, 14);
-  expect(Math.max(...tiles.map((t) => t.z))).toBe(5); // the finest level
-  expect(tiles.length).toBeLessThan(400); // a few dozen of the 850, never the pyramid
+  expect(Math.max(...tiles.map((t) => t.z))).toBe(6); // the finest level (Winkel Tripel has one more than Mercator)
+  expect(tiles.length).toBeLessThan(400); // a few dozen of the 3 000, never the pyramid
   const light = [];
   const page2 = await page.context().newPage();
   page2.on('request', (r) => { const m = /\/terrain\/[a-z-]+\/(\d+)\//.exec(r.url()); if (m) light.push(+m[1]); });
@@ -51,7 +51,7 @@ test('only the tiles on screen are fetched, finer ones as you zoom in, and stand
   await expect.poll(async () => page2.evaluate(() => { const c = document.getElementById('terrain-canvas'); return c.width; })).toBeGreaterThan(0);
   for (let i = 0; i < 14; i++) await page2.locator('#zoom-in').click();
   await page2.waitForTimeout(600);
-  expect(Math.max(...light)).toBe(4); // one level coarser than standard
+  expect(Math.max(...light)).toBe(5); // one level coarser than standard
   await page2.close();
 });
 
@@ -93,6 +93,39 @@ test('every projection and centre has its pyramid, to level 5: the first and the
       }
     }
   }
+});
+
+// The finest level is only built over countries: meta.json lists the tiles that exist, and the page never asks for one that isn't there.
+const urlOf = (page, path) => page.evaluate((p) => new URL(`../terrain/${p}`, document.querySelector('script[type="module"][src$="js/main.js"]').src).href, path);
+test('level 6 exists only over land: meta.json lists it, a listed tile loads, a sea tile is not there, and Mercator has none', async ({ page }) => {
+  await openGame(page);
+  const meta = await (await page.request.get(await urlOf(page, 'winkel-tripel/meta.json'))).json();
+  expect(meta.dense).toBe(5);
+  const cols = Object.keys(meta.sparse[6]);
+  const listed = cols.reduce((n, x) => n + meta.sparse[6][x].reduce((m, [a, b]) => m + b - a + 1, 0), 0);
+  expect(listed).toBeGreaterThan(500);
+  expect(listed).toBeLessThan(2560 * 0.7); // well under the 64 × 40 tiles of the level: the sea and the poles are left out
+  const [x] = cols, [y0] = meta.sparse[6][x][0];
+  expect((await page.request.get(await urlOf(page, `winkel-tripel/6/${x}/${y0}.webp`))).status()).toBe(200);
+  expect((await page.request.get(await urlOf(page, 'winkel-tripel/6/0/0.webp'))).status()).toBe(404); // a polar corner
+  expect((await page.request.get(await urlOf(page, 'mercator/meta.json'))).status()).toBe(404);
+});
+
+test('zooming right in asks only for tiles that exist: no failed tile requests', async ({ page }) => {
+  const bad = [];
+  page.on('response', (r) => { if (/\/terrain\//.test(r.url()) && r.status() >= 400) bad.push(`${r.status()} ${r.url()}`); });
+  await page.addInitScript(() => localStorage.setItem('geogame.v1.prefs', JSON.stringify({ v: 1, settings: {}, map: { projection: 'winkel-tripel', centre: null, terrain: 'standard' } })));
+  await openGame(page);
+  await expect.poll(() => painted(page)).toBe(true);
+  await page.locator('#start-overlay').evaluate((e) => { e.hidden = true; });
+  const box = await page.locator('#map').boundingBox();
+  for (const [fx, fy] of [[0.5, 0.3], [0.2, 0.9], [0.9, 0.5]]) { // over land, near the pole, over the sea
+    await page.locator('#zoom-reset').click();
+    await page.mouse.move(box.x + box.width * fx, box.y + box.height * fy);
+    for (let i = 0; i < 22; i++) { await page.mouse.wheel(0, -300); await page.waitForTimeout(25); }
+    await page.waitForTimeout(500);
+  }
+  expect(bad).toEqual([]);
 });
 
 test('the picture is behind the map and never takes clicks: the sea is still the sea and a game plays as before', async ({ page }) => {
