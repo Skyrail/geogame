@@ -18,6 +18,7 @@ export function createTerrainLayer(canvas, { win = globalThis } = {}) {
   let lastView = null;            // [vb, cw, ch]
   let raf = 0;
   let tick = 0;
+  let lastLevel = null;           // the level the last frame drew
 
   const request = (e) => {
     if (e.requested) return;
@@ -42,7 +43,8 @@ export function createTerrainLayer(canvas, { win = globalThis } = {}) {
     const key = tileKey(z, x, y);
     let e = cache.get(key);
     if (!e) {
-      e = { z, x, y, img: null, ready: false, failed: false, requested: false, last: 0 };
+      // `last` is this frame's from the start: a full cache must never evict the tile it is making room for.
+      e = { z, x, y, img: null, ready: false, failed: false, requested: false, last: tick };
       cache.set(key, e);
       if (cache.size > cfg.cache) evict();
     }
@@ -72,6 +74,7 @@ export function createTerrainLayer(canvas, { win = globalThis } = {}) {
     // Finer than the complete levels only once we know which tiles exist (meta.json), so nothing is asked for that isn't there.
     const cap = cfg.maxZoom <= cfg.dense || meta ? cfg.maxZoom : cfg.dense;
     const z = levelFor(cfg.W, s, cap);
+    lastLevel = z;
     for (const { x, y, dx } of visibleTiles(cfg.W, cfg.H, z, vb)) {
       const r = tileRect(cfg.W, cfg.H, z, x, y, dx);
       // Rounded outward to whole pixels, so neighbouring tiles never leave a hairline between them.
@@ -120,5 +123,10 @@ export function createTerrainLayer(canvas, { win = globalThis } = {}) {
     },
     get cached() { return cache.size; },
     get metaLoaded() { return !!meta; },
+    // For ?debug and the specs: what the layer is doing.
+    stats() {
+      const all = [...cache.values()];
+      return { level: lastLevel, cached: all.length, ready: all.filter((e) => e.ready).length, failed: all.filter((e) => e.failed).length, waiting: queue.length, loading, meta: !!meta };
+    },
   };
 }

@@ -128,6 +128,38 @@ test('zooming right in asks only for tiles that exist: no failed tile requests',
   expect(bad).toEqual([]);
 });
 
+test('panning at the finest zoom keeps loading the finest tiles, even once the cache is full (it once stuck on the coarse ones)', async ({ page }) => {
+  const tiles = watchTiles(page);
+  await page.addInitScript(() => localStorage.setItem('geogame.v1.prefs', JSON.stringify({ v: 1, settings: {}, map: { projection: 'winkel-tripel', centre: null, terrain: 'standard' } })));
+  await openGame(page);
+  await page.locator('#start-overlay').evaluate((e) => { e.hidden = true; });
+  const box = await page.locator('#map').boundingBox();
+  await page.mouse.move(box.x + box.width * 0.52, box.y + box.height * 0.55); // over Africa
+  for (let i = 0; i < 45; i++) { await page.mouse.wheel(0, -300); await page.waitForTimeout(30); }
+  await expect.poll(async () => (await page.evaluate(() => window.__geogame.terrain())).level).toBe(6);
+  await page.waitForTimeout(800);
+  const finest = () => tiles.filter((t) => t.z === 6).length;
+  const before = finest();
+  expect(before).toBeGreaterThan(5);
+  // Travel across a lot of ground (a key press pans a little): far more tiles than the cache holds (160), so old ones are evicted as new
+  // ones arrive. With the old bug the layer stopped asking for anything once 160 tiles were cached.
+  for (let i = 0; i < 160; i++) { await page.keyboard.press('ArrowRight'); await page.waitForTimeout(25); }
+  await page.waitForTimeout(1000);
+  expect(finest() - before).toBeGreaterThan(20);
+  for (let i = 0; i < 60; i++) { await page.keyboard.press('ArrowDown'); await page.waitForTimeout(25); }
+  for (let i = 0; i < 320; i++) { await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(20); }
+  await page.waitForTimeout(1500);
+  expect(tiles.length).toBeGreaterThan(200); // more than the cache's 160: it has been turning over
+  const s = await page.evaluate(() => window.__geogame.terrain());
+  expect(s.level).toBe(6);
+  expect(s.waiting).toBe(0);
+  expect(s.failed).toBe(0);
+  expect(s.cached).toBeLessThan(200);
+  const s2 = await page.evaluate(() => window.__geogame.terrain());
+  expect(s2.waiting).toBe(0);
+  expect(s2.loading).toBe(0);
+});
+
 test('the picture is behind the map and never takes clicks: the sea is still the sea and a game plays as before', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('geogame.v1.prefs', JSON.stringify({ v: 1, settings: {}, map: { projection: 'winkel-tripel', centre: null, terrain: 'standard' } })));
   await startGame(page, { mode: 'find' });

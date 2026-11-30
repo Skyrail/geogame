@@ -22,7 +22,7 @@ export async function loadVersion(fetchFn = globalThis.fetch, inBuild = true) {
   }
 }
 
-export function initDebug({ svg, countries, view, getMicrostateCount = () => 0, getView = () => ({ projection: 'winkel-tripel', centre: null }), seed = null, getTarget = () => null, getTray = () => null, getTimer = () => null, getSettings = () => null, getChoices = () => null, getCapital = () => null, getCountdown = () => null, onSelect = () => false, getExplore = () => null, onExploreSelect = () => false, onClearSave = () => {}, onClearStats = () => {} }) {
+export function initDebug({ svg, countries, view, getMicrostateCount = () => 0, getView = () => ({ projection: 'winkel-tripel', centre: null }), seed = null, getTarget = () => null, getTray = () => null, getTimer = () => null, getSettings = () => null, getChoices = () => null, getCapital = () => null, getCountdown = () => null, onSelect = () => false, getExplore = () => null, getTerrain = () => null, onExploreSelect = () => false, onClearSave = () => {}, onClearStats = () => {} }) {
   const byId = new Map(countries.map((c) => [c.id, c]));
 
   const panel = document.createElement('div');
@@ -111,6 +111,7 @@ export function initDebug({ svg, countries, view, getMicrostateCount = () => 0, 
     settings: () => getSettings(),
     view: () => ({ ...getView() }), // { projection, centre } (centre: a country id, or null for Greenwich)
     select: (id) => onSelect(id), // Name the country in any order: selects a country (true when it took); false in every other game
+    terrain: () => getTerrain(), // the terrain layer: { level, cached, ready, failed, waiting, loading, meta } (null when it is off)
     explore: () => getExplore(), // Explore: { open, region, selected, names, capitals } (null before the page is ready)
     exploreSelect: (id) => onExploreSelect(id), // Explore: opens a country's card (true when it took)
     countdown: () => getCountdown(), // ms left for the current country, or null (Off, or not asking)
