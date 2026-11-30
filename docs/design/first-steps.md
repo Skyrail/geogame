@@ -41,6 +41,7 @@ A browser game with a 2D map for learning the countries of the world. Later mode
 | 20 | GUI redesign: "Pick a topic" overlay (Countries, Flags, Capitals), setup dock with region preview on the map, one play dock for every mode, end-of-game side panel; light and dark themes (auto, toggle) and vendored fonts | ✅ Done | `design/milestone-20.md`, `design/milestone-20-notes.md` |
 | 21 | Name the country in any order: an Order option ("You pick") where you click any country still to do and name it; Easy and Medium choices narrow as countries are done; own bests, no countdown | ✅ Done | `design/milestone-21.md`, `design/milestone-21-notes.md` |
 | 22 | Explore: a fourth tile on Pick a topic; browse the map with names on, click a country for a card (flag, names, capital and dot, region, nearby); region, names and capital-dot toggles; Play {region} jumps into a game; nothing recorded | ✅ Done | `design/milestone-22.md`, `design/milestone-22-notes.md` |
+| 23 | Hosting on Cloudflare at geo.30kft.co.uk: Workers static assets, terrain sources and built tile bundles in R2 (not Git), terrain built and site deployed from GitHub Actions | Planned | `design/milestone-23.md` |
 
 **M1 extras** (beyond its brief): dependencies and territories are drawn as non-interactive scenery, so the map looks complete. `tools/serve.mjs` replaces `python3 -m http.server`.
 
