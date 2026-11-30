@@ -118,6 +118,7 @@ test('a save from before still loads and Continue works', async ({ page }) => {
 
 // The ±W copies for the east–west wrap are hidden (display: none) while the view does not reach the seam, and drawn when it does.
 test('the wrap copies are hidden at the world view and drawn when the view reaches the seam', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 720 }); // narrower than Winkel Tripel's world (aspect 1.64), so the world fills the width; a wider window shows a sliver of the next copy
   await openGame(page);
   const shown = () => page.evaluate(() => [...document.querySelectorAll('#map > .world')].map((w) => w.style.display !== 'none'));
   expect(await shown()).toEqual([true, false, false]); // the world fits: only the centre copy is drawn

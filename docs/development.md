@@ -10,7 +10,7 @@ Reference for working on the code and data. Linked from the main README.
 node --test
 ```
 
-**Browser tests** drive real Chromium with [Playwright](https://playwright.dev) (`@playwright/test`, pinned, the project's one dev-only npm dependency; the site itself has no runtime dependencies, and a unit test checks that):
+**Browser tests** drive real Chromium with [Playwright](https://playwright.dev) (`@playwright/test`, pinned, a dev-only npm dependency; the other is `sharp`, used only by the terrain build; the site itself has no runtime dependencies, and a unit test checks that):
 
 ```
 npm install
@@ -140,11 +140,19 @@ The globe popover has a **Background** choice: **Plain**, **Terrain** or **Terra
 
 **Quality levels** are caps on the same tiles (`TERRAIN_LEVELS`): standard goes to level 5 and draws at the screen's pixel ratio up to 2; light stops at level 4 and always draws at a pixel ratio of 1 (a quarter of the pixels on a retina screen), with a smaller cache. The choice is `terrain: 'standard' | 'light'` in the map prefs (present only when on). Nothing picks a level automatically yet.
 
-Build the tiles once (not committed yet; several thousand files, roughly 100 MB; it takes an hour or more at level 5):
+Build the tiles (not committed yet; 4 444 files, about 50 MB; **about 70 seconds** on an 18-core Mac):
 
 ```
 # download https://naciscdn.org/naturalearth/10m/raster/NE1_HR_LC_SR_W.zip (323 MB; or the 1:50m one, 88 MB, for levels up to 4) and unzip it into tools/source/ne1/
-node tools/build-terrain.mjs [--only winkel-tripel] [--maxzoom 5] [--quality 0.8]
+npm install                                   # sharp is a dev-only dependency, used only by this build
+node tools/build-terrain.mjs [--only winkel-tripel] [--maxzoom 5] [--quality 80] [--workers 17] [--block 8]
 ```
 
-It reprojects the equirectangular source tile by tile inside the Chromium Playwright already installs, using the game's own projection code (`tools/terrain-page.html`), so there are no new dependencies; macOS `sips` makes the one-off JPEG. Coarse tiles sample a mip chain (the picture halved repeatedly) so they are averaged, not skipped across. `npm run build` ships `terrain/` when it exists.
+**The pipeline** (`tools/build-terrain.mjs`, `terrain-tile.mjs`, `terrain-worker.mjs`):
+1. The source picture (equirectangular: x is longitude, y latitude) is decoded once by `sharp` into shared memory, with a chain of half-size copies (mips, Lanczos), so a coarse tile samples an averaged copy and never aliases.
+2. A pool of worker threads, one per core, takes tiles from one queue. They share the picture through `SharedArrayBuffer`s, so there is one copy in memory.
+3. For each pixel of a tile (`renderTile`): find its place in the projection's world rectangle, run the game's own projection code backwards (`js/map/projections`, so the relief can't drift from the outlines) to get longitude and latitude, look that up in the source with a bilinear blend, and leave it transparent outside the projection's outline.
+4. The inverse (an iterative solve for Winkel Tripel) is the costly part, so it is solved exactly every 8 pixels and interpolated between; each block is checked against an exact solve at its middle and falls back to exact per-pixel where it is off by more than a quarter of a source pixel (near the poles, on the outline, at the east–west seam). `tests/terrain-tile.test.mjs` checks the output against the projection run backwards on a made-up picture whose colours encode their position, and that interpolating matches solving every pixel.
+5. `sharp` encodes each tile as webp and the worker writes it. Each set's folder is wiped first, so tiles from two builds never mix.
+
+`npm run build` ships `terrain/` when it exists.
