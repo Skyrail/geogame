@@ -84,7 +84,7 @@ test('M19: leases and bases merged into the country that holds them', () => {
 test('M19: scenery is listed, drawn as territories, never playable, and does not overlap a country', () => {
   const ids = new Set(countryData.territories.map((t) => t.id));
   for (const id of ['SPI', 'BRI', 'PGA', 'SCR', 'BJN', 'SER', 'CSI', 'CLP', 'GIB', 'BRT', 'UMI']) assert.ok(SCENERY.includes(id) && ids.has(id), id);
-  assert.ok(!ids.has('ATA')); // Antarctica is never drawn
+  assert.ok(ids.has('ATA')); // Antarctica is scenery too (the plain map hides it: css/main.css; only the terrain background shows it)
   for (const t of countryData.territories) {
     assert.ok(!countries.some((c) => c.id === t.id), `${t.id} is scenery, not a country`);
     const ring = t.polygons.map((p) => p[0]).sort((a, b) => b.length - a.length)[0];

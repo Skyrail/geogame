@@ -99,7 +99,7 @@ const allow = new Set(ALLOWLIST);
 const byId = new Map();
 const dropped = [];
 const territoryFeatures = []; // dropped features kept as non-interactive scenery
-const SKIP_TERRITORIES = new Set(['ATA']); // Antarctica would dominate the bottom of the map
+const SKIP_TERRITORIES = new Set(); // (none: Antarctica is kept as scenery too, but hidden in the plain map: css/main.css. The terrain picture's snow needs dimming like any other land that isn't in play)
 const merged = [];
 
 for (const f of geo.features) {

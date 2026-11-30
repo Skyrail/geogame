@@ -184,3 +184,32 @@ test('nothing paints the sea over the canvas: the body is transparent, so the pi
   expect(flat).not.toBe('rgba(0, 0, 0, 0)');
   expect(shot.length).toBeGreaterThan(4000); // a flat colour compresses to a tiny PNG; a relief picture doesn't
 });
+
+// Land that isn't a country (Greenland, Antarctica, the dependencies) is dimmed like the countries that are out of play, or its snow glares.
+const fillOf = (page, id) => page.evaluate((i) => { const el = document.querySelector(`#map .world:first-of-type .territories [data-id="${i}"]`); const cs = getComputedStyle(el); return { fill: cs.fill, opacity: Number(cs.fillOpacity), display: cs.display, stroke: cs.stroke }; }, id);
+test('with a region, the scenery is dimmed like the countries out of play; with none it is left bright; the plain map never shows Antarctica', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('geogame.v1.prefs', JSON.stringify({ v: 1, settings: {}, map: { projection: 'winkel-tripel', centre: null, terrain: 'standard' } })));
+  await startGame(page, { mode: 'find', region: 'europe', count: 10 });
+  await expect(page.locator('#map')).toHaveClass(/regional/);
+  const out = await page.evaluate(() => { const c = document.querySelector('#map .world:first-of-type .countries [data-outside]'); const cs = getComputedStyle(c); return { fill: cs.fill, opacity: Number(cs.fillOpacity) }; });
+  for (const id of ['GRL', 'ATA']) {
+    const t = await fillOf(page, id);
+    expect(t.fill, id).toBe(out.fill);          // the same dark veil as an out-of-play country
+    expect(t.opacity, id).toBe(out.opacity);
+    expect(t.display, id).not.toBe('none');
+  }
+  expect((await fillOf(page, 'ATA')).stroke).toBe('none'); // its outline would trace the edge of the world
+  // No region: nothing is out of play, so nothing is dimmed.
+  await page.evaluate(() => document.getElementById('pause-btn').click());
+  await page.locator('#pause-exit').click();
+  await page.locator('#pause-exit').click();
+  await expect(page.locator('#start-overlay')).toBeVisible();
+  await expect(page.locator('#map')).not.toHaveClass(/regional/);
+  expect((await fillOf(page, 'GRL')).opacity).not.toBe(out.opacity);
+});
+
+test('the plain map does not show Antarctica (it would fill the bottom edge)', async ({ page }) => {
+  await openGame(page);
+  expect((await fillOf(page, 'ATA')).display).toBe('none');
+  expect((await fillOf(page, 'GRL')).display).not.toBe('none');
+});

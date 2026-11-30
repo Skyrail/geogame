@@ -411,6 +411,7 @@ export const setCountryTarget = (svg, id) => markOnly(svg, 'data-target', id);
 // Greys out every country that is not in `ids` (a Set of country ids): paths and microstate circles, in every world copy.
 // data-outside is a separate attribute from data-state, so it never fights with green/red. `null` clears it.
 export function setOutsideRegion(svg, ids) {
+  svg.classList?.toggle('regional', !!ids); // some countries are out of play: the terrain background dims the scenery (Greenland, Antarctica, …) too
   for (const el of svg.querySelectorAll(COUNTRY_ELS)) {
     if (ids && !ids.has(el.dataset.id)) el.setAttribute('data-outside', '');
     else el.removeAttribute('data-outside');
