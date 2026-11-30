@@ -105,6 +105,8 @@ The 198 flags are SVGs in `flags/<iso2>.svg`, vendored from [hjnilsson/country-f
 ```
 node tools/build-map.mjs tools/source/ne_10m_admin_0_countries.geojson
 
+**Antarctica's outline** is the one the satellite picture shows, not Natural Earth's, which stops at the continent and leaves out the big ice shelves (they would stay bright when the rest of the land is dimmed). After `node tools/build-map.mjs …`, run `node tools/build-ice.mjs` (needs the Blue Marble tiles; `--debug overlay.png` writes a look at the result): it thresholds the picture's southern strip for snow and ice, joins it with Natural Earth's polygon, closes and fills it, traces the outline and thins it, and rewrites the `ATA` scenery in `data/countries.json`. The ring goes round the pole as a coast path from -180° to 180°, which `js/map/seam.js` closes along the pole when drawing (down each edge of the world in 2° steps, so a bent edge like Winkel Tripel's is followed). `tools/ice.mjs` holds the raster helpers, tested in `tests/ice.test.mjs`.
+
 Features folded into another country (`MERGES`: Somaliland into Somalia, Northern Cyprus, the buffer zone and the UK bases into Cyprus, Baikonur into Kazakhstan, Guantanamo into Cuba) have their shared borders dissolved (`tools/dissolve.mjs`), so there's no line between the pieces and a filled hole leaves no ring.
 
 France's overseas departments (French Guiana, Guadeloupe, Martinique, Réunion, Mayotte) are part of France's Natural Earth feature, so the build splits them off into scenery (`DETACH` in `tools/country-list.mjs`), as Greenland is for Denmark: distances, framing and nearby countries use mainland France and Corsica only.

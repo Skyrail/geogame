@@ -107,3 +107,12 @@ test('real data: the Pacific centre (150°E) cuts no country, only the decorativ
   for (const c of countries) for (const poly of c.polygons) for (const ring of poly) if (cutRing(ring, 150).length > 1) split.push(c.id);
   assert.deepEqual(split, []);
 });
+
+test('a ring round the pole is closed down the meridians in small steps (so a bent edge of the world is followed, not cut across)', () => {
+  const ring = [[-180, -60], [-90, -62], [0, -64], [90, -62], [180, -60], [-180, -60]];
+  const [piece] = cutRing(ring, 0);
+  const sides = piece.filter(([x]) => Math.abs(x) === 180);
+  assert.ok(sides.length >= 2 * 15 - 4, `${sides.length} vertices on the two edges`); // 30° of latitude each side, every 2° at most
+  for (let i = 1; i < piece.length; i++) if (Math.abs(piece[i][0]) === 180 && Math.abs(piece[i - 1][0]) === 180 && piece[i][0] === piece[i - 1][0]) assert.ok(Math.abs(piece[i][1] - piece[i - 1][1]) <= 2.0001);
+  near(Math.abs(area(piece)), Math.abs(area([...ring.slice(0, -1), [180, -90], [-180, -90], ring[0]])), 1e-6); // the same cap as the plain chords: steps along a meridian add no area
+});

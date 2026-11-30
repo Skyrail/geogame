@@ -81,3 +81,15 @@ test('Antarctica and Greenland are scenery (territories), not countries', async 
   }
   assert.equal(countries.length, 198);
 });
+
+test('Antarctica is the outline the satellite picture shows (tools/build-ice.mjs): one ring round the pole, closed along it when drawn, and all of it south of 60°S', async () => {
+  const { territories } = (await import('./helpers/data.mjs')).countryData;
+  const ata = territories.find((t) => t.id === 'ATA');
+  const rings = ata.polygons.flat();
+  const polar = rings.filter((r) => Math.abs(r[r.length - 2][0] - r[0][0]) > 300); // first and last (before the repeated first) a world apart
+  assert.equal(polar.length, 1);
+  assert.equal(polar[0][0][0], -180);
+  assert.equal(polar[0][polar[0].length - 2][0], 180);
+  assert.ok(rings.every((r) => r.every(([, lat]) => lat <= -60 + 1e-9)));
+  assert.ok(Math.max(...rings.flat().map(([, lat]) => lat)) > -63); // the peninsula's tip, and the shelves' edges, are in it
+});
