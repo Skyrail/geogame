@@ -61,6 +61,13 @@ export function parseArgs(argv) {
   return opts;
 }
 
+// The Cache-Control for a request path. Everything is revalidated on every load (so an edit shows at once), except the terrain tiles
+// (terrain/<set>/<z>/<x>/<y>.webp, also inside a build's versioned folder): there are thousands, they are never edited in place, and
+// without this the browser asked the server about every one again each time the layer re-showed it. They are cached for a year.
+// After rebuilding the tiles, hard-refresh (or turn on "Disable cache" in the dev tools) to see the new ones. meta.json stays revalidated.
+export const TILE_CACHE = 'public, max-age=31536000, immutable';
+export const cacheControlFor = (pathname) => (/\/terrain\/[^/]+\/\d+\/\d+\/\d+\.webp$/.test(pathname) ? TILE_CACHE : 'no-cache');
+
 export function startServer({ port, root, base }) {
   root = normalize(root).replace(/[\\/]+$/, '');
   const send = (res, code, body, headers = {}) => {
@@ -80,7 +87,7 @@ export function startServer({ port, root, base }) {
         let file = r.file;
         if ((await stat(file).catch(() => null))?.isDirectory()) file = join(file, 'index.html');
         const body = await readFile(file);
-        send(res, 200, body, { 'Content-Type': MIME[extname(file).toLowerCase()] ?? 'application/octet-stream' });
+        send(res, 200, body, { 'Content-Type': MIME[extname(file).toLowerCase()] ?? 'application/octet-stream', 'Cache-Control': cacheControlFor(pathname) });
         console.log(`200 ${req.method} ${pathname}`);
       } catch (err) {
         const code = err.code === 'ENOENT' || err.code === 'ENOTDIR' ? 404 : 500;

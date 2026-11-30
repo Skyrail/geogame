@@ -160,3 +160,5 @@ node tools/build-terrain.mjs [--only winkel-tripel] [--maxzoom 6] [--quality 80]
 5. `sharp` encodes each tile as webp and the worker writes it. Each set's folder is wiped first, so tiles from two builds never mix.
 
 `npm run build` ships `terrain/` when it exists.
+
+**Caching:** the dev server (`tools/serve.mjs`) sends `Cache-Control: public, max-age=31536000, immutable` for terrain tiles only (everything else, `meta.json` included, stays `no-cache`), so the browser doesn't ask the server about a tile every time the layer re-shows it. After rebuilding the tiles, hard-refresh (or tick "Disable cache" in the dev tools). A build's tiles live in a folder named after the commit, so they are safe to cache for good on a host that lets you set headers; GitHub Pages doesn't (it sends `max-age=600`).
