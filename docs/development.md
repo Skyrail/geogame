@@ -52,7 +52,7 @@ The terrain version is the short hash of the commit the tiles were built from, p
 1. Add `30kft.co.uk` to Cloudflare as a **full** zone. Before switching the nameservers, check the imported DNS records against the current ones (mail MX, SPF/DKIM, anything else on the domain), then switch.
 2. R2: create the private bucket **`30kft-prod-geo-game-assets`** (no public access, no r2.dev).
 3. Create the Worker `geogame` once (dashboard: Workers & Pages → Create → Worker, or `npx wrangler@4 login` then a first `wrangler deploy`); a scoped API token can't create a Worker.
-4. API token with Workers Scripts: Edit, Workers R2 Storage: Edit, and Zone → Workers Routes: Edit for `30kft.co.uk` only. GitHub Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Never put either in the repo or in logs.
+4. API token with Workers Scripts: Edit, Workers R2 Storage: Edit, and Zone → Workers Routes: Edit for `30kft.co.uk` only. GitHub secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, stored as **environment secrets** in the environment `geogame-cloudflare` (every job names it with `environment:`; a job that does not gets empty values). Never put either in the repo or in logs.
 5. Workflows run by hand only show up in the Actions tab from the default branch, and deploys run only from `main`, so merge to `main` first. Then run **Terrain sources to R2**, then **Build terrain** (on `main`), which pins `terrain.version` and deploys.
 6. First deploy goes to the `geogame.<account>.workers.dev` URL: check the game, terrain at every level and the headers. Then uncomment the `routes` entry in `wrangler.jsonc` (`geo.30kft.co.uk`, `custom_domain: true`) and deploy again; Cloudflare makes the DNS record and the certificate.
 

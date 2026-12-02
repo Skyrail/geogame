@@ -34,3 +34,7 @@ test('the workflows use the same bucket and a pinned Wrangler, and deploy only f
   }
   assert.match(read('.github/workflows/deploy.yml'), /if: github\.ref == 'refs\/heads\/main'/);
 });
+
+test('every Cloudflare job names the environment that holds the secrets', () => {
+  for (const f of ['terrain-sources', 'terrain-build', 'deploy']) assert.match(read(`.github/workflows/${f}.yml`), /^    environment: geogame-cloudflare$/m);
+});

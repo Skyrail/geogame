@@ -1,6 +1,6 @@
 # M23: put the terrain build's source pictures (8 NASA JPEGs, 401 MB) into the R2 bucket. Run by hand from the Actions tab; safe to re-run
 # (objects already in R2 are left alone). Each download is checked against the size and SHA-256 in tools/terrain-sources.json.
-# Needs the secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+# Needs the secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID, held in the GitHub environment geogame-cloudflare.
 name: Terrain sources to R2
 
 on:
@@ -17,6 +17,7 @@ env:
 
 jobs:
   sources:
+    environment: geogame-cloudflare
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:

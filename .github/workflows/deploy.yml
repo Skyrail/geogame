@@ -25,6 +25,7 @@ env:
 
 jobs:
   deploy:
+    environment: geogame-cloudflare
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30

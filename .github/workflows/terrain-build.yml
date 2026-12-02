@@ -33,6 +33,7 @@ env:
 
 jobs:
   terrain:
+    environment: geogame-cloudflare
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
