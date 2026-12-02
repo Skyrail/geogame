@@ -39,7 +39,7 @@ jobs:
               echo "R2 has a different $file: replacing it"; rm work/check.jpg
             fi
             echo "fetching $file"
-            curl -fL --retry 3 --retry-delay 10 -o "work/$file" "$url"
+            curl -fL --connect-timeout 30 --retry 3 --retry-delay 10 -o "work/$file" "$url"
             [ "$(stat -c %s "work/$file")" = "$bytes" ] || { echo "::error::$file is $(stat -c %s "work/$file") bytes, expected $bytes"; exit 1; }
             [ "$(sha256sum "work/$file" | cut -d' ' -f1)" = "$sha" ] || { echo "::error::$file does not match its SHA-256"; exit 1; }
             wr r2 object put "$BUCKET/$prefix$file" --file "work/$file" --content-type image/jpeg --remote

@@ -4,49 +4,49 @@
   "files": [
     {
       "file": "world.topo.bathy.200408.3x21600x21600.A1.jpg",
-      "url": "https://eoimages.gsfc.nasa.gov/images/imagerecords/74000/74218/world.topo.bathy.200408.3x21600x21600.A1.jpg",
+      "url": "https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-topography-bathymetry/august/world.topo.bathy.200408.3x21600x21600.A1.jpg",
       "bytes": 54280546,
       "sha256": "c4a7e680f116928fe7d18fd00ebe99e5e3a5546e01e6b5590cb002f8bcfe5280"
     },
     {
       "file": "world.topo.bathy.200408.3x21600x21600.A2.jpg",
-      "url": "https://eoimages.gsfc.nasa.gov/images/imagerecords/74000/74218/world.topo.bathy.200408.3x21600x21600.A2.jpg",
+      "url": "https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-topography-bathymetry/august/world.topo.bathy.200408.3x21600x21600.A2.jpg",
       "bytes": 24328476,
       "sha256": "5cb88e3a7ae06c6bf4e02ba7a2b0f1830b866f8c71c77731bf3b7fa6ec3465ec"
     },
     {
       "file": "world.topo.bathy.200408.3x21600x21600.B1.jpg",
-      "url": "https://eoimages.gsfc.nasa.gov/images/imagerecords/74000/74218/world.topo.bathy.200408.3x21600x21600.B1.jpg",
+      "url": "https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-topography-bathymetry/august/world.topo.bathy.200408.3x21600x21600.B1.jpg",
       "bytes": 54137687,
       "sha256": "e97d841e2868dc2272c62aae396da17fc6b5cfbbd1de851dede201992cc8400c"
     },
     {
       "file": "world.topo.bathy.200408.3x21600x21600.B2.jpg",
-      "url": "https://eoimages.gsfc.nasa.gov/images/imagerecords/74000/74218/world.topo.bathy.200408.3x21600x21600.B2.jpg",
+      "url": "https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-topography-bathymetry/august/world.topo.bathy.200408.3x21600x21600.B2.jpg",
       "bytes": 47001732,
       "sha256": "a26bbe66210cdf590f94c19ea9932998de375436b9a2a0a0578199863b1ff6f3"
     },
     {
       "file": "world.topo.bathy.200408.3x21600x21600.C1.jpg",
-      "url": "https://eoimages.gsfc.nasa.gov/images/imagerecords/74000/74218/world.topo.bathy.200408.3x21600x21600.C1.jpg",
+      "url": "https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-topography-bathymetry/august/world.topo.bathy.200408.3x21600x21600.C1.jpg",
       "bytes": 89081015,
       "sha256": "125548df79d482b91fc6e24a381775b293c6fa27180c5f220736a6b1e3599243"
     },
     {
       "file": "world.topo.bathy.200408.3x21600x21600.C2.jpg",
-      "url": "https://eoimages.gsfc.nasa.gov/images/imagerecords/74000/74218/world.topo.bathy.200408.3x21600x21600.C2.jpg",
+      "url": "https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-topography-bathymetry/august/world.topo.bathy.200408.3x21600x21600.C2.jpg",
       "bytes": 39324538,
       "sha256": "b5b602a0258afe81154c63542aac8e242cddbc4f3175df62cb05e1144925afec"
     },
     {
       "file": "world.topo.bathy.200408.3x21600x21600.D1.jpg",
-      "url": "https://eoimages.gsfc.nasa.gov/images/imagerecords/74000/74218/world.topo.bathy.200408.3x21600x21600.D1.jpg",
+      "url": "https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-topography-bathymetry/august/world.topo.bathy.200408.3x21600x21600.D1.jpg",
       "bytes": 69167032,
       "sha256": "89bb1fb179220e226aacab885a763b81fee72cca6ab89ecdef87ef32961fe2b0"
     },
     {
       "file": "world.topo.bathy.200408.3x21600x21600.D2.jpg",
-      "url": "https://eoimages.gsfc.nasa.gov/images/imagerecords/74000/74218/world.topo.bathy.200408.3x21600x21600.D2.jpg",
+      "url": "https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-topography-bathymetry/august/world.topo.bathy.200408.3x21600x21600.D2.jpg",
       "bytes": 43499590,
       "sha256": "2f9d601698e66c37558792950c37ac2141105b52cc4485a258909817935a364e"
     }
