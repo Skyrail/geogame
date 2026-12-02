@@ -98,9 +98,12 @@ const view = {
   onChange(fn) { viewListeners.push(fn); },
 };
 
+let strokeSettle = 0;
 view.onChange((st, cw, ch) => {
   const upp = vp.unitsPerPx(st, cw, ch);
   updateStrokeScale(svg, upp);
+  clearTimeout(strokeSettle); // once the view stops changing, the stroke width is made exact
+  strokeSettle = setTimeout(() => updateStrokeScale(svg, vp.unitsPerPx(state, ...size()), { exact: true }), 150);
   updateWorldCopies(svg, vp.viewBox(st, cw, ch));
   updateMicrostates(svg, upp);
   updateCapitalMarkers(svg, upp);
