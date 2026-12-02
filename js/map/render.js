@@ -266,8 +266,13 @@ export function updateWorldCopies(svg, viewBox) {
 
 // Called on every view change: --px is the size of a screen pixel in map units, which the CSS multiplies into its stroke widths
 // (so a stroke keeps its on-screen width without vector-effect: non-scaling-stroke, which is slow on phones). Pans leave it alone.
-export function updateStrokeScale(svg, unitsPerPx) {
-  if (!Number.isFinite(unitsPerPx) || unitsPerPx <= 0 || strokeScale.get(svg) === unitsPerPx) return;
+// While a gesture is running a change under STROKE_STEP is skipped (every change restyles every outline, the main cost of a pinch on a
+// phone, and a few percent of stroke width can't be seen); `exact` applies it regardless, once the view has settled.
+const STROKE_STEP = 0.06;
+export function updateStrokeScale(svg, unitsPerPx, { exact = false } = {}) {
+  if (!Number.isFinite(unitsPerPx) || unitsPerPx <= 0) return;
+  const last = strokeScale.get(svg);
+  if (last === unitsPerPx || (last && !exact && Math.abs(unitsPerPx / last - 1) < STROKE_STEP)) return;
   strokeScale.set(svg, unitsPerPx);
   svg.style.setProperty('--px', unitsPerPx);
 }
