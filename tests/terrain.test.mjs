@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { terrainName, terrainBase, tilePath, normaliseTerrain, TERRAIN_QUALITIES, TERRAIN_DENSE_ZOOM, TERRAIN_MAX_ZOOM, terrainMaxZoom, terrainSettings } from '../js/map/terrain.js';
+import { terrainName, terrainBase, terrainRoot, TERRAIN_META, tilePath, normaliseTerrain, TERRAIN_QUALITIES, TERRAIN_DENSE_ZOOM, TERRAIN_MAX_ZOOM, terrainMaxZoom, terrainSettings } from '../js/map/terrain.js';
 import { normaliseMapPrefs } from '../js/map-prefs.js';
 import { savePrefs, saveMapPrefs, loadMapPrefs, PREFS_KEY } from '../js/store.js';
 import { DEFAULT_SETTINGS } from '../js/settings.js';
@@ -20,6 +20,20 @@ test('one folder of tiles per projection and centre, named from them; unknown va
   assert.equal(new Set(names).size, names.length);
   assert.match(terrainBase('winkel-tripel', 'pacific'), /\/terrain\/winkel-tripel-pacific\/$/);
   assert.equal(tilePath(3, 5, 2), '3/5/2.webp');
+});
+
+test('terrainRoot: a build names the folder in a meta tag (resolved against the page); from source it is terrain/ beside the code', () => {
+  const doc = (content) => ({
+    baseURI: 'https://geo.30kft.co.uk/index.html',
+    querySelector: (sel) => (content && sel === `meta[name="${TERRAIN_META}"]` ? { getAttribute: (a) => (a === 'content' ? content : null) } : null),
+  });
+  assert.equal(terrainRoot(doc('terrain/abc1234/')), 'https://geo.30kft.co.uk/terrain/abc1234/');
+  assert.equal(terrainBase('mercator', 'pacific', terrainRoot(doc('terrain/abc1234/'))), 'https://geo.30kft.co.uk/terrain/abc1234/mercator-pacific/');
+  const sub = { ...doc('terrain/local/'), baseURI: 'http://localhost:8081/geogame/' }; // e2e:dist serves the build under a sub-path
+  assert.equal(terrainRoot(sub), 'http://localhost:8081/geogame/terrain/local/');
+  for (const d of [doc(null), undefined, {}]) {
+    assert.equal(terrainRoot(d), new URL('../terrain/', new URL('../js/', import.meta.url)).href); // repo root terrain/
+  }
 });
 
 test('the two qualities are caps on the same tiles: light is one level coarser, at a pixel ratio of 1', () => {

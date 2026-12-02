@@ -10,7 +10,7 @@ async function setBackground(page, value) {
 // The tiles the page asks for: [{ folder, z, x, y }].
 function watchTiles(page) {
   const tiles = [];
-  page.on('request', (r) => { const m = /\/terrain\/([a-z-]+)\/(\d+)\/(\d+)\/(\d+)\.webp$/.exec(r.url()); if (m) tiles.push({ folder: m[1], z: +m[2], x: +m[3], y: +m[4] }); });
+  page.on('request', (r) => { const m = /\/terrain\/(?:[^/]+\/)?([a-z-]+)\/(\d+)\/(\d+)\/(\d+)\.webp$/.exec(r.url()); if (m) tiles.push({ folder: m[1], z: +m[2], x: +m[3], y: +m[4] }); });
   return tiles;
 }
 const zoomIn = async (page, n) => { for (let i = 0; i < n; i++) await page.locator('#zoom-in').click(); await page.waitForTimeout(600); };
@@ -45,7 +45,7 @@ test('only the tiles on screen are fetched, finer ones as you zoom in, and stand
   expect(tiles.length).toBeLessThan(400); // a few dozen of the 3 000, never the pyramid
   const light = [];
   const page2 = await page.context().newPage();
-  page2.on('request', (r) => { const m = /\/terrain\/[a-z-]+\/(\d+)\//.exec(r.url()); if (m) light.push(+m[1]); });
+  page2.on('request', (r) => { const m = /\/terrain\/(?:[^/]+\/)?[a-z-]+\/(\d+)\/\d+\/\d+\.webp$/.exec(r.url()); if (m) light.push(+m[1]); });
   await page2.addInitScript(() => localStorage.setItem('geogame.v1.prefs', JSON.stringify({ v: 1, settings: {}, map: { projection: 'winkel-tripel', centre: null, terrain: 'light' } })));
   await openGame(page2);
   await expect.poll(async () => page2.evaluate(() => { const c = document.getElementById('terrain-canvas'); return c.width; })).toBeGreaterThan(0);
@@ -81,13 +81,30 @@ test('the tiles follow the projection and centre, and the choice is remembered',
   await expect.poll(() => painted(page)).toBe(true);
 });
 
+// A tile's URL, found the way the game finds it (js/map/terrain.js): a build names the folder in a meta tag, outside the code's versioned
+// folder (dist/terrain/<terrain-version>/); from source it is terrain/ beside the code.
+const urlOf = (page, path) => page.evaluate((p) => {
+  const meta = document.querySelector('meta[name="geogame-terrain"]');
+  const root = meta ? new URL(meta.content, document.baseURI) : new URL('../terrain/', document.querySelector('script[type="module"][src$="js/main.js"]').src);
+  return new URL(p, root).href;
+}, path);
+
+test('a build keeps the tiles outside the code folder, so a code release keeps their URLs', async ({ page }) => {
+  test.skip(!process.env.E2E_DIST, 'only a build has the meta tag');
+  await openGame(page);
+  const url = await urlOf(page, 'winkel-tripel/0/0/0.webp');
+  const main = await page.evaluate(() => document.querySelector('script[type="module"][src$="js/main.js"]').src);
+  expect(url).toMatch(/\/geogame\/terrain\/[^/]+\/winkel-tripel\/0\/0\/0\.webp$/);
+  expect(url.startsWith(new URL('..', main).href)).toBe(false); // not inside dist/<version>/
+  expect((await page.request.get(url)).status()).toBe(200);
+});
+
 test('every projection and centre has its pyramid, to level 5: the first and the last tile of each level exist', async ({ page }) => {
   await openGame(page);
   for (const name of ['mercator', 'mercator-pacific', 'winkel-tripel', 'winkel-tripel-pacific']) {
     for (const z of [0, 2, 5]) {
       for (const [x, y] of [[0, 0], [2 ** z - 1, 0]]) {
-        const url = await page.evaluate((path) => new URL(`../terrain/${path}`, document.querySelector('script[type="module"][src$="js/main.js"]').src).href, `${name}/${z}/${x}/${y}.webp`); // (a build keeps it in dist/<version>/)
-        const r = await page.request.get(url);
+        const r = await page.request.get(await urlOf(page, `${name}/${z}/${x}/${y}.webp`));
         expect(r.status(), `${name}/${z}/${x}/${y}`).toBe(200);
         expect(r.headers()['content-type']).toBe('image/webp');
       }
@@ -96,7 +113,6 @@ test('every projection and centre has its pyramid, to level 5: the first and the
 });
 
 // The finest level is only built over countries: meta.json lists the tiles that exist, and the page never asks for one that isn't there.
-const urlOf = (page, path) => page.evaluate((p) => new URL(`../terrain/${p}`, document.querySelector('script[type="module"][src$="js/main.js"]').src).href, path);
 test('level 6 exists only over land: meta.json lists it, a listed tile loads, a sea tile is not there, and Mercator has none', async ({ page }) => {
   await openGame(page);
   const meta = await (await page.request.get(await urlOf(page, 'winkel-tripel/meta.json'))).json();

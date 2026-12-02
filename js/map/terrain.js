@@ -32,6 +32,14 @@ export const terrainName = (projection, centre = null) => {
   return `${normaliseProjection(projection)}${c ? `-${c}` : ''}`;
 };
 
-// The tile at level z, column x, row y. Resolved against this module (like the flags), so it follows the code into a build's versioned folder.
-export const terrainBase = (projection, centre = null) => new URL(`../../terrain/${terrainName(projection, centre)}/`, import.meta.url).href;
+// Where the tile sets are. A build names the folder in <meta name="geogame-terrain" content="terrain/<terrain-version>/">, outside the code's
+// versioned folder, so a code release keeps every tile URL (and the browser's cached tiles). From source there is no tag: the tiles are in
+// terrain/ beside the code, resolved against this module like the flags.
+export const TERRAIN_META = 'geogame-terrain';
+export const terrainRoot = (doc = globalThis.document) => {
+  const content = doc?.querySelector?.(`meta[name="${TERRAIN_META}"]`)?.getAttribute('content');
+  return content ? new URL(content, doc.baseURI).href : new URL('../../terrain/', import.meta.url).href;
+};
+// The folder of one set's tiles (and its meta.json); a tile is at base + tilePath(z, x, y).
+export const terrainBase = (projection, centre = null, root = terrainRoot()) => new URL(`${terrainName(projection, centre)}/`, root).href;
 export const tilePath = (z, x, y) => `${z}/${x}/${y}.webp`;
