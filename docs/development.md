@@ -32,17 +32,37 @@ npm run release     # unit tests → build → every spec against dist/ → rele
 
 **What's in `dist/`:** `index.html`, `version.txt`, and a folder named after the version (`dist/<version>/`) holding `css/`, `js/`, `data/` and `flags/` (with `flags/CREDITS.md`). Nothing else is copied: the build uses an allowlist, so `tools/`, `tests/`, `docs/` and the like never leak in. No minifying: hosts compress files for us.
 
-**Why a versioned folder:** each release lives in a new folder, so returning players get the new code, data and flags straight away instead of stale cached copies. Only `index.html` keeps its name (GitHub Pages caches it for 10 minutes). Data and flags are resolved relative to the code (`new URL('../data/…', import.meta.url)`), so they follow it into the folder. The version is the short commit hash, with `-dirty` when there are uncommitted changes (`node tools/build-site.mjs --version <v>` overrides it). `?debug` shows it.
+**Why a versioned folder:** each release lives in a new folder, so returning players get the new code, data and flags straight away instead of stale cached copies. Only `index.html` keeps its name (it revalidates on every load). Data and flags are resolved relative to the code (`new URL('../data/…', import.meta.url)`), so they follow it into the folder. The version is the short commit hash, with `-dirty` when there are uncommitted changes (`node tools/build-site.mjs --version <v>` overrides it). `?debug` shows it.
 
 **Checks:** `npm run e2e:dist` runs the full Playwright suite (both projects) against `dist/` served at `http://localhost:8081/geogame/`, like GitHub Pages, so a missing file or a URL starting with `/` fails. Build first. `npm run release` stops at the first failing stage and writes no zip. A unit test also fails on any root-absolute URL in `index.html`, `css/` or `js/`. To look at a build by hand: `node tools/serve.mjs 8081 --root dist --base /geogame/`.
 
-**GitHub Pages:** `.github/workflows/pages.yml` runs the unit tests and the build on every push to `main` (or by hand from the Actions tab), then deploys `dist/`. It doesn't run the Playwright specs (too slow for CI), so run `npm run release` (or `npm run build && npm run e2e:dist`) locally before pushing to `main`. It uses GitHub's own actions only. One-time setup:
-1. Create the GitHub repo, add it as `origin` and push `main`.
-2. In the repo's **Settings → Pages**, set **Source: GitHub Actions**.
+**Hosting: Cloudflare** (M23). `https://geo.30kft.co.uk` is a Cloudflare Worker named `geogame` with static assets only (`wrangler.jsonc`: `assets.directory: ./dist`, no script). Three GitHub Actions workflows, all started by hand or by a push to `main`; nothing has to run on a laptop. Wrangler runs through `npx wrangler@<pinned>` in CI only (the version is in each workflow's `WRANGLER` variable), never in `package.json`.
 
-The site then lives at `https://<user>.github.io/<repo>/`.
+| Workflow | When | What |
+|---|---|---|
+| `terrain-sources.yml` | by hand, once (safe to re-run) | downloads the 8 NASA JPEGs listed in `tools/terrain-sources.json`, checks size and SHA-256, uploads the ones R2 lacks to `sources/bmng/august/` in the bucket |
+| `terrain-build.yml` | by hand (inputs `maxzoom`, `quality`); run it on `main` | unit tests, sources from R2, `node tools/build-terrain.mjs --workers $(nproc)`, one tar to `terrain/<terrain-version>.tar` in R2, then commits `terrain.version` (`[terrain] <version>`) and, on `main`, starts a deploy |
+| `deploy.yml` | push to `main`, or by hand | unit tests, reads `terrain.version`, unpacks that tar into `dist/terrain/<version>/`, `npm run build`, `wrangler deploy`. A missing `terrain.version` or tar fails the deploy. Runs only from `main` |
 
-**Other hosts** (Netlify, Cloudflare Pages, itch.io, any static host): upload the zip from `release/` (or the contents of `dist/`). The zip holds `dist/`'s contents, so it unzips straight into the web root, and any sub-path works.
+The terrain version is the short hash of the commit the tiles were built from, plus `-z<maxzoom>` / `-q<quality>` when not the defaults. `terrain.version` (one line, at the repo root) pins the bundle a deploy ships, so a code-only push never rebuilds tiles and every deploy is reproducible. To **roll back**: revert the `terrain.version` commit (or the code commit) on `main`, or re-run Deploy after pinning an older version; old tars stay in R2.
+
+**Caching:** `build-site.mjs` writes `dist/_headers`: `/<version>/*` and `/terrain/*` are `Cache-Control: public, max-age=31536000, immutable`; `index.html` and `version.txt` keep Cloudflare's default (revalidate). Tile URLs don't change when only code does, because the tiles sit outside the code's folder (`index.html` names them in `<meta name="geogame-terrain" content="terrain/<terrain-version>/">`). Check with `curl -I` on `index.html`, a code file and a tile.
+
+**One-time setup (by hand):**
+1. Add `30kft.co.uk` to Cloudflare as a **full** zone. Before switching the nameservers, check the imported DNS records against the current ones (mail MX, SPF/DKIM, anything else on the domain), then switch.
+2. R2: create the private bucket **`30kft-prod-geo-game-assets`** (no public access, no r2.dev).
+3. Create the Worker `geogame` once (dashboard: Workers & Pages → Create → Worker, or `npx wrangler@4 login` then a first `wrangler deploy`); a scoped API token can't create a Worker.
+4. API token with Workers Scripts: Edit, Workers R2 Storage: Edit, and Zone → Workers Routes: Edit for `30kft.co.uk` only. GitHub Actions secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Never put either in the repo or in logs.
+5. Workflows run by hand only show up in the Actions tab from the default branch, and deploys run only from `main`, so merge to `main` first. Then run **Terrain sources to R2**, then **Build terrain** (on `main`), which pins `terrain.version` and deploys.
+6. First deploy goes to the `geogame.<account>.workers.dev` URL: check the game, terrain at every level and the headers. Then uncomment the `routes` entry in `wrangler.jsonc` (`geo.30kft.co.uk`, `custom_domain: true`) and deploy again; Cloudflare makes the DNS record and the certificate.
+
+**Free limits:** Worker static assets allow 20 000 files per version and 25 MiB per file (we ship about 7 500; one more terrain level would roughly quadruple the tiles, and then they move to an R2 bucket on their own host); R2's free tier is 10 GB-month and 1 M writes a month (we use about 0.5 GB and a few dozen operations per build).
+
+**Checks before pushing to `main`:** the workflows run the unit tests only (the Playwright specs are too slow), so run `npm run build && npm run e2e:dist` locally first. `npm run build` ships a local `terrain/` as the unversioned `terrain/local/` if you have built one, and `--terrain <dir> --terrain-version <v>` ships an unpacked bundle, as the deploy does.
+
+**GitHub Pages** (`.github/workflows/pages.yml`) still publishes the same `dist/` (without terrain) from `main` until geo.30kft.co.uk has been checked; then delete that workflow and turn Pages off under **Settings → Pages**.
+
+**Other hosts** (Netlify, any static host): upload the zip from `release/` (or the contents of `dist/`). The zip holds `dist/`'s contents, so it unzips straight into the web root, and any sub-path works. The `_headers` file is read by Cloudflare and Netlify.
 
 **Saves on a shared domain:** `localStorage` belongs to the whole origin, and every GitHub project site under `<user>.github.io` shares one. The game's keys all start with `geogame.v1.`, so they don't clash with other sites there.
 
