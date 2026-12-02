@@ -1,0 +1,107 @@
+# M23: build the terrain tiles in CI from the source pictures in R2, store them in R2 as one tar, pin the version in terrain.version.
+# Run by hand from the Actions tab (run it on main for the live site). Expect 10–20 minutes. Needs the sources (terrain-sources.yml) first.
+# Version = the short hash of the commit built from, plus -z<maxzoom> / -q<quality> when not the defaults. The tar is
+# terrain/<version>.tar in the bucket. The job then commits terrain.version (a push by GITHUB_TOKEN starts no other workflow, so on main
+# it starts deploy.yml itself).
+name: Build terrain
+
+on:
+  workflow_dispatch:
+    inputs:
+      maxzoom:
+        description: Finest level to build (empty = all)
+        required: false
+        default: ''
+      quality:
+        description: WebP quality (empty = 80)
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: terrain-build
+  cancel-in-progress: false
+
+env:
+  BUCKET: 30kft-prod-geo-game-assets
+  WRANGLER: wrangler@4.20.0
+  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+jobs:
+  terrain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Unit tests
+        run: node --test
+
+      - name: Version
+        id: v
+        env:
+          MAXZOOM: ${{ inputs.maxzoom }}
+          QUALITY: ${{ inputs.quality }}
+        run: |
+          set -euo pipefail
+          for x in "$MAXZOOM" "$QUALITY"; do [[ "$x" =~ ^[0-9]*$ ]] || { echo "::error::inputs must be whole numbers"; exit 1; }; done
+          v=$(git rev-parse --short HEAD)
+          flags=""
+          if [ -n "$MAXZOOM" ]; then v="$v-z$MAXZOOM"; flags="$flags --maxzoom $MAXZOOM"; fi
+          if [ -n "$QUALITY" ] && [ "$QUALITY" != 80 ]; then v="$v-q$QUALITY"; flags="$flags --quality $QUALITY"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"; echo "flags=$flags" >> "$GITHUB_OUTPUT"
+          echo "Terrain version $v"
+
+      - name: Sources from R2
+        run: |
+          set -euo pipefail
+          dir=tools/source/bmng/august; mkdir -p "$dir"
+          prefix=$(jq -r .r2Prefix tools/terrain-sources.json)
+          for file in $(jq -r '.files[].file' tools/terrain-sources.json); do
+            npx -y "$WRANGLER" r2 object get "$BUCKET/$prefix$file" --file "$dir/$file" --remote </dev/null
+            want=$(jq -r --arg f "$file" '.files[] | select(.file == $f) | .sha256' tools/terrain-sources.json)
+            [ "$(sha256sum "$dir/$file" | cut -d' ' -f1)" = "$want" ] || { echo "::error::$file does not match its SHA-256"; exit 1; }
+          done
+
+      - name: Build the tiles
+        run: |
+          start=$(date +%s)
+          /usr/bin/time -v node tools/build-terrain.mjs --workers "$(nproc)" ${{ steps.v.outputs.flags }} 2> time.log || { tail -30 time.log; exit 1; }
+          echo "Built in $(( $(date +%s) - start )) s on $(nproc) cores; peak memory: $(grep 'Maximum resident' time.log | awk '{printf "%.1f GB", $6/1048576}')" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Files: $(find terrain -type f | wc -l)"; du -sh terrain
+
+      - name: Tar and upload
+        run: |
+          set -euo pipefail
+          tar -cf terrain.tar -C terrain .
+          ls -l terrain.tar
+          npx -y "$WRANGLER" r2 object put "$BUCKET/terrain/${{ steps.v.outputs.version }}.tar" --file terrain.tar --content-type application/x-tar --remote </dev/null
+
+      - name: Pin terrain.version
+        id: pin
+        run: |
+          echo "${{ steps.v.outputs.version }}" > terrain.version
+          if git diff --quiet terrain.version && [ -z "$(git ls-files --others terrain.version)" ]; then echo "Already pinned."; echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add terrain.version
+          git commit -m "[terrain] ${{ steps.v.outputs.version }}"
+          git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy it (main only)
+        if: github.ref == 'refs/heads/main' && steps.pin.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run deploy.yml --ref main
