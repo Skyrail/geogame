@@ -6,8 +6,8 @@
   "compatibility_date": "2026-01-01",
   "assets": { "directory": "./dist" },
   "workers_dev": true,
-  "preview_urls": true
-  // Once the 30kft.co.uk zone is on Cloudflare and the workers.dev copy has been checked, uncomment to attach the domain
-  // (Cloudflare makes the DNS record and the certificate; the API token needs Zone → Workers Routes → Edit for the zone):
-  // , "routes": [{ "pattern": "geo.30kft.co.uk", "custom_domain": true }]
+  "preview_urls": true,
+  // geo.30kft.co.uk is a Workers custom domain: Cloudflare makes the DNS record and the certificate (the API token needs
+  // Zone → Workers Routes → Edit for the 30kft.co.uk zone, and the zone must be on Cloudflare).
+  "routes": [{ "pattern": "geo.30kft.co.uk", "custom_domain": true }]
 }
