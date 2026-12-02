@@ -198,7 +198,8 @@ test('map prefs: defaults, and bad values fall back', () => {
 
 test('map prefs: every projection has its label, and the centre label is Greenwich or the name', () => {
   for (const id of PROJECTION_IDS) assert.ok(PROJECTION_LABELS[id], id);
-  assert.equal(PROJECTION_LABELS['equal-earth'], 'Equal Earth (true sizes)');
+  assert.equal(PROJECTION_LABELS['winkel-tripel'], 'Winkel Tripel (balanced)');
+  assert.deepEqual(PROJECTION_IDS, ['winkel-tripel', 'mercator']); // the default first (Equal Earth was dropped)
   assert.equal(centreLabel(null), 'Greenwich');
   assert.equal(centreLabel('pacific'), 'Pacific');
   assert.equal(centreLabel('JPN'), 'Greenwich');

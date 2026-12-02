@@ -7,3 +7,5 @@ blob-report/
 playwright/.cache/
 dist/
 release/
+# The terrain tiles: built by tools/build-terrain.mjs (or the terrain-build workflow, into R2), never committed.
+terrain/

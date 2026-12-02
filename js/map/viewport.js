@@ -2,12 +2,12 @@
 // State: { cx, cy, zoom } in map units (the ×100 scaled, y-down space render.js draws in).
 // The viewBox always matches the client aspect ratio (use preserveAspectRatio="none").
 
-import equalEarth from './projections/equal-earth.js';
+import winkelTripel from './projections/winkel-tripel.js';
 
 const SCALE = 100;
 
 // The world's size in map units comes from the active projection: its extent at lon ±180 and lat ±90 (see worldSize).
-// W and H are live bindings; setWorld() changes them. They start as Equal Earth's (W ≈ 541.33, H ≈ 263.47).
+// W and H are live bindings; setWorld() changes them. They start as Winkel Tripel's.
 export function worldSize(projection) {
   const base = projection.base ?? projection; // a centred projection has the same size as the one it turns
   const top = base.maxLat ?? 90; // Mercator stops short of the poles
@@ -15,7 +15,7 @@ export function worldSize(projection) {
 }
 export let W, H;
 export function setWorld(projection) { [W, H] = worldSize(projection); }
-setWorld(equalEarth);
+setWorld(winkelTripel);
 export const MIN_ZOOM = 1;
 export const MAX_ZOOM = 40;
 

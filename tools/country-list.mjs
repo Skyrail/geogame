@@ -33,7 +33,8 @@ export const MERGES = {
 
 // Every other source feature is drawn as non-clickable scenery (dependencies, disputed or unclaimed spots; the app takes no side).
 // The build FAILS on a feature that is in none of the allowlist, MERGES or this list, so a source update can't add one unseen.
-// ATA (Antarctica) is listed but never drawn: it would dominate the bottom of the map.
+// ATA (Antarctica) is drawn as scenery like the rest, but the plain map hides it (it would dominate the bottom of the map): only the terrain
+// background shows it, dimmed like every other piece of land that isn't in play.
 export const SCENERY = [
   // On the 1:50m map already:
   'MNP', 'VIR', 'GUM', 'ASM', 'PRI', 'SGS', 'IOT', 'SHN', 'PCN', 'AIA', 'FLK', 'CYM', 'BMU', 'VGB', 'TCA', 'MSR', 'JEY', 'GGY', 'IMN',

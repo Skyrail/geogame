@@ -7,6 +7,9 @@ html, body {
   color: var(--text);
 }
 
+/* The sea colour is the page's (html's, which fills the whole window); the body must not paint it again, or it would cover the terrain canvas (z-index −1). */
+body { background: none; }
+
 h1, h2, .gp-prompt, .display { font-family: 'Space Grotesk', system-ui, sans-serif; font-weight: 700; }
 
 #map {
@@ -405,3 +408,47 @@ button, select, summary, .gp-list li { touch-action: manipulation; }
 
 .map-popover { z-index: 13; }
 
+
+/* Antarctica is scenery in the data but would dominate the plain map's bottom edge: only the terrain background shows it. */
+#map:not(.terrain) .territories path[data-id="ATA"] { display: none; }
+
+/* ---------- Terrain background (an experiment): a satellite picture behind the outlines ---------- */
+/* The picture is a canvas behind the SVG (below everything, above the page's sea colour); it never takes clicks. It is dark-sea and
+   photographic, so the map's colours are re-chosen for it (both themes alike): the land is not filled at all, borders are light lines,
+   state colours are bright and let the picture show through, and countries outside the region are dimmed with a dark veil instead of
+   being washed out with grey. The tokens are set on #map, so the docks, buttons and text keep their theme. */
+.terrain-canvas { position: fixed; top: 0; left: 0; z-index: -1; width: 100vw; height: 100vh; height: 100dvh; pointer-events: none; }
+.terrain-canvas[hidden] { display: none; }
+[data-theme="dark"] .terrain-canvas { opacity: 0.8; } /* a little dimmer in the dark theme */
+:root:has(#map.terrain) { --ocean: #0b1d33; } /* the page's colour outside the world's outline: the picture's deep sea, so the edge doesn't jump */
+#map.terrain {
+  --land: transparent;
+  --territory: transparent;
+  --border: rgba(255, 255, 255, 0.6);
+  --land-hover: #fff;
+  --land-in: transparent;            /* the region being previewed: not tinted, its neighbours are dimmed instead */
+  --land-out: #050d19;               /* outside the region: the dark veil */
+  --edge-in: #fff;
+  --correct: #2fd27a;
+  --missed: #ff5a5a;
+  --wrong: #ff8f8f;
+  --target: #ffd84a;
+  --highlight: #fff;
+  --capital-plain: #fff1bd;
+  --capital-correct: #2fd27a;
+  --capital-missed: #ff5a5a;
+  --dot-edge: #0b1d33;
+}
+#map.terrain .countries path { stroke-width: calc(0.9px * var(--px, 1)); }
+#map.terrain .territories path { stroke: rgba(255, 255, 255, 0.35); }
+#map.terrain .territories path[data-id="ATA"] { stroke: none; } /* (its outline would trace the edge of the world) */
+/* Land that is not a country (Greenland, Antarctica, the dependencies) is never in play: with some countries out of play it is dimmed
+   with the same veil, or its snow would glare beside the dimmed countries. Without a region everything is bright, as before. */
+#map.terrain.regional .territories path { fill: var(--land-out); fill-opacity: 0.6; }
+#map.terrain .countries path[data-state],
+#map.terrain .countries path[data-droptarget] { fill-opacity: 0.55; }
+#map.terrain .countries path[data-target] { fill-opacity: 0.75; } /* the country being asked has to stand out from dark green forest */
+#map.terrain .countries path[data-state="hover"] { fill-opacity: 0.22; }
+#map.terrain .countries path[data-outside] { fill-opacity: 0.6; stroke: rgba(255, 255, 255, 0.28); }
+#map.terrain .countries path[data-inside] { stroke-width: calc(1.3px * var(--px, 1)); }
+#map.terrain .countries path[data-target] { stroke-width: calc(3px * var(--px, 1)); }

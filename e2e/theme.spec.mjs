@@ -1,7 +1,7 @@
 import { test, expect, openGame } from './helpers.mjs';
 
 const theme = (page) => page.evaluate(() => document.documentElement.dataset.theme);
-const bg = (page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+const bg = (page) => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor); // the page's colour is html's (the body is transparent, so the terrain canvas shows)
 
 test('auto follows the emulated colour scheme', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });

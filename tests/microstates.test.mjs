@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import ee from '../js/map/projections/equal-earth.js';
+import ee from '../js/map/projections/winkel-tripel.js';
 import { selectMicrostates, countryBox, MICRO_MAX } from '../js/map/render.js';
 import { countries } from './helpers/data.mjs';
 
@@ -34,7 +34,7 @@ test('circle centre sits inside the island ring bounding box (Vatican near Rome)
 });
 
 test('countryBox uses the largest ring: Russia and Fiji are not world-wide', () => {
-  const W = 544.14;
+  const W = 514.16; // Winkel Tripel's world width
   for (const id of ['RUS', 'FJI', 'KIR']) {
     const [x0, , x1] = countryBox(countries.find((c) => c.id === id), ee);
     assert.ok(x1 - x0 < W / 2, `${id} box is ${(x1 - x0).toFixed(0)} wide`);
@@ -137,7 +137,7 @@ test('microRadiusPx: a bigger ring for a coarse pointer, the old one otherwise',
 
 // M19 (1:10m): the list is pinned so a data change shows up. Vanuatu left it: its largest island is bigger at 1:10m (rule unchanged).
 test('the microstate list on the 1:10m data', () => {
-  assert.deepEqual([...ids].sort(), 'AND ATG BHR BHS BRB COM CPV DMA FSM GRD KIR KNA LCA LIE LUX MCO MDV MHL MLT MUS NRU PLW SGP SMR STP SYC TON TTO TUV VAT VCT WSM'.split(' '));
+  assert.deepEqual([...ids].sort(), 'AND ATG BHR BHS BRB BRN COM CPV DMA FSM GRD KIR KNA LCA LIE LUX MCO MDV MHL MLT MUS NRU PLW SGP SMR STP SYC TON TTO TUV VAT VCT WSM'.split(' '));
 });
 
 // --- M22: many capital dots (Explore), with stand-ins for the SVG and the DOM

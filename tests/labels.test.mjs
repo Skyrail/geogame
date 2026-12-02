@@ -52,7 +52,7 @@ test('labelAnchors: one anchor per country, at the largest ring, sized by it', (
 
 // Rule: a label never sits outside its own country (Vietnam's centroid used to land in Laos).
 test('every country\'s label anchor lies inside its largest ring', async () => {
-  const ee = (await import('../js/map/projections/equal-earth.js')).default;
+  const ee = (await import('../js/map/projections/winkel-tripel.js')).default;
   const { countries } = await import('./helpers/data.mjs');
   const inside = ([x, y], ring) => {
     let on = false;

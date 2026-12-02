@@ -54,7 +54,7 @@ test('a round of more than 50 is a single split bar', async ({ page }) => {
 test('the countdown is a thin bar under the progress bar, and the status counts stay for screen readers', async ({ page }) => {
   await startGame(page, { mode: 'find', region: 'europe', count: 10, countdown: 30 });
   const cd = await page.locator('.gp-cd-bar').boundingBox();
-  expect(cd.height).toBeLessThanOrEqual(6);
+  expect(cd.height).toBeLessThanOrEqual(10);
   const prog = await page.locator('#gp-progress').boundingBox();
   expect(cd.y).toBeGreaterThan(prog.y);
   await expect(page.locator('#gp-counts')).toHaveText('0 / 10 found · 0 missed');

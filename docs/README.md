@@ -31,5 +31,9 @@ The project's design docs. **These files are the source of truth** (since 2026-1
 | 17 | More projections (Equal Earth, Mercator, Winkel Tripel) and a centre country | Done |
 | 18 | Name and flag extras (guessed names on the map, more alt names, Match the flags, flag hint in Find) | Done |
 | 19 | Detailed map data (Natural Earth 1:10m, compact format) | Done |
+| 20 | GUI redesign | Done |
+| 21 | Name the country in any order | Done |
+| 22 | Explore | Done |
+| 23 | Hosting on Cloudflare, terrain built in the cloud | Planned |
 
 All milestone briefs and the table in `design/first-steps.md` now agree on status. Tests now: 410 unit (`node --test`) and 185 Playwright specs (`npm run e2e`, both projects; `npm run e2e:dist` runs the same specs against the build).

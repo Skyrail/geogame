@@ -48,7 +48,10 @@ export function cutRing(ring, lon0 = 0) {
   const turns = Math.round((last[0] - first[0]) / 360);
   if (turns !== 0) { // the path does not close on itself: it circles a pole
     const pole = pts.reduce((s, p) => s + p[1], 0) / pts.length < 0 ? -90 : 90;
-    pts = [...pts, [last[0], pole], [first[0], pole]];
+    // Down the meridian at each end, in steps of at most 2°, so that a projection that bends the meridians (Winkel Tripel's edge of the
+    // world) draws them bent, not as one straight chord that leaves a sliver of the world uncovered.
+    const meridian = (u, from, to) => { const n = Math.max(1, Math.ceil(Math.abs(to - from) / 2)); return Array.from({ length: n }, (_, i) => [u, from + ((to - from) * (i + 1)) / n]); };
+    pts = [...pts, ...meridian(last[0], last[1], pole), [first[0], pole], ...meridian(first[0], pole, first[1])];
   }
   let x0 = Infinity, x1 = -Infinity;
   for (const [x] of pts) { if (x < x0) x0 = x; if (x > x1) x1 = x; }

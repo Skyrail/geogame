@@ -87,12 +87,13 @@ export function modeUi(mode, level = 'medium') {
 }
 
 // What the countdown bar and seconds show: whole seconds left (rounded up, so 0 only at zero), the bar's fill 0..1, and whether it
-// is in its red last 5 s. With `stepped` (reduced motion) the fill follows the whole seconds, so the bar moves once a second.
+// is in its red last 5 s (`low`) or, before that, in its amber second half (`mid`). With `stepped` (reduced motion) the fill follows the whole seconds, so the bar moves once a second.
 export function countdownView(remainingMs, totalMs, stepped = false) {
   const ms = Math.min(Math.max(0, remainingMs), totalMs);
   const secs = Math.ceil(ms / 1000);
   const fill = totalMs > 0 ? (stepped ? Math.min(1, (secs * 1000) / totalMs) : ms / totalMs) : 0;
-  return { secs, fill, low: ms <= 5000 };
+  const low = ms <= 5000;
+  return { secs, fill, low, mid: !low && fill <= 0.5 };
 }
 
 // The message for an answer and the flag to show beside it (null for none).
@@ -157,7 +158,7 @@ export function initGamePanel(doc = document) {
   const panel = $('game-panel');
   const prompt = $('gp-prompt'), tries = $('gp-tries'), hint = $('gp-hint'), message = $('gp-message');
   const counts = $('gp-counts'), time = $('gp-time'), timeWrap = $('gp-time-wrap');
-  const cdBox = $('gp-countdown'), cdFill = $('gp-cd-fill'), cdSecs = $('gp-cd-secs'), cdLive = $('gp-cd-live');
+  const cdBox = $('gp-countdown'), cdFill = $('gp-cd-fill'), cdSecs = $('gp-cd-secs'), cdLive = $('gp-cd-live'), cdGlow = $('cd-glow');
   const cdAnnounced = new Set();
   const reducedMotion = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const skip = $('gp-skip'), next = $('gp-next');
@@ -491,11 +492,13 @@ export function initGamePanel(doc = document) {
     // 10 s and 5 s left (the time's-up message covers zero), not every second.
     setCountdown(state) {
       cdBox.hidden = !state;
-      if (!state) { cdAnnounced.clear(); return; }
+      cdSecs.hidden = !state;
+      if (!state) { cdAnnounced.clear(); cdGlow?.classList.remove('on'); return; }
       const v = countdownView(state.remainingMs, state.totalMs, reducedMotion());
       cdFill.style.width = `${Math.round(v.fill * 1000) / 10}%`;
       cdSecs.textContent = String(v.secs);
-      cdBox.classList.toggle('low', v.low);
+      for (const el of [cdBox, cdSecs]) { el.classList.toggle('low', v.low); el.classList.toggle('mid', v.mid); }
+      cdGlow?.classList.toggle('on', v.low && state.remainingMs > 0);
       if (state.remainingMs >= state.totalMs) cdAnnounced.clear(); // a fresh countdown
       let say = null;
       for (const at of [10, 5]) {

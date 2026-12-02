@@ -6,6 +6,8 @@ import { hitTest, clientToLonLat } from './map/hit-test.js';
 import { initMouseInput, isTypingTarget } from './map/input-mouse.js';
 import { initTouchInput } from './map/input-touch.js';
 import { flyTo } from './map/fly-to.js';
+import { terrainBase, terrainSettings } from './map/terrain.js';
+import { createTerrainLayer } from './map/terrain-layer.js';
 import { createFindCountry, restoreFindCountry } from './modes/find-country.js';
 import { createNameCountry, restoreNameCountry } from './modes/name-country.js';
 import { createFlagPick, restoreFlagPick } from './modes/flag-pick.js';
@@ -49,7 +51,7 @@ async function loadJson(path) {
 const svg = document.getElementById('map');
 // Data URLs resolve against this module, not the page, so they follow the code into a build's versioned folder (M16).
 const [{ countries, territories }, { capitals }] = await Promise.all([loadJson(new URL('../data/countries.json', import.meta.url)).then(decodeMap), loadJson(new URL('../data/capitals.json', import.meta.url))]); // capitals: { [countryId]: { name, lonLat, also } }
-// The active projection: the player's choice from the prefs (Equal Earth, centred on Greenwich, unless chosen otherwise), turned to a
+// The active projection: the player's choice from the prefs (Winkel Tripel, centred on Greenwich, unless chosen otherwise), turned to a
 // centre. ?projection=mercator&centre=JPN override the choice for this page load only (they are not saved).
 // Everything below reads `projection`; changing the choice calls rebuildMap().
 const startParams = new URLSearchParams(location.search);
@@ -63,6 +65,15 @@ let projection = projectionFor(mapChoice);
 vp.setWorld(projection);
 let { microstates } = renderMap(svg, countries, projection, territories);
 renderLabels(svg, countries, projection);
+// The terrain background (an experiment, a map pref): a tile pyramid of relief for this projection and centre, drawn on a canvas behind
+// the outlines (see map/terrain-layer.js), or none. The quality level caps how fine the tiles get and at what pixel ratio they are drawn.
+const terrainLayer = createTerrainLayer(document.getElementById('terrain-canvas'));
+function syncTerrain() {
+  svg.classList.toggle('terrain', !!mapChoice.terrain);
+  const [W, H] = vp.worldSize(projection);
+  terrainLayer.set(mapChoice.terrain ? { base: terrainBase(mapChoice.projection, mapChoice.centre), W, H, ...terrainSettings(mapChoice.terrain, mapChoice.projection) } : null);
+  terrainLayer.draw(vp.viewBox(state, ...size()), ...size());
+}
 
 // View controller: owns the state, applies it to the SVG once per animation frame.
 // Fall back to the window size if the SVG has not been laid out yet (clientHeight 0 → infinite units per px).
@@ -95,9 +106,11 @@ view.onChange((st, cw, ch) => {
   updateCapitalMarkers(svg, upp);
   updateFlagPins(svg, upp);
   updateLabels(svg, upp);
+  terrainLayer.draw(vp.viewBox(st, cw, ch), cw, ch);
 });
 window.addEventListener('resize', () => view.set(vp.normalise(state, ...size())));
 applyView();
+syncTerrain();
 
 initMouseInput(svg, view, {
   zoomIn: document.getElementById('zoom-in'),
@@ -108,7 +121,7 @@ initMouseInput(svg, view, {
 initTouchInput(svg, view);
 
 // A tap/click (not the end of a drag: input-mouse.js swallows those) becomes a 'countryclick'.
-// An ocean click has id: null; a click outside the Equal Earth outline has lonLat: null.
+// An ocean click has id: null; a click outside the projection's outline has lonLat: null.
 svg.addEventListener('click', (e) => {
   const detail = hitTest(e, svg, view.state, projection);
   svg.dispatchEvent(new CustomEvent('countryclick', { detail }));
@@ -248,10 +261,12 @@ const pauseMenu = initPauseMenu({
 function applyMapChoice(next) {
   const choice = normaliseMapPrefs(next);
   mapMenu.set(choice);
-  if (choice.projection === mapChoice.projection && choice.centre === mapChoice.centre) return;
+  if (choice.projection === mapChoice.projection && choice.centre === mapChoice.centre && choice.terrain === mapChoice.terrain) return;
+  const redraw = choice.projection !== mapChoice.projection || choice.centre !== mapChoice.centre;
   mapChoice = choice;
   saveMapPrefs(choice);
-  rebuildMap(projectionFor(choice));
+  if (redraw) rebuildMap(projectionFor(choice)); // (rebuildMap applies the terrain too)
+  else syncTerrain();
 }
 const mapMenu = initMapMenu({ onChange: applyMapChoice, onOpen: () => { cancelFly(); syncTimer(); }, onClose: () => syncTimer() });
 mapMenu.set(mapChoice);
@@ -430,7 +445,17 @@ const fitFree = (box, opts, cover = gameCover()) => vp.fitClear(box, ...size(), 
 
 // Games with the side panel: the camera frames the target with its neighbours, beside the panel at its current width
 // (Pick the flag's is wider than the others'), or above the sheet on a narrow screen.
-const nameView = (country) => fitFree(countryBox(country, projection), { pad: 1.5, maxZoom: 6 });
+// A tall country (Chile) with that much room would need a zoom below the minimum and end up behind the dock, so the neighbours' room
+// shrinks until the country itself fits the free part of the map.
+const nameView = (country) => {
+  const box = countryBox(country, projection);
+  let view;
+  for (const pad of [1.5, 1, 0.6, 0.3, 0.1, 0]) {
+    view = fitFree(box, { pad, maxZoom: 6 });
+    if (view.zoom > vp.MIN_ZOOM + 1e-6) break;
+  }
+  return view;
+};
 
 // The current country of a Name or Pick the flag game: fill and outline it (only while it is being asked), fly to it, and set up the answer controls.
 function presentTarget(asking) {
@@ -656,6 +681,7 @@ function rebuildMap(next) {
   vp.setWorld(projection);
   ({ microstates } = renderMap(svg, countries, projection, territories));
   renderLabels(svg, countries, projection);
+  syncTerrain();
   restoreBoard(svg, board);
   redrawPins();
   if (pool !== countries) homeBox = regionFrame(pool, settings.region, projection);
@@ -1062,5 +1088,5 @@ showTopics();
 // ?debug: readout panel with a target-distance picker. Loaded lazily; normal play never fetches it.
 if (params.has('debug')) {
   const { initDebug } = await import('./debug.js');
-  debug = initDebug({ svg, countries, view, getMicrostateCount: () => microstates.length, getView: () => ({ ...mapChoice }), seed, getTarget: () => game?.current ?? null, getTray: () => (game?.tray ? game.tray(trayN()) : null), getTimer: () => timer, getSettings: () => (game ? settingsLine() : null), getChoices: () => game?.choices ?? null, getCountdown: () => (timedAsking() ? countdown.remaining() : null), getCapital: () => (game?.current && isCapitalMode() ? capitalName(capitals, game.current.id) : null), onSelect: selectCountry, getExplore: () => ({ open: exploring, region: explorePrefs.region, selected: exploreId, names: explorePrefs.names, capitals: explorePrefs.capitals }), onExploreSelect: selectExplore, onClearSave: clearGame, onClearStats: resetStats });
+  debug = initDebug({ svg, countries, view, getMicrostateCount: () => microstates.length, getView: () => ({ ...mapChoice }), seed, getTarget: () => game?.current ?? null, getTray: () => (game?.tray ? game.tray(trayN()) : null), getTimer: () => timer, getSettings: () => (game ? settingsLine() : null), getChoices: () => game?.choices ?? null, getCountdown: () => (timedAsking() ? countdown.remaining() : null), getCapital: () => (game?.current && isCapitalMode() ? capitalName(capitals, game.current.id) : null), onSelect: selectCountry, getTerrain: () => (mapChoice.terrain ? terrainLayer.stats() : null), getExplore: () => ({ open: exploring, region: explorePrefs.region, selected: exploreId, names: explorePrefs.names, capitals: explorePrefs.capitals }), onExploreSelect: selectExplore, onClearSave: clearGame, onClearStats: resetStats });
 }

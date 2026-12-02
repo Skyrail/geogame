@@ -5,12 +5,13 @@
 
 import { PROJECTION_IDS, PROJECTION_LABELS, GREENWICH } from '../map-prefs.js';
 import { CENTRES, CENTRE_IDS } from '../map/projections/index.js';
+import { normaliseTerrain } from '../map/terrain.js';
 
 let uid = 0;
 
 export function createMapControls(doc, { onChange }) {
   const id = `map-ctl-${uid++}`;
-  let choice = { projection: PROJECTION_IDS[0], centre: null };
+  let choice = { projection: PROJECTION_IDS[0], centre: null, terrain: null };
 
   const make = (tag, className, text) => { const e = doc.createElement(tag); if (className) e.className = className; if (text !== undefined) e.textContent = text; return e; };
   const root = make('div', 'map-controls');
@@ -36,22 +37,39 @@ export function createMapControls(doc, { onChange }) {
   for (const c of CENTRE_IDS) centreSelect.add(new Option(CENTRES[c].label, c));
   centreRow.append(centreLabel, centreSelect);
 
-  root.append(projRow, centreRow);
+  // Background: plain, or the shaded-relief terrain behind the outlines (an experiment).
+  const bgRow = make('div', 'map-row');
+  const bgLabel = make('label', 'map-legend', 'Background');
+  const bgSelect = doc.createElement('select');
+  bgSelect.id = `${id}-background`;
+  bgSelect.className = 'map-select';
+  bgLabel.htmlFor = bgSelect.id;
+  bgSelect.add(new Option('Plain', 'plain'));
+  bgSelect.add(new Option('Terrain', 'standard'));
+  bgSelect.add(new Option('Terrain (light, for phones)', 'light')); // a quarter of the pixels: for phones and low-powered devices
+  bgRow.append(bgLabel, bgSelect);
+
+  root.append(projRow, centreRow, bgRow);
 
   const render = () => {
     select.value = choice.projection;
     centreSelect.value = choice.centre ?? '';
+    bgSelect.value = choice.terrain ?? 'plain';
   };
 
   const controls = {
     el: root,
     get choice() { return { ...choice }; },
-    set(next) { choice = { projection: next.projection, centre: next.centre ?? null }; render(); },
+    set(next) { choice = { projection: next.projection, centre: next.centre ?? null, terrain: normaliseTerrain(next.terrain) }; render(); },
     focusFirst() { select.focus(); },
   };
 
   select.addEventListener('change', () => {
     choice = { ...choice, projection: select.value };
+    onChange?.({ ...choice });
+  });
+  bgSelect.addEventListener('change', () => {
+    choice = { ...choice, terrain: normaliseTerrain(bgSelect.value) };
     onChange?.({ ...choice });
   });
   centreSelect.addEventListener('change', () => {

@@ -41,7 +41,7 @@ test('territories are decorative: unique, valid, and not countries', () => {
   const tIds = data.territories.map((t) => t.id);
   assert.equal(new Set(tIds).size, tIds.length);
   assert.ok(tIds.includes('GRL'), 'Greenland is drawn');
-  assert.ok(!tIds.includes('ATA'), 'Antarctica is not drawn');
+  assert.ok(tIds.includes('ATA'), 'Antarctica is in the data as scenery (the plain map hides it with CSS; the terrain background dims it)');
   for (const t of data.territories) {
     assert.ok(!ids.has(t.id), `${t.id} is also a country`);
     assert.ok(t.polygons.every((poly) => poly.every((r) => r.length >= 4)), t.id);
@@ -70,4 +70,26 @@ test('merged pieces are one outline: Somalia, Cyprus, Kazakhstan and Cuba have n
   assert.equal(get('SOM').polygons.length, 1); // Somaliland is not a second shape
   assert.equal(get('CYP').polygons.length, 1);
   for (const id of ['SOM', 'CYP', 'KAZ', 'CUB']) assert.ok(get(id).polygons.every((p) => p.length === 1), `${id} has a hole`);
+});
+
+// Antarctica is scenery like Greenland: in the data (for the terrain background to dim), hidden in the plain map by the CSS.
+test('Antarctica and Greenland are scenery (territories), not countries', async () => {
+  const { countries, territories } = (await import('./helpers/data.mjs')).countryData;
+  for (const id of ['ATA', 'GRL']) {
+    assert.ok(territories.some((t) => t.id === id && t.polygons.length > 0), id);
+    assert.ok(!countries.some((c) => c.id === id), id);
+  }
+  assert.equal(countries.length, 198);
+});
+
+test('Antarctica is the outline the satellite picture shows (tools/build-ice.mjs): one ring round the pole, closed along it when drawn, and all of it south of 60°S', async () => {
+  const { territories } = (await import('./helpers/data.mjs')).countryData;
+  const ata = territories.find((t) => t.id === 'ATA');
+  const rings = ata.polygons.flat();
+  const polar = rings.filter((r) => Math.abs(r[r.length - 2][0] - r[0][0]) > 300); // first and last (before the repeated first) a world apart
+  assert.equal(polar.length, 1);
+  assert.equal(polar[0][0][0], -180);
+  assert.equal(polar[0][polar[0].length - 2][0], 180);
+  assert.ok(rings.every((r) => r.every(([, lat]) => lat <= -60 + 1e-9)));
+  assert.ok(Math.max(...rings.flat().map(([, lat]) => lat)) > -63); // the peninsula's tip, and the shelves' edges, are in it
 });

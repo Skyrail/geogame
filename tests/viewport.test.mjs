@@ -5,9 +5,9 @@ import { near } from './helpers/util.mjs';
 
 const CW = 1440, CH = 800;
 
-test('world size matches the Equal Earth extent (aspect ≈ 2.054)', () => {
-  near(vp.W / vp.H, 2.054, 0.005);
-  near(vp.H, 263.47, 0.05);
+test('world size matches the Winkel Tripel extent (aspect ≈ 1.637), the default projection', () => {
+  near(vp.W / vp.H, 1.637, 0.005);
+  near(vp.H, 314.16, 0.05);
 });
 
 test('zoom 1 shows the whole world height', () => {
@@ -98,9 +98,9 @@ test('lerpView: endpoints, shortest way across the seam, log-space zoom', () => 
 });
 
 test('worldSize follows the projection, and setWorld changes W and H', async () => {
-  const ee = (await import('../js/map/projections/equal-earth.js')).default;
+  const ee = (await import('../js/map/projections/winkel-tripel.js')).default;
   const [w, h] = vp.worldSize(ee);
-  assert.ok(Math.abs(w - 541.33) < 0.5 && Math.abs(h - 263.47) < 0.5);
+  assert.ok(Math.abs(w - 514.16) < 0.5 && Math.abs(h - 314.16) < 0.5);
   const fake = { project: ([lon, lat]) => [lon / 100, lat / 100], maxLat: 45 };
   vp.setWorld(fake);
   assert.equal(vp.W, 360);

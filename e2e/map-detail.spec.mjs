@@ -42,7 +42,7 @@ test('first render, a projection switch, a centre switch and a pan/zoom frame do
     return times;
   }, [idx, values]);
   await sw(0, ['mercator']); // warm up
-  const projection = ratio(median(await sw(0, ['winkel-tripel', 'equal-earth', 'mercator', 'winkel-tripel', 'equal-earth'])), await calibrate(page));
+  const projection = ratio(median(await sw(0, ['winkel-tripel', 'mercator', 'winkel-tripel', 'mercator', 'winkel-tripel'])), await calibrate(page));
   const centre = ratio(median(await sw(1, ['pacific', '', 'pacific', '', 'pacific'])), await calibrate(page));
   await toggleMenu();
   const panMs = await page.evaluate(async () => {
@@ -88,7 +88,7 @@ test('Tonga and Kiribati have many islands, and several of them are clickable', 
 });
 
 test('the antimeridian countries (Fiji, Kiribati, Russia) draw without seams in every projection and centre', async ({ page }) => {
-  for (const projection of ['equal-earth', 'mercator', 'winkel-tripel']) {
+  for (const projection of ['mercator', 'winkel-tripel']) {
     for (const centre of ['', 'pacific']) {
       await page.goto(`./?debug&projection=${projection}${centre ? `&centre=${centre}` : ''}`);
       await page.waitForFunction(() => window.__geogame);
@@ -118,6 +118,7 @@ test('a save from before still loads and Continue works', async ({ page }) => {
 
 // The ±W copies for the east–west wrap are hidden (display: none) while the view does not reach the seam, and drawn when it does.
 test('the wrap copies are hidden at the world view and drawn when the view reaches the seam', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 720 }); // narrower than Winkel Tripel's world (aspect 1.64), so the world fills the width; a wider window shows a sliver of the next copy
   await openGame(page);
   const shown = () => page.evaluate(() => [...document.querySelectorAll('#map > .world')].map((w) => w.style.display !== 'none'));
   expect(await shown()).toEqual([true, false, false]); // the world fits: only the centre copy is drawn

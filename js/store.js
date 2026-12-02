@@ -50,7 +50,7 @@ function prefsValue(settings, map = null, theme = DEFAULT_THEME, explore = null)
   const m = normaliseMapPrefs(map);
   const t = normaliseTheme(theme);
   const value = { v: VERSION, settings: normaliseSettings(settings) };
-  if (m.projection !== DEFAULT_MAP.projection || m.centre !== DEFAULT_MAP.centre) value.map = m;
+  if (m.projection !== DEFAULT_MAP.projection || m.centre !== DEFAULT_MAP.centre || m.terrain) value.map = m;
   if (t !== DEFAULT_THEME) value.theme = t;
   if (explore && !isDefaultExplore(explore)) value.explore = normaliseExplorePrefs(explore); // Explore's own options (M22), only when not the defaults
   return value;
