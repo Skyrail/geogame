@@ -445,7 +445,17 @@ const fitFree = (box, opts, cover = gameCover()) => vp.fitClear(box, ...size(), 
 
 // Games with the side panel: the camera frames the target with its neighbours, beside the panel at its current width
 // (Pick the flag's is wider than the others'), or above the sheet on a narrow screen.
-const nameView = (country) => fitFree(countryBox(country, projection), { pad: 1.5, maxZoom: 6 });
+// A tall country (Chile) with that much room would need a zoom below the minimum and end up behind the dock, so the neighbours' room
+// shrinks until the country itself fits the free part of the map.
+const nameView = (country) => {
+  const box = countryBox(country, projection);
+  let view;
+  for (const pad of [1.5, 1, 0.6, 0.3, 0.1, 0]) {
+    view = fitFree(box, { pad, maxZoom: 6 });
+    if (view.zoom > vp.MIN_ZOOM + 1e-6) break;
+  }
+  return view;
+};
 
 // The current country of a Name or Pick the flag game: fill and outline it (only while it is being asked), fly to it, and set up the answer controls.
 function presentTarget(asking) {
