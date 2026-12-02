@@ -1,0 +1,13 @@
+// The Cloudflare Worker "geogame": static assets only (no script), serving dist/. See docs/development.md ("Building and deploying").
+// The Worker must exist before the first deploy (create it by hand once: a scoped API token can't create a Worker).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "geogame",
+  "compatibility_date": "2026-01-01",
+  "assets": { "directory": "./dist" },
+  "workers_dev": true,
+  "preview_urls": true
+  // Once the 30kft.co.uk zone is on Cloudflare and the workers.dev copy has been checked, uncomment to attach the domain
+  // (Cloudflare makes the DNS record and the certificate; the API token needs Zone → Workers Routes → Edit for the zone):
+  // , "routes": [{ "pattern": "geo.30kft.co.uk", "custom_domain": true }]
+}
