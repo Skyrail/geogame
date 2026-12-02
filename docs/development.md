@@ -60,7 +60,7 @@ The terrain version is the short hash of the commit the tiles were built from, p
 
 **Checks before pushing to `main`:** the workflows run the unit tests only (the Playwright specs are too slow), so run `npm run build && npm run e2e:dist` locally first. `npm run build` ships a local `terrain/` as the unversioned `terrain/local/` if you have built one, and `--terrain <dir> --terrain-version <v>` ships an unpacked bundle, as the deploy does.
 
-**GitHub Pages** (`.github/workflows/pages.yml`) still publishes the same `dist/` (without terrain) from `main` until geo.30kft.co.uk has been checked; then delete that workflow and turn Pages off under **Settings → Pages**.
+**GitHub Pages** was used before M23 and is switched off; `pages.yml` is deleted.
 
 **Other hosts** (Netlify, any static host): upload the zip from `release/` (or the contents of `dist/`). The zip holds `dist/`'s contents, so it unzips straight into the web root, and any sub-path works. The `_headers` file is read by Cloudflare and Netlify.
 

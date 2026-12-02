@@ -1,6 +1,6 @@
 # Milestone 23 notes: Cloudflare hosting, terrain built in the cloud
 
-Brief: `milestone-23.md`. Status: workflows and config written and unit-tested; the Cloudflare setup, the first CI terrain build and the cut-over are done by hand afterwards (see "Still to do").
+Brief: `milestone-23.md`. Status: done. Live at https://geo.30kft.co.uk.
 
 ## Differences from the brief
 - The R2 bucket is **`30kft-prod-geo-game-assets`** (the brief said `geogame-assets`).
@@ -10,7 +10,7 @@ Brief: `milestone-23.md`. Status: workflows and config written and unit-tested; 
 - The sources moved: NASA's `eoimages` host no longer connects, so `tools/terrain-sources.json` uses `assets.science.nasa.gov` (sizes checked).
 - The secrets live in the GitHub environment `geogame-cloudflare`, which every Cloudflare job names.
 - A push made with `GITHUB_TOKEN` starts no other workflow, so `terrain-build.yml` starts `deploy.yml` itself (`gh workflow run`, needs `actions: write`) when it ran on `main`. `deploy.yml`'s job runs only on `refs/heads/main`.
-- `pages.yml` is **not deleted yet**: the brief only removes it once geo.30kft.co.uk has been checked.
+- `pages.yml` was deleted (and Pages turned off) after geo.30kft.co.uk was checked.
 - Step 1 also fixed two e2e things: the tile-request regexes in `e2e/terrain.spec.mjs` allow the build's version folder, and `e2e/play-dock.spec.mjs` expected a 6 px countdown bar after the bar became 10 px.
 
 ## Not verified here (needs the real accounts)
@@ -27,4 +27,4 @@ Brief: `milestone-23.md`. Status: workflows and config written and unit-tested; 
 1. Merge `terrain-background` into `main` (workflows must be on the default branch).
 2. Zone, bucket, Worker, token: `docs/development.md` ("One-time setup"). Run **Terrain sources to R2**, then **Build terrain** on `main`. The first push to `main` fails its deploy (no `terrain.version` yet); that is intended.
 3. Check workers.dev (game, terrain at every level, `curl -I` on `index.html`, a code file and a tile), uncomment `routes`, deploy, check geo.30kft.co.uk.
-4. Delete `.github/workflows/pages.yml` and turn Pages off.
+4. Done: `pages.yml` deleted, Pages off.
