@@ -6,6 +6,7 @@ import { levelFor, visibleTiles, tileRect, partOfAncestor, tileKey, existingAnce
 import { tilePath } from './terrain.js';
 
 const PRELOAD = 2;       // levels 0..2 are always loaded (11 tiles): there is always something to draw while finer tiles arrive
+const SETTLE_MS = 150;   // after the view stops changing, the picture is redrawn sharp
 const MAX_LOADING = 8;   // tiles being fetched at once
 
 export function createTerrainLayer(canvas, { win = globalThis } = {}) {
@@ -19,6 +20,8 @@ export function createTerrainLayer(canvas, { win = globalThis } = {}) {
   let raf = 0;
   let tick = 0;
   let lastLevel = null;           // the level the last frame drew
+  let moving = false;             // the view changed a moment ago: draw at pixel ratio 1 (a quarter of the pixels on a retina screen) until it settles
+  let settleTimer = 0;
 
   const request = (e) => {
     if (e.requested) return;
@@ -65,7 +68,7 @@ export function createTerrainLayer(canvas, { win = globalThis } = {}) {
     raf = 0;
     if (!cfg || !lastView) return;
     const [vb, cw, ch] = lastView;
-    const dpr = Math.max(1, Math.min(win.devicePixelRatio || 1, cfg.dpr));
+    const dpr = moving ? 1 : Math.max(1, Math.min(win.devicePixelRatio || 1, cfg.dpr));
     const w = Math.round(cw * dpr), h = Math.round(ch * dpr);
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } // (also clears it)
     else ctx.clearRect(0, 0, w, h);
@@ -117,9 +120,20 @@ export function createTerrainLayer(canvas, { win = globalThis } = {}) {
       schedule();
     },
     // Called on every view change: vb is the view box [x, y, w, h] in map units, cw × ch the client size in CSS pixels.
+    // It paints at once, in the same animation frame as the outlines (the caller coalesces to one call per frame), so the picture never
+    // trails the SVG by a frame. While the view keeps changing it is drawn at pixel ratio 1, which keeps the canvas hand-off to the
+    // compositor (the main cost on a phone) small; SETTLE_MS after the last change it is redrawn sharp.
     draw(vb, cw, ch) {
       lastView = [vb, cw, ch];
-      if (cfg) schedule();
+      if (!cfg) return;
+      if (cfg.dpr > 1) {
+        moving = true;
+        const set = win.setTimeout ?? setTimeout, clear = win.clearTimeout ?? clearTimeout;
+        clear(settleTimer);
+        settleTimer = set(() => { moving = false; schedule(); }, SETTLE_MS);
+      }
+      win.cancelAnimationFrame?.(raf);
+      paint();
     },
     get cached() { return cache.size; },
     get metaLoaded() { return !!meta; },

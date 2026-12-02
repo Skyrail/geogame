@@ -4,12 +4,12 @@ import { createTerrainLayer } from '../js/map/terrain-layer.js';
 import { visibleTiles } from '../js/map/tiles.js';
 
 // The layer with a stand-in canvas and Image: every tile "loads" a moment after it is asked for.
-function rig({ cache = 20, maxZoom = 4, dense = 5, W = 514, H = 314, fail = () => false } = {}) {
+function rig({ cache = 20, maxZoom = 4, dense = 5, W = 514, H = 314, fail = () => false, ratio = 1 } = {}) {
   const requests = [], draws = [];
   const ctx = { clearRect() {}, drawImage(img, ...args) { draws.push({ url: img.src, args }); } };
   const canvas = { width: 0, height: 0, hidden: true, getContext: () => ctx };
   class FakeImage { set src(v) { this._src = v; requests.push(v); setTimeout(() => (fail(v) ? this.onerror?.() : this.onload?.()), 0); } get src() { return this._src; } }
-  const win = { Image: FakeImage, requestAnimationFrame: (f) => setTimeout(f, 0), devicePixelRatio: 1, fetch: async () => ({ ok: false }) };
+  const win = { Image: FakeImage, requestAnimationFrame: (f) => setTimeout(f, 0), devicePixelRatio: ratio, fetch: async () => ({ ok: false }) };
   const layer = createTerrainLayer(canvas, { win });
   layer.set({ base: 'b/', W, H, maxZoom, dense, dpr: 1, cache });
   const settle = () => new Promise((r) => setTimeout(r, 30));
@@ -74,4 +74,16 @@ test('a failed tile is not drawn, is not asked for again, and does not stop the 
   assert.equal(new Set(t.requests).size, t.requests.length);     // never retried
   assert.ok(s.ready > 11);                                        // the other levels still loaded
   assert.ok(t.draws.every((d) => !/\/4\/\d+\/\d+\.webp$/.test(d.url)) && t.draws.length > 0); // a stand-in was drawn instead
+});
+
+test('draw() paints at once, in the caller\'s frame, and at pixel ratio 1 while the view keeps changing; sharp again once it settles', async () => {
+  const t = rig({ ratio: 2 });
+  t.layer.set({ base: 'b/', W: t.W, H: t.H, maxZoom: 4, dense: 5, dpr: 2, cache: 20 });
+  t.canvas.width = 0;
+  t.layer.draw(t.view(0, 0, 60), 1000, 600);
+  assert.equal(t.canvas.width, 1000); // painted synchronously (no frame to wait for), at ratio 1 although the screen is 2×
+  t.layer.draw(t.view(1, 0, 60), 1000, 600);
+  assert.equal(t.canvas.width, 1000);
+  await new Promise((r) => setTimeout(r, 250));
+  assert.equal(t.canvas.width, 2000); // settled: redrawn at the screen's ratio
 });
