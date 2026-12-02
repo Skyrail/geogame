@@ -202,14 +202,17 @@ test('formatSavedLine: a saved timed game names its countdown, after the kind', 
 });
 
 test('countdownView: whole seconds rounded up, the fill, and red in the last 5 s', () => {
-  assert.deepEqual(countdownView(20000, 20000), { secs: 20, fill: 1, low: false });
-  assert.deepEqual(countdownView(18200, 20000), { secs: 19, fill: 0.91, low: false });
-  assert.deepEqual(countdownView(5000, 20000), { secs: 5, fill: 0.25, low: true });
-  assert.deepEqual(countdownView(1, 20000), { secs: 1, fill: 0.00005, low: true });
-  assert.deepEqual(countdownView(0, 20000), { secs: 0, fill: 0, low: true });
+  assert.deepEqual(countdownView(20000, 20000), { secs: 20, fill: 1, low: false, mid: false });
+  assert.deepEqual(countdownView(18200, 20000), { secs: 19, fill: 0.91, low: false, mid: false });
+  assert.deepEqual(countdownView(5000, 20000), { secs: 5, fill: 0.25, low: true, mid: false });
+  assert.deepEqual(countdownView(1, 20000), { secs: 1, fill: 0.00005, low: true, mid: false });
+  assert.deepEqual(countdownView(0, 20000), { secs: 0, fill: 0, low: true, mid: false });
   assert.equal(countdownView(5001, 20000).low, false);
-  assert.deepEqual(countdownView(-50, 10000), { secs: 0, fill: 0, low: true }); // never negative
+  assert.deepEqual(countdownView(-50, 10000), { secs: 0, fill: 0, low: true, mid: false }); // never negative
   assert.equal(countdownView(99999, 10000).secs, 10); // never above the total
+  assert.equal(countdownView(10000, 20000).mid, true); // half way: amber
+  assert.equal(countdownView(10001, 20000).mid, false);
+  assert.equal(countdownView(5000, 20000).mid, false); // red takes over
 });
 
 test('countdownView: stepped (reduced motion) moves the fill once a second', () => {

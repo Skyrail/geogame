@@ -27,6 +27,7 @@
   --target: #ffe14d;         /* the country being asked in Name the country */
   --highlight: #1f4fd1;      /* outline of a country picked from the end-screen lists */
   --countdown: #3a7bd5;      /* the per-country countdown bar */
+  --countdown-mid: #d98a00;  /* … in its second half */
   --countdown-low: #c43c3c;  /* … in its last 5 seconds */
   --capital-correct: #1d6b34; /* a capital's dot after a correct answer */
   --capital-missed: #8f1d1d;  /* … and after a reveal or on a missed country */
@@ -76,6 +77,7 @@
   --target: #c9a21c;
   --highlight: #7aa2ff;
   --countdown: #5b9bf0;
+  --countdown-mid: #f0b429;
   --countdown-low: #ff7a73;
   --capital-correct: #7be0a0;
   --capital-missed: #ffa6a1;

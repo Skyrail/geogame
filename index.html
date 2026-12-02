@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="css/ui.css">
 </head>
 <body>
+  <div id="cd-glow" class="cd-glow" aria-hidden="true"></div>
   <canvas id="terrain-canvas" class="terrain-canvas" aria-hidden="true" hidden></canvas>
   <svg id="map" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" role="img" aria-label="World map"></svg>
   <div class="zoom-controls">
@@ -50,12 +51,12 @@
     </div>
     <div id="gp-countdown" class="gp-countdown" hidden>
       <div class="gp-cd-bar" aria-hidden="true"><i id="gp-cd-fill"></i></div>
-      <span id="gp-cd-secs" class="gp-cd-secs" aria-hidden="true">0</span>
       <span id="gp-cd-live" class="sr-only" role="status" aria-live="polite"></span>
     </div>
     <div class="gp-row gp-promptrow">
       <span id="gp-label" class="gp-label">Find:</span>
       <strong id="gp-prompt" class="gp-prompt"></strong>
+      <span id="gp-cd-secs" class="gp-cd-secs" aria-hidden="true" hidden>0</span>
       <span id="gp-tries" class="gp-tries" role="img" aria-label="3 tries left"><i></i><i></i><i></i></span>
     </div>
     <div id="gp-hint" class="gp-hint" hidden>Hint: <span></span></div>
