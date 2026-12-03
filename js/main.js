@@ -98,17 +98,27 @@ const view = {
   onChange(fn) { viewListeners.push(fn); },
 };
 
-let strokeSettle = 0;
-view.onChange((st, cw, ch) => {
-  const upp = vp.unitsPerPx(st, cw, ch);
-  updateStrokeScale(svg, upp);
-  clearTimeout(strokeSettle); // once the view stops changing, the stroke width is made exact
-  strokeSettle = setTimeout(() => updateStrokeScale(svg, vp.unitsPerPx(state, ...size()), { exact: true }), 150);
-  updateWorldCopies(svg, vp.viewBox(st, cw, ch));
+// Everything that depends only on the zoom (stroke width, microstate rings, capital dots, flag pins, label sizes and layout) is redone
+// when the scale changes, not on every frame: a pan leaves it alone, and while a pinch or wheel zoom runs a change under SCALE_STEP is
+// skipped (each one restyles hundreds of elements and re-runs the label layout, the main cost on a phone). Once the view has been
+// still for SETTLE_MS the exact scale is applied. `appliedUpp = 0` makes the next view change apply it (after the map is rebuilt).
+const SCALE_STEP = 0.06, SETTLE_MS = 150;
+let appliedUpp = 0, scaleSettle = 0;
+function applyScale(upp, exact = false) {
+  if (upp === appliedUpp || (!exact && appliedUpp && Math.abs(upp / appliedUpp - 1) < SCALE_STEP)) return;
+  appliedUpp = upp;
+  updateStrokeScale(svg, upp, { exact: true });
   updateMicrostates(svg, upp);
   updateCapitalMarkers(svg, upp);
   updateFlagPins(svg, upp);
   updateLabels(svg, upp);
+}
+view.onChange((st, cw, ch) => {
+  const upp = vp.unitsPerPx(st, cw, ch);
+  applyScale(upp);
+  clearTimeout(scaleSettle);
+  scaleSettle = setTimeout(() => applyScale(vp.unitsPerPx(state, ...size()), true), SETTLE_MS);
+  updateWorldCopies(svg, vp.viewBox(st, cw, ch));
   terrainLayer.draw(vp.viewBox(st, cw, ch), cw, ch);
 });
 window.addEventListener('resize', () => view.set(vp.normalise(state, ...size())));
@@ -684,6 +694,7 @@ function rebuildMap(next) {
   vp.setWorld(projection);
   ({ microstates } = renderMap(svg, countries, projection, territories));
   renderLabels(svg, countries, projection);
+  appliedUpp = 0; // the new elements get their zoom-dependent sizes on the next view change
   syncTerrain();
   restoreBoard(svg, board);
   redrawPins();
