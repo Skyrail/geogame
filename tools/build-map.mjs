@@ -1,5 +1,6 @@
 // One-off: Natural Earth 1:10m admin-0 GeoJSON → data/countries.json (version 2, compact: see js/map/data.js)
-// Usage: node tools/build-map.mjs tools/source/ne_10m_admin_0_countries.geojson
+// Usage: node tools/build-map.mjs tools/source/ne_10m_admin_0_countries.geojson [--tolerance 0.008] [--out data/countries.json]
+// A second, lighter file for phones is made the same way with a larger tolerance (see LITE in package.json's `build:map`).
 import { readFileSync, writeFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,18 +11,20 @@ import { encodeMap } from '../js/map/data.js';
 
 const SOURCE_LABEL =
   'Natural Earth 1:10m admin-0 countries, natural-earth-vector (public domain)';
-const TOLERANCE = 0.008; // Douglas–Peucker tolerance, degrees
+const argv = process.argv.slice(2);
+const opt = (name, fallback) => { const i = argv.indexOf(`--${name}`); return i >= 0 ? argv[i + 1] : fallback; };
+const TOLERANCE = Number(opt('tolerance', 0.008)); // Douglas–Peucker tolerance, degrees
 const MIN_HOLE_AREA = 0.0005; // holes under this (deg²) are dropped; no island ring is ever dropped (M19)
 const MAX_BYTES = 2.5 * 1024 * 1024; // the size budget: the build fails above it
 const DECIMALS = 3;
-const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'data', 'countries.json');
+const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', opt('out', 'data/countries.json'));
 
 const fail = (msg) => {
   console.error(`ERROR: ${msg}`);
   process.exit(1);
 };
 
-const inPath = process.argv[2];
+const inPath = argv[0];
 if (!inPath) fail('usage: node tools/build-map.mjs <path to ne_50m_admin_0_countries.geojson>');
 
 const geo = JSON.parse(readFileSync(inPath, 'utf8'));
