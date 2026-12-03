@@ -42,7 +42,7 @@ npm run release     # unit tests → build → every spec against dist/ → rele
 |---|---|---|
 | `terrain-sources.yml` | by hand, once (safe to re-run) | downloads the 8 NASA JPEGs listed in `tools/terrain-sources.json`, checks size and SHA-256, uploads the ones R2 lacks to `sources/bmng/august/` in the bucket |
 | `terrain-build.yml` | by hand (inputs `maxzoom`, `quality`); run it on `main` | unit tests, sources from R2, `node tools/build-terrain.mjs --workers $(nproc)`, one tar to `terrain/<terrain-version>.tar` in R2, then commits `terrain.version` (`[terrain] <version>`) and, on `main`, starts a deploy |
-| `deploy.yml` | push to `main`, or by hand | unit tests, reads `terrain.version`, unpacks that tar into `dist/terrain/<version>/`, `npm run build`, `wrangler deploy`. A missing `terrain.version` or tar fails the deploy. Runs only from `main` |
+| `deploy.yml` | push to `main`, or by hand | unit tests, reads `terrain.version`, unpacks that tar into `dist/terrain/<version>/`, `npm run build`, `wrangler deploy`. A missing `terrain.version` or tar fails the deploy. Then it checks the live site has the terrain tag and tiles, deploys once more if not, and fails the job if still not (a deploy once reported success while the live page had no terrain). Runs only from `main` |
 
 The terrain version is the short hash of the commit the tiles were built from, plus `-z<maxzoom>` / `-q<quality>` when not the defaults. `terrain.version` (one line, at the repo root) pins the bundle a deploy ships, so a code-only push never rebuilds tiles and every deploy is reproducible. To **roll back**: revert the `terrain.version` commit (or the code commit) on `main`, or re-run Deploy after pinning an older version; old tars stay in R2.
 

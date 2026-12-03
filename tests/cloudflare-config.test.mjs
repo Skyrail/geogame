@@ -38,3 +38,10 @@ test('the workflows use the same bucket and a pinned Wrangler, and deploy only f
 test('every Cloudflare job names the environment that holds the secrets', () => {
   for (const f of ['terrain-sources', 'terrain-build', 'deploy']) assert.match(read(`.github/workflows/${f}.yml`), /^    environment: geogame-cloudflare$/m);
 });
+
+test('the deploy checks the terrain before and after deploying, and redeploys once if the live site lacks it', () => {
+  const y = read('.github/workflows/deploy.yml');
+  assert.match(y, /Check dist\/ has the terrain/);
+  assert.match(y, /Check the live site has the terrain, redeploy once if not/);
+  assert.equal((y.match(/wrangler"? deploy|\$WRANGLER" deploy/g) ?? []).length, 2); // the deploy and the one retry
+});

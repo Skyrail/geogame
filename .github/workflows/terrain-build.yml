@@ -27,7 +27,7 @@ concurrency:
 
 env:
   BUCKET: 30kft-prod-geo-game-assets
-  WRANGLER: wrangler@4.20.0
+  WRANGLER: wrangler@4.170.0
   CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
   CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 

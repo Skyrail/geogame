@@ -19,7 +19,7 @@ concurrency:
 
 env:
   BUCKET: 30kft-prod-geo-game-assets
-  WRANGLER: wrangler@4.20.0
+  WRANGLER: wrangler@4.170.0
   CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
   CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
@@ -57,5 +57,31 @@ jobs:
       - name: Build dist/
         run: node tools/build-site.mjs --terrain terrain-bundle --terrain-version "$TERRAIN_VERSION"
 
+      - name: Check dist/ has the terrain
+        run: |
+          set -euo pipefail
+          grep -q "name=\"geogame-terrain\" content=\"terrain/$TERRAIN_VERSION/\"" dist/index.html || { echo "::error::dist/index.html has no terrain tag"; exit 1; }
+          [ -s "dist/terrain/$TERRAIN_VERSION/winkel-tripel/meta.json" ] || { echo "::error::dist has no terrain tiles for $TERRAIN_VERSION"; exit 1; }
+
       - name: Deploy
         run: npx -y "$WRANGLER" deploy
+
+      # A deploy once reported success while the live page had no terrain tag (the same files, deployed again, were fine). So check the
+      # live site; if it is wrong, deploy once more, and fail the job if it still is.
+      - name: Check the live site has the terrain, redeploy once if not
+        run: |
+          set -euo pipefail
+          live() {
+            for i in 1 2 3 4 5 6; do
+              if curl -fsS "https://geo.30kft.co.uk/?check=$RANDOM$i" | grep -q "name=\"geogame-terrain\" content=\"terrain/$TERRAIN_VERSION/\"" \
+                && curl -fsS -o /dev/null "https://geo.30kft.co.uk/terrain/$TERRAIN_VERSION/winkel-tripel/meta.json" \
+                && curl -fsS -o /dev/null "https://geo.30kft.co.uk/terrain/$TERRAIN_VERSION/winkel-tripel/0/0/0.webp"; then return 0; fi
+              sleep 10
+            done
+            return 1
+          }
+          if live; then echo "Live site has the terrain."; exit 0; fi
+          echo "::warning::The live site has no terrain after the deploy: deploying again"
+          npx -y "$WRANGLER" deploy
+          live || { echo "::error::The live site still has no terrain after a second deploy"; exit 1; }
+          echo "Live site has the terrain after the second deploy."
