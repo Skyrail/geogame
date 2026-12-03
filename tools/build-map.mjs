@@ -1,11 +1,13 @@
 // One-off: Natural Earth 1:10m admin-0 GeoJSON → data/countries.json (version 2, compact: see js/map/data.js)
-// Usage: node tools/build-map.mjs tools/source/ne_10m_admin_0_countries.geojson [--tolerance 0.008] [--out data/countries.json]
+// Usage: node tools/build-map.mjs tools/source/ne_10m_admin_0_countries.geojson [--tolerance 0.008] [--out data/countries.json] [--topology]
+// --topology thins every border once, so neighbouring countries keep meeting (tools/topo-simplify.mjs); the lite file is made with it.
 // A second, lighter file for phones is made the same way with a larger tolerance (see LITE in package.json's `build:map`).
 import { readFileSync, writeFileSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ALLOWLIST, MERGES, NAME_OVERRIDES, SCENERY, DETACH } from './country-list.mjs';
 import { stitchPolygons } from './stitch.mjs';
+import { dp, simplifyShared } from './topo-simplify.mjs';
 import { dissolvePolygons } from './dissolve.mjs';
 import { encodeMap } from '../js/map/data.js';
 
@@ -13,6 +15,7 @@ const SOURCE_LABEL =
   'Natural Earth 1:10m admin-0 countries, natural-earth-vector (public domain)';
 const argv = process.argv.slice(2);
 const opt = (name, fallback) => { const i = argv.indexOf(`--${name}`); return i >= 0 ? argv[i + 1] : fallback; };
+const TOPOLOGY = argv.includes('--topology');
 const TOLERANCE = Number(opt('tolerance', 0.008)); // Douglas–Peucker tolerance, degrees
 const MIN_HOLE_AREA = 0.0005; // holes under this (deg²) are dropped; no island ring is ever dropped (M19)
 const MAX_BYTES = 2.5 * 1024 * 1024; // the size budget: the build fails above it
@@ -31,28 +34,6 @@ const geo = JSON.parse(readFileSync(inPath, 'utf8'));
 
 // Polygon → MultiPolygon coordinates
 const toMulti = (g) => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates);
-
-// Douglas–Peucker on an open polyline (keeps endpoints)
-function dp(pts, tol) {
-  const keep = new Uint8Array(pts.length);
-  keep[0] = keep[pts.length - 1] = 1;
-  const stack = [[0, pts.length - 1]];
-  while (stack.length) {
-    const [a, b] = stack.pop();
-    let maxD = 0, idx = -1;
-    const [ax, ay] = pts[a], [bx, by] = pts[b];
-    const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
-    for (let i = a + 1; i < b; i++) {
-      const [px, py] = pts[i];
-      let t = len2 ? ((px - ax) * dx + (py - ay) * dy) / len2 : 0;
-      t = Math.max(0, Math.min(1, t));
-      const d = Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
-      if (d > maxD) { maxD = d; idx = i; }
-    }
-    if (maxD > tol) { keep[idx] = 1; stack.push([a, idx], [idx, b]); }
-  }
-  return pts.filter((_, i) => keep[i]);
-}
 
 // Simplify a closed ring (first point == last); never fewer than 4 points.
 function simplifyRing(ring, tol) {
@@ -80,22 +61,22 @@ const ringArea = (r) => {
 const round = (n) => Number(n.toFixed(DECIMALS));
 
 // Natural Earth's shapes are cut at ±180°: sew the pieces back together first (longitudes may then run past ±180°).
-function processPolygons(rawPolys) {
-  const polys = stitchPolygons(rawPolys);
-  const out = [];
-  polys.forEach((poly) => {
-    const rings = poly
-      .map((ring, ri) => {
-        if (ri > 0 && ringArea(ring) < MIN_HOLE_AREA) return null; // tiny hole
-        const simple = simplifyRing(ring, TOLERANCE).map(([x, y]) => [round(x), round(y)]);
-        if (simple.length >= 4) return simple;
-        return ri === 0 ? ring.map(([x, y]) => [round(x), round(y)]) : null; // outer ring is never dropped
-      })
-      .filter(Boolean);
-    out.push(rings);
-  });
-  return out;
+// prepare: stitch, and drop tiny holes. finish: thin each ring on its own, round. (With --topology the thinning is done across all
+// countries at once instead: see simplifyShared.)
+function prepare(rawPolys) {
+  return stitchPolygons(rawPolys).map((poly) => poly.filter((ring, ri) => ri === 0 || ringArea(ring) >= MIN_HOLE_AREA));
 }
+const roundRing = (ring) => ring.map(([x, y]) => [round(x), round(y)]);
+function finish(polys) {
+  return polys.map((poly) => poly
+    .map((ring, ri) => {
+      const simple = roundRing(simplifyRing(ring, TOLERANCE));
+      if (simple.length >= 4) return simple;
+      return ri === 0 ? roundRing(ring) : null; // outer ring is never dropped
+    })
+    .filter(Boolean));
+}
+const processPolygons = (rawPolys) => finish(prepare(rawPolys));
 
 // 1-2. Filter, merge, validate
 const allow = new Set(ALLOWLIST);
@@ -158,7 +139,10 @@ const missing = ALLOWLIST.filter((id) => !byId.has(id));
 if (missing.length) fail(`missing from source: ${missing.join(', ')}`);
 if (byId.size !== 198) fail(`expected 198 countries, got ${byId.size}`);
 
-for (const c of byId.values()) c.polygons = processPolygons(c.polygons);
+let countriesDone = false;
+const topologyGroups = []; // [{ item, polys }] for countries and territories, when thinning across all of them
+if (!TOPOLOGY) { for (const c of byId.values()) c.polygons = processPolygons(c.polygons); countriesDone = true; }
+else for (const c of byId.values()) topologyGroups.push({ item: c, polys: prepare(c.polygons) });
 
 const countries = ALLOWLIST.map((id) => byId.get(id)).sort((a, b) => a.name.localeCompare(b.name));
 
@@ -166,14 +150,17 @@ for (const d of dropped) console.log(`dropped: ${d}`);
 for (const m of merged) console.log(`merged: ${m}`);
 
 // 5. Write
-const territories = territoryFeatures
-  .map((f) => ({
-    id: f.properties.ADM0_A3,
-    name: f.properties.NAME,
-    polygons: processPolygons(toMulti(f.geometry)),
-  }))
-  .concat(detached.map((d) => ({ id: d.id, name: d.name, polygons: processPolygons(d.polygons) })))
-  .sort((a, b) => a.name.localeCompare(b.name));
+const territoryItems = territoryFeatures
+  .map((f) => ({ id: f.properties.ADM0_A3, name: f.properties.NAME, polygons: toMulti(f.geometry) }))
+  .concat(detached.map((d) => ({ id: d.id, name: d.name, polygons: d.polygons })));
+if (TOPOLOGY) {
+  for (const t of territoryItems) topologyGroups.push({ item: t, polys: prepare(t.polygons) });
+  const thinned = simplifyShared(topologyGroups.map((g) => g.polys), TOLERANCE);
+  topologyGroups.forEach((g, i) => { g.item.polygons = thinned[i].map((poly) => poly.map(roundRing)); });
+} else {
+  for (const t of territoryItems) t.polygons = processPolygons(t.polygons);
+}
+const territories = territoryItems.sort((a, b) => a.name.localeCompare(b.name));
 
 const out = { version: 1, source: SOURCE_LABEL, countries, territories };
 const text = JSON.stringify(encodeMap(out)); // version 2: compact delta-encoded rings (js/map/data.js)
