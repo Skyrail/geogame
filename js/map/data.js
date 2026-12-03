@@ -47,3 +47,12 @@ export function decodeMap(data) {
   if (data.version === 2) return { ...data, countries: mapItems(data.countries, decodeRing), territories: mapItems(data.territories ?? [], decodeRing) };
   throw new Error(`decodeMap: unknown version ${data.version}`);
 }
+
+// Which outline file to load. Phones (a coarse pointer) get the lighter one: the same countries, islands and names, simplified to
+// 0.04° instead of 0.008° (about 40% of the points), because what a phone repaints on every pan and zoom frame grows with the points
+// on screen. ?map=full or ?map=lite overrides the device (for comparing; not saved).
+export const MAP_FILES = { full: 'countries.json', lite: 'countries-lite.json' };
+export function mapFile({ coarse = false, param = null } = {}) {
+  if (param === 'full' || param === 'lite') return MAP_FILES[param];
+  return coarse ? MAP_FILES.lite : MAP_FILES.full;
+}
